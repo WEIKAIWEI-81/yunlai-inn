@@ -108,12 +108,13 @@ const Tier = {
     const C = (rec && rec.carry) ? Tier.filterCarry(JSON.parse(JSON.stringify(rec.carry))) : {};
     let h = sum0.call(this, Object.assign({}, rec, { carry: C }));
     const nItems = `道具 ${(C.tools || []).length} 件・藥品 ${Object.values(C.potions || {}).reduce((s, n) => s + n, 0)} 個・古玩 ${(C.curios || []).length} 件・後悔寶物 ${Object.values(C.relics || {}).reduce((s, n) => s + n, 0)} 個`;
-    const facts = { po: `魄 ${C.po || 0}・練過的技能 ${Object.values(C.skLv || {}).reduce((s, m) => s + Object.values(m).filter(v => v > 1).length, 0)} 個`, warp: `縮地符 ${C.warp || 0} 張` };
+    const facts = { po: `魄 ${C.po || 0}・練過的技能 ${Object.values(C.skLv || {}).reduce((s, m) => s + Object.values(m).filter(v => v > 1).length, 0)} 個`, warp: `${C.warp || 0} 張` };
     h = h.replace(/(<b>✓ 珍品以上的道具<\/b><span class="ih-cost">)[^<]*(<\/span>)/, `$1${nItems}$2`);
     for (const id of ['po', 'warp']) {
       const o = INHERIT.find(x => x.id === id);
       h = h.replace(`<b>✓ ${o.name}</b><span class="ih-cost"></span>`, `<b>✓ ${o.name}</b><span class="ih-cost">${facts[id]}</span>`);
     }
+    if (!(C.warp > 0)) h = h.replace(/<div class="ih-row on sum"><b>✓ 縮地符<\/b>[\s\S]*?<\/div>/, '');   // v246：一張都沒有就不列
     return h;
   }, Cycle);
 })();

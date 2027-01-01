@@ -163,9 +163,10 @@ const MON_EXP = {
   3: [[1, 100, 1.2, 1.2], [101, 140, 1.1, 1.1], [141, 180, 0.8, 0.7]],
   4: [[1, 100, 1.3, 1.3], [101, 140, 1.2, 1.2], [141, 180, 1.1, 1.1], [181, 200, 0.85, 0.85]],
 };
+const MON_EXP_ALL = 0.87;      // v245（作者 2027-01-01：加了隱藏祕境，打怪、打王的經驗再降 10～15%）：上面整張表一起乘
 const monExp = (lv) => {
   const T = MON_EXP[Math.max(1, Math.min(4, (typeof G !== 'undefined' && G && G.cycle) || 1))], [a, b, x, y] = T.find((r) => lv <= r[1]) || T[T.length - 1];
-  return x + (y - x) * U.clamp((lv - a) / (b - a), 0, 1);
+  return (x + (y - x) * U.clamp((lv - a) / (b - a), 0, 1)) * MON_EXP_ALL;
 };
 const BOSS_HEAVY = 3.5;        // 頭目蓄力重擊的倍率
 const BOSS_POTIONS = 5;      // 比武最多用幾次藥品（v122 起其他頭目戰看下面那一行）；2026-12-22 作者定比武用三到五個藥，3 → 5
@@ -288,7 +289,7 @@ const EX_EVENTS = {
   q_tie: { hunt: true, cond: (x) => !x.G.companions.tie, make: (x) => ({
     title: '被困的少女', text: '暗河邊叮叮噹噹響成一片。一群大蜥蜴圍成了一圈，圈子中間有一個綁著頭巾的少女，正揮著大鐵錘，來一隻就砸一隻！',
     choices: [
-      { text: '衝上去救人！', fn: () => { x.fight('cavelord', { elite: true, after: 'recruit_tie' }); return '「撐住！我們來了！」'; } },
+      { text: `衝上去救人！（Lv ${Explore.foeLv('cavelord')}）`, fn: () => { x.fight('cavelord', { elite: true, after: 'recruit_tie' }); return '「撐住！我們來了！」'; } },
       { text: '先退到一旁再想辦法', fn: () => '你們悄悄退開了，身後還一直傳來揮錘子的聲音。' },
     ] }) },
   // v138（2026-12-18 使用者要求）：隕鐵菜刀不再當場打好。姜鐵兒把隕鐵帶回客棧，隔天早上才演打刀（story.js 的 s2_forge）
@@ -347,7 +348,7 @@ const EX_EVENTS = {
   g_xuan: { hunt: true, cond: (x) => !x.G.companions.xuan, make: (x) => ({
     title: '被困的{小道姑|小道士}', text: '亂葬崗中間，一個{小道姑|小道士}站在用硃砂畫的圓圈裡，手裡只剩下最後一張符紙。圓圈外面圍著一層又一層的殭屍，指甲一直刮那條硃砂線，刮得直冒煙……',
     choices: [
-      { text: '殺進去救人！', fn: () => { x.fight('horde', { elite: true, after: 'recruit_xuan' }); return '「{小道姑|小道士}，撐住！」'; } },
+      { text: `殺進去救人！（Lv ${Explore.foeLv('horde')}）`, fn: () => { x.fight('horde', { elite: true, after: 'recruit_xuan' }); return '「{小道姑|小道士}，撐住！」'; } },
       { text: '先撤退，養足精神再來', fn: () => '{小道姑|小道士}眼睜睜看著你們走了。最後那張符，不知道還能撐多久。' },
     ] }) },
   g_gate: { cond: (x) => !x.flag('tombGate'), make: (x) => ({

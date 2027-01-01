@@ -126,9 +126,10 @@ const Journal = {
   },
   html() {
     const D = Journal.days(), esc = (t) => (typeof U !== 'undefined' && U.esc ? U.esc(t) : t);
+    const nu = (t) => UI.nu(Aff42.txt(t));   // v246：數字和單位不拆成兩行。「好感 +N」要先換成實際加的數字，包起來以後彈窗那一層就認不到了
     const li = (e) => e.x
-      ? `<li class="jx"><details><summary><i>${e.i}</i>${esc(e.t)} <small>（${e.l.length} 則，點開看經過）</small></summary><ul>${e.l.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details></li>`
-      : `<li><i>${e.i}</i>${esc(Journal.entryText(e))}</li>`;
+      ? `<li class="jx"><details><summary><i>${e.i}</i>${nu(e.t)} <small>（${e.l.length} 則，點開看經過）</small></summary><ul>${e.l.map(t => `<li>${nu(t)}</li>`).join('')}</ul></details></li>`
+      : `<li><i>${e.i}</i>${nu(Journal.entryText(e))}</li>`;
     const cur = State.month();
     let body = '';
     for (let m = 1; m <= 12; m++) {
@@ -150,7 +151,7 @@ const Journal = {
     if (!Journal.ok() || typeof UI === 'undefined') return;
     // v114：分享手札、看別人的手札（js/v114share.js）
     const sh = typeof Share114 !== 'undefined' ? [{ text: '分享手札', fn: () => Share114.openShare() }, { text: '看別人的手札', fn: () => Share114.openImport() }] : [];
-    UI.modal(Journal.html(), [...sh, { text: '闔上手札' }], { wide: true });
+    UI.modal(Journal.html(), [...sh, { text: '關閉' }], { wide: true });
   },
 };
 

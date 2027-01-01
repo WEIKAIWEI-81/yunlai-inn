@@ -65,7 +65,7 @@ const Visit107 = {
   remind(L) {
     const names = L.map(p => `<b>${p.name}</b>`).join('、');
     UI.modal(`<h3>好像有特別的客人來了</h3><p>${names}在店裡等著。先去打個招呼，再出門吧。</p>`,
-      [...L.map(p => ({ text: `去找${p.name}`, cls: 'primary', fn: () => p.run() })), { text: '等一下' }]);
+      [{ text: '等一下' }, ...L.map(p => ({ text: `去找${p.name}`, cls: L.length > 1 ? '' : 'primary', fn: () => p.run() }))]);   // 不急的在左；來了好幾位就都不用紅色，一個畫面只有一顆紅的
   },
   // 夜晚畫面：交談按鈕不因為行動點用完而不能按
   unlock() {
@@ -578,7 +578,7 @@ const Forge = {
     const rows = list.map(({ R, up }) => {
       const d = Forge.d(R), badge = typeof Tier !== 'undefined' ? Tier.badge(R.tier, R.tier >= INHERIT_TIER) : '';
       const L = Forge.lacks(R), own = Forge.owned(R), lock = R.tier > flv;   // v130：冶煉爐等級不夠的圖紙照樣列出來，不能打
-      const btn = lock ? `<button class="btn sm" disabled>冶煉爐 ${R.tier} 級</button>` : `<button class="btn sm ${L.length ? '' : 'primary'}" data-act="forge111" data-id="${R.id}">打造</button>`;
+      const btn = lock ? `<button class="btn sm" disabled>冶煉爐 ${R.tier} 級</button>` : `<button class="btn sm ${L.length ? 'no246' : ''}" data-act="forge111" data-id="${R.id}">打造</button>`;
       const only = d.only ? `<span class="only-tag">${d.only.map(x => State.name(x)).join('、')}專用</span>` : '';   // v158：量身打造的圖紙
       return `<div class="shop-item fg111 ${lock ? 'fg130-lock' : ''}">${Forge.iconOf(R)}<div class="fg111-main"><div class="fg111-top"><b>${d.name}</b>${badge}${d.kind ? `<span class="k211">${d.kind}</span>` : ''}${only}</div>${Shop39.rows({ w: 'weapon', a: 'armor', t: 'trinket' }[R.k], d, `<span>持有 ${own}</span>`)}${Forge.upHTML(R, up)}
         <div class="fg111-foot"><div class="fg111-mat rumor-need">${Forge.matsHTML(R)}</div>${btn}</div></div></div>`;   // v217：材料、持有、按鈕原本各佔一列，一張卡 165 點高，幾十張要捲很久
@@ -621,8 +621,10 @@ const Forge = {
     const R = Forge.get(rid); if (!R || !Forge.known(rid)) return;
     if (R.tier > Forge.lv()) { UI.toast(`冶煉爐要升到 ${R.tier} 級才打得出來。`); return; }
     Forge.sel = rid; Forge.pick = null;
-    UI.modal(`<h2>冶煉</h2><div class="b49 fg111-pop">${Forge.bodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
+    UI.modal(`<h2>冶煉</h2><div class="b49 fg111-pop">${Forge.bodyHTML()}</div>`, [{ text: '返回', keep: true, fn: Forge.back }], { cls: 'b49-modal' });
   },
+  // v246：下面的「返回」退一步。在選冶煉師、選副材料的時候回到打造的視窗，不是整個關掉（原本上面、下面各有一顆「返回」，去的地方不一樣）
+  back() { if (Forge.pick) { Forge.pick = null; Forge.redraw(); } else UI.closeModal(); },
   redraw() {
     if (typeof document === 'undefined') return;
     const el = document.querySelector('#modal .fg111-pop'); if (el) el.innerHTML = Forge.bodyHTML();
@@ -1102,7 +1104,7 @@ Object.assign(Forge, {
   },
   lvHTML() {
     const lv = Forge.lv(), C = Forge.upCost(), tn = (t) => typeof Tier !== 'undefined' ? Tier.name(t) : t;
-    const up = C ? `<div class="fg130-up"><span>升到 ${lv + 1} 級：</span><span class="rumor-need">${Forge.matsHTML({ ore: C.ore, stone: C.stone, money: C.money })}</span><button class="btn sm ${Forge.lacks({ ore: C.ore, stone: C.stone, money: C.money }).length ? '' : 'primary'}" data-act="forge130Up">升級</button></div>` : '<small class="dim">已經是最高級了。</small>';
+    const up = C ? `<div class="fg130-up"><span>升到 ${lv + 1} 級：</span><span class="rumor-need">${Forge.matsHTML({ ore: C.ore, stone: C.stone, money: C.money })}</span><button class="btn sm ${Forge.lacks({ ore: C.ore, stone: C.stone, money: C.money }).length ? 'no246' : ''}" data-act="forge130Up">升級</button></div>` : '<small class="dim">已經是最高級了。</small>';
     return `<div class="fg130-lv"><div><b>冶煉爐 Lv ${lv}</b><small>打得出${tn(lv)}以下的裝備</small></div>${up}</div>`;
   },
   // ---------- 成功率 ----------
@@ -1407,7 +1409,7 @@ Object.assign(Forge, {
       const own = Forge.bag(it.k).filter(x => x === it.id).length, wr = Forge.wearers(it.k, it.id).map(c => State.name(c));
       const btn = it.done ? '<button class="btn sm" disabled>重鍛過了</button>'
         : lock ? `<button class="btn sm" disabled>冶煉爐 ${it.tier} 級</button>`
-        : `<button class="btn sm ${Forge.lacks(Forge.reCost(it)).length ? '' : 'primary'}" data-act="forge131Re" data-id="${U.esc(it.key)}">重鍛</button>`;
+        : `<button class="btn sm ${Forge.lacks(Forge.reCost(it)).length ? 'no246' : ''}" data-act="forge131Re" data-id="${U.esc(it.key)}">重鍛</button>`;
       return `<div class="shop-item fg111 ${it.done || lock ? 'fg130-lock' : ''}">${Forge.reIcon(it)}<div class="fg111-main"><div class="fg111-top"><b>${it.d.name}</b>${badge}</div><small class="fg111-st">${Forge.reStat(it)}</small>
         <small class="fg111-have">持有 ${own}${wr.length ? `・${wr.map(U.esc).join('、')}穿著` : ''}</small>
         <div class="fg111-foot">${it.done || lock ? '<span class="fg111-mat"></span>' : `<div class="fg111-mat rumor-need">${Forge.matsHTML(Forge.reCost(it))}</div>`}${btn}</div></div></div>`;
@@ -1438,7 +1440,7 @@ Object.assign(Forge, {
     if (it.done) { UI.toast('這一件已經重鍛過了。'); return; }
     if (it.tier > Forge.lv()) { UI.toast(`冶煉爐要升到 ${it.tier} 級才能重鍛這一件。`); return; }
     Forge.reSel = it.key; Forge.pick = null;
-    UI.modal(`<h2>重鍛</h2><div class="b49 fg131-pop">${Forge.reBodyHTML()}</div>`, [{ text: '返回' }], { cls: 'b49-modal' });
+    UI.modal(`<h2>重鍛</h2><div class="b49 fg131-pop">${Forge.reBodyHTML()}</div>`, [{ text: '返回', keep: true, fn: Forge.back }], { cls: 'b49-modal' });
   },
   reGo(hand) {
     const it = Forge.reItem(Forge.reSel); if (!it) return;
@@ -1482,7 +1484,7 @@ Object.assign(Forge, {
   smithPickHTML(L) {
     const who = Forge.smith;
     const cards = L.map(x => `<button class="fg132-mate ${x.id === who ? 'on' : ''} ${Smith130.pro(x.id, x.k) ? 'good' : ''}" data-act="forge130Smith" data-id="${x.id}">${Forge.face(x.id)}<b>${U.esc(State.name(x.id))}</b>${Smith130.proTag(x.id, x.k)}${Smith130.rankTag(x.id, x.k)}<small>體魄 ${Smith130.str(x.id)}</small><span class="fg132-p"><i>成功率</i>${x.p}%</span>${x.sub ? `<span class="fg132-sub">${x.sub}</span>` : ''}</button>`).join('');
-    return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選冶煉師</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
+    return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選冶煉師</h4></div>
       <div class="fg132-mates">${cards || '<small class="dim">現在沒有人能冶煉。</small>'}</div></div>`;
   },
   // 副材料的選單
@@ -1490,7 +1492,7 @@ Object.assign(Forge, {
     const cur = Forge.catSel;
     const cards = [`<button class="fg132-mate fg132-ore ${!cur ? 'on' : ''}" data-act="forge130Cat" data-k=""><span class="fg132-none">－</span><b>不放</b></button>`]
       .concat(Forge.cats().map(k => `<button class="fg132-mate fg132-ore ${cur === k ? 'on' : ''}" data-act="forge130Cat" data-k="${k}">${Forge.icon(k, 'fg132-oic')}<b>${ORE111[k].name}</b><span class="fg132-p">+${ORE111[k].cat}%</span><small>${ORE111[k].hs}</small><small>有 ${Forge.have(k)}</small></button>`)).join('');
-    return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選副材料</h4><button class="btn sm" data-act="forge132Pick" data-v="">返回</button></div>
+    return `<div class="fg132-pick"><div class="fg132-top"><h4 class="fg130-h">選副材料</h4></div>
       <div class="fg132-mates">${cards}</div></div>`;
   },
 });
@@ -2508,7 +2510,7 @@ const Gather158 = {
       const d = TOOLS[t], at = on.indexOf(t);
       const btn = t === cur ? `<button class="btn sm" data-act="gt158Off" data-t="${t}">卸下</button>`
         : at >= 0 ? `<button class="btn sm" data-act="gt160Put" data-t="${t}" data-i="${i}" ${UI.why(`已經裝在第 ${at + 1} 格了`)}>第 ${at + 1} 格</button>`
-        : `<button class="btn sm primary" data-act="gt160Put" data-t="${t}" data-i="${i}">${cur ? '換上' : '裝上'}</button>`;
+        : `<button class="btn sm" data-act="gt160Put" data-t="${t}" data-i="${i}">${cur ? '換上' : '裝上'}</button>`;
       return `<div class="shop-item ${at >= 0 ? 'using' : ''}">${Gather158.icon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>${btn}</div>`;
     }).join('');
     UI.modal(`<h2>採集道具・第 ${i + 1} 格</h2><div class="shop-list">${rows || '<p class="hint">還沒有採集道具。市集和行商買得到。</p>'}</div>`, [{ text: '返回' }], { wide: true });
@@ -2524,7 +2526,7 @@ const Gather158 = {
   // 市集的採集用品攤：v160（作者 2026-12-20）只賣凡品，良品改由行商帶來（merchantPick）
   item(t) {
     const d = TOOLS[t];
-    return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button></div>`;
+    return `<div class="shop-item">${Gather158.icon(t, 28)}<div><b>採集・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div><button class="btn sm" data-act="buyTool" data-id="${t}" ${UI.lack({ money: d.price })}>${U.n(d.price)} 文</button></div>`;
   },
   forSale(tier) { const m = State.month(); return Object.keys(TOOLS).filter(t => Gather158.isG(t) && TOOLS[t].g158.shop && (TOOLS[t].tier || 1) === tier && m >= TOOLS[t].g158.shop && !G.tools.includes(t)); },
   shopHTML() {
@@ -3399,14 +3401,7 @@ const Mine170 = {
 if (typeof window !== 'undefined') window.Mine170 = Mine170;
 
 // 外出頁的地點圖示：山腳的坑道口、木架、礦堆和鐵鎬
-ICON38['lc:mine'] = { d: (P) => {
-  P.t(0, 21, 9.6, 4, 19.4, 21, 'a').t(8.6, 21, 17.4, 7.4, 24, 21, 'b');
-  P.r(0, 20.6, 24, 3.4, 'A');
-  P.e(11.6, 14.8, 4, 4.2, 'k').r(7.6, 14.8, 8, 6, 'k');
-  P.r(6.4, 11.6, 1.8, 9.2, 'n').r(15, 11.6, 1.8, 9.2, 'n').r(5.4, 10.2, 12.4, 1.9, 'n');
-  P.e(20.2, 20, 3.6, 2.3, 'm'); P.d(18.8, 18.8, 'y', 1.5, 1.3).d(20.8, 18.4, 'e', 1.5, 1.3).d(21.6, 20.2, 'c', 1.5, 1.3);
-  P.l(1.8, 22.4, 5.4, 13.8, 'n', 1.1); P.l(2.4, 13.4, 7.4, 15.6, 'z', 1.3);
-}, p: ['#8a7e70', '#a89a88', '#78d6f0', { c: '#c8783a', z: '#c8ccd4' }] };
+ICON38['lc:mine'] = { d: (P) => { P.dots(['.......hm.......', '.....hhmmM......', '....hmmmmmMM....', '...hmmmMmmmmM...', '..hmnnnnnnnnNM..', '..mmNNNNNNNNNMM.', '.hmmnNkkkknNmmM.', '.mmMnNkkkknNmMM.', '.mmMnNkkkknNcMM.', '.mMmnNkkkknNcCy.', '.mMMnNkSSknNcyC.', '.MMMnNSkkSnNcCC.', '..MMMSNNNNSMMMM.', '....SkkkkkkS....'], 0, 1); }, p: ['#dcd0c0', null, null, { h: '#dcd0c0', m: '#b0a090', M: '#6c5c54', n: '#c08848', N: '#744820', k: '#181018', c: '#5cc8e8', C: '#2c7ca8', y: '#ffd858', S: '#64708c' }] };
 
 // ===== [v207guest] 客人的泡泡多幾種感覺：每一桌有自己的性子、同桌一搭一唱、看天氣和時辰說話 =====
 // 用途：2026-12-25 作者「顧客的對話氣泡跟怪物的對話氣泡等可以多加幾種不同的感覺」
@@ -4213,7 +4208,7 @@ LODGER_EVENTS.push(...((E) => {
           x.sat(8); return `「這件是真的！」${n}得意得很，「${t[1]}」`;
         } })) };
     } },
-    { id: 'writeletter230', types: ['soldier', 'traveler', 'escort'], weight: 2.5, make: (x) => { const n = x.l.name; return { title: '代寫一封家書', text: `${n}拿著紙筆在你旁邊站了半天，才說自己不會寫字，想請你代寫一封信回家：「就寫……我很好，不用掛念。」`,
+    { id: 'writeletter230', types: ['soldier', 'traveler', 'escort'], weight: 2.5, make: (x) => { const n = x.l.name; return { title: '代寫一封家書', text: `${n}拿著紙筆在你旁邊站了半天，才開口說自己不會寫字：「能不能幫我寫一封信回家？就寫……我很好，不用掛念。」`,
       choices: [
         { text: '照著寫，一個字不多', fn: () => { x.sat(10); return `${n}把那張紙看了又看：「原來『我很好』這三個字，是長這個樣子。」`; } },
         { text: '問問對方，還有沒有想說的', fn: () => { x.sat(16); x.later(U.randInt(5, 8), { rep: 5, text: `${n}寄回家的那封信有了回音。家裡人託人帶話來，說信唸了三遍，要謝謝替他們寫字的人。（名聲 +5）` }); return `${n}想了想，問起家裡的狗、門口的棗樹，還有娘的膝蓋好一點了沒有。寫到後來，三張紙都寫滿了。`; } },
@@ -5429,3 +5424,60 @@ const Omen240 = {
   },
 };
 if (typeof window !== 'undefined') window.Omen240 = Omen240;
+
+;
+// ===== [v245dish] 菜餚整理成 180 道，分成販賣用和比賽用 =====
+// 用途：新增 22 道菜（`DISH245.ROWS`）；`Dish245.use(id)` 說這道菜是 'sell' 販賣用還是 'duel' 比賽用。畫面上不標（作者 2027-01-01「比賽用的標示不需要」）
+//  ・怎麼分：用到市場每天買不到的東西（藥材、蜂蜜、仙材、祕境裡的稀有食材）就是比賽用，全部都是市場買得到的就是販賣用。
+//    所以新增或改菜的時候不用另外寫，改了食材，用途自己會跟著變
+//  ・一星到五星，兩種都有。販賣用的材料便宜、售價實惠；比賽用的材料難找，賣得也貴
+//  ・同時把八道做起來很講究的三星菜升成四星（獅子頭、大煮乾絲、水晶蝦餃、叫化雞、雲澤醋魚、醉墨燜肉、百花豆腐、脆皮燒鴨，寫在 data.js），
+//    幾道材料比售價還貴的比賽菜調高售價（summit.js、abyss.js、battle-09.js）
+//  ・主題食材和忌口撞在一起的時候要有別的路走：羊肉幾乎都是香的、蝦幾乎都是鮮的、牛肉不是辣就是香……
+//    每一種都補了一道沒有那個口味的菜（清燉羊肉鍋、薄荷炒蝦、蘿蔔燉牛腩、糟溜魚片、酒釀千層糕）
+//  ・最後八道用隱藏祕境的食材，打倒那裡的頭目之後才會做（battle-12 的 Hide245.DISH）
+const DISH245 = {
+  ROWS: [
+    // —— 販賣用：四星、五星（材料都買得到，難在手藝） ——
+    R('lambpot',       '清燉羊肉鍋',   '鼎嶽', '湯羹', { lamb: 2, radish: 1 },                            96, 32, ['清', '補'],       4, '#eee6d4'),
+    R('beefradish',    '蘿蔔燉牛腩',   '南溟', '蒸燉', { beef: 2, radish: 1, wine: 1 },                   98, 36, ['醇', '補'],       4, '#9a5228'),
+    R('malashrimp',    '麻辣河蝦',     '烈陽', '炒菜', { shrimp: 2, chili: 1, pepper: 1 },               100, 16, ['辣', '香'],       4, '#d83420'),
+    R('zaofish',       '糟溜魚片',     '鼎嶽', '炒菜', { fish: 2, wine: 1, sugar: 1 },                    92, 15, ['甜', '醇'],       4, '#f4e8c4'),
+    R('crabdou',       '芙蓉蟹斗',     '煙水', '蒸燉', { crab: 1, egg: 1, ham: 1 },                      102, 22, ['清', '鮮'],       4, '#f08a48'),
+    R('layercake',     '酒釀千層糕',   '南溟', '甜品', { egg: 2, glutinous: 1, wine: 1, sugar: 1 },       88, 24, ['甜', '醇'],       4, '#f8dc98'),
+    R('babaoduck',     '八寶葫蘆鴨',   '煙水', '蒸燉', { duck: 1, glutinous: 1, ham: 1, mushroom: 1 },   168, 40, ['香', '補'],       5, '#a8602c'),
+    R('kaishui',       '開水白菜',     '烈陽', '湯羹', { veg: 2, chicken: 1, ham: 1 },                   158, 36, ['清', '鮮'],       5, '#f4f0d0'),
+    R('dengying',      '燈影牛肉',     '烈陽', '燒烤', { beef: 2, chili: 1, pepper: 1, wine: 1 },        172, 34, ['辣', '香', '醇'], 5, '#b82c1c'),
+    R('longxusu',      '龍鬚酥',       '鼎嶽', '點心', { flour: 1, sugar: 2, sesame: 1, redbean: 1 },    150, 26, ['甜', '香'],       5, '#fbf6ea'),
+    // —— 比賽用：一星、二星（做法簡單，多一味藥草或蜂蜜） ——
+    R('minttofu',      '薄荷豆腐湯',   '家常', '湯羹', { tofu: 1, bohe: 1 },                              36,  8, ['清'],             1, '#dcf0e0'),
+    R('honeycrepe',    '蜂蜜薄餅',     '沙海', '點心', { flour: 1, honey: 1 },                            46,  8, ['甜'],             1, '#f0c460'),
+    R('mintshrimp',    '薄荷炒蝦',     '蓬海', '炒菜', { shrimp: 1, bohe: 1, vinegar: 1 },                62, 10, ['清', '香'],       2, '#f4a088'),
+    R('huangqibeef',   '黃耆牛肉湯',   '蒼嶺', '湯羹', { beef: 1, huangqi: 1 },                           76, 24, ['補', '醇'],       2, '#b47840'),
+    // —— 比賽用：隱藏祕境的食材 ——
+    R('fengchashrimp', '藏鋒龍井蝦',   '煙水', '炒菜', { fengcha: 1, shrimp: 1, egg: 1 },                270, 16, ['清', '香'],       4, '#c8dc98'),
+    R('yunrongtofu',   '雲茸釀豆腐',   '蒼嶺', '蒸燉', { yunrong: 1, tofu: 1, pork: 1 },                 250, 24, ['鮮', '補'],       4, '#eef4ff'),
+    R('qikonglotus',   '七孔糯米藕',   '煙水', '甜品', { xiyuanou: 1, glutinous: 1, sugar: 1 },          240, 24, ['甜', '清'],       4, '#f4b8c0'),
+    R('shahaimelon',   '沙海蜜瓜盅',   '沙海', '湯羹', { yueyagua: 1, lamb: 1 },                         270, 26, ['甜', '鮮'],       4, '#c8dc70'),
+    R('guidengchicken', '鬼燈辣子雞',  '烈陽', '炒菜', { guidengjiao: 1, chicken: 1, pepper: 1 },        350, 20, ['辣', '香'],       5, '#7a3cc0'),
+    R('yueguiyuanzi',  '月桂酒釀圓子', '雲澤', '甜品', { yuegonggui: 1, glutinous: 1, wine: 1 },         370, 20, ['甜', '醇'],       5, '#f8e8b0'),
+    R('dongcangduck',  '冬藏蜜釀鴨',   '南溟', '燒烤', { dongcangmi: 1, duck: 1, wine: 1 },              360, 34, ['甜', '香', '醇'], 5, '#c8701c'),
+    R('suichurice',    '歲除臘味飯',   '蓬海', '飯麵', { chennianrou: 1, rice: 1, mushroom: 1 },         370, 30, ['香', '醇', '補'], 5, '#c0603c'),
+  ],
+};
+const Dish245 = {
+  // 市場每天買不到的食材
+  hard(k) { const d = INGREDIENTS[k]; return !!d && !!(d.rare || d.xian || d.herb || k === 'honey'); },
+  use(id) { const r = RECIPE[id]; return r && Object.keys(r.ing).some(Dish245.hard) ? 'duel' : 'sell'; },
+};
+if (typeof window !== 'undefined') window.Dish245 = Dish245;
+(function () {
+  for (const r of DISH245.ROWS) if (!RECIPE[r.id]) { RECIPES.push(r); RECIPE[r.id] = r; }
+  const L = RECIPE_SRC_LIST;
+  L.research.push('minttofu', 'honeycrepe', 'babaoduck', 'kaishui', 'dengying', 'longxusu');
+  L.lodger.push('lambpot', 'beefradish', 'malashrimp', 'zaofish', 'mintshrimp', 'huangqibeef');
+  L.shop.push('crabdou', 'layercake');
+  for (const [id, a] of [['fengchashrimp', '藏鋒茶谷'], ['yunrongtofu', '紙鳶雲原'], ['qikonglotus', '水榭戲園'], ['shahaimelon', '蜃樓綠洲'], ['guidengchicken', '中元鬼市'], ['yueguiyuanzi', '桂月蟾宮'], ['dongcangduck', '冬眠谷'], ['suichurice', '歲除鹽村']])
+    STORY_SRC[id] = `隱藏祕境「${a}」：把那裡的事情做到最後`;
+  Cookbook.build();
+})();

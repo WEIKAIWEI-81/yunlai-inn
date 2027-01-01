@@ -830,8 +830,8 @@ const BOSS57 = {
     wuxiang: { s: 64 },
     bellsoul: { s: 66, ground: true },
     // —— 最終祕境 ——
-    shazuo: { s: 62 }, shaci: { s: 62 }, shalai: { s: 62 },
-    sisui: { s: 68 },
+    shazuo: { s: 62, top: 30 }, shaci: { s: 62, x: 242 }, shalai: { s: 62, x: 240, top: 28 },
+    sisui: { s: 68, x: 239, top: 24 },
     shisuilong: { s: 74, ground: true },
   },
   // 底部固定的頭目（半身泡在水裡、熔岩裡，或整座插在地上）：撲擊、閃躲、前搖、受擊都只有上半身傾過去，底部留在原地
@@ -2140,7 +2140,7 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
     }
   });
 
-  BOSS57.kit2 = { canineHead, fluff, zoomed, wing, snakeHead, rim, diamonds, frostQueen };   // v58：一般妖物重繪也用這幾個畫法
+  BOSS57.kit2 = { canineHead, fluff, zoomed, wing, snakeHead, rim, diamonds, frostQueen, houndTuft, houndLimb, houndBody, houndMane, houndTail, houndPaw };   // v58：一般妖物重繪也用這幾個畫法
 
   // ---------- 顏色、材質、戰場上的大小 ----------
   const pal = (id, o) => { if (ENEMIES[id] && ENEMIES[id].pal) Object.assign(ENEMIES[id].pal, o); };
@@ -2815,25 +2815,22 @@ const SIZE58 = {};
   const tagged = (d, t) => !!(d && d.tags && d.tags.includes(t));
 
   // ====================================================================
-  //  鼠（噬石靈鼠、機關鼠）：弓著背的大老鼠，門牙外露，長尾巴；機關鼠背上一個發條齒輪
+  //  鼠（噬石靈鼠）：弓著背的大老鼠，門牙外露，長尾巴
   // ====================================================================
-  MON_DRAW.rat = posed(function (P0, f, pose, d) {
-    const { W, A, H, br } = poseOf(pose, f), b = br, mech = tagged(d, 'stone');
+  MON_DRAW.rat = posed(function (P0, f, pose) {
+    const { W, A, H, br } = poseOf(pose, f), b = br;
     const P = A ? tf(P0, 18, 23, 1, -1.8, -0.6, -0.1) : H ? tf(P0, 18, 23, 1, 1.0, 0, 0.1) : W ? tf(P0, 16, 23, 1, 0.4, 0, 0.06) : P0;
     // 尾巴
     tube(P, 19.0, 19.8, 24.0, W ? 13.0 : 15.0 + b, 21.6, W ? 9.6 : 11.6, 0.75, 0.25, 'b', 16);
-    if (mech) for (let i = 1; i < 5; i++) { const t = i / 5, x = qb(19.0, 24.0, 21.6, t), y = qb(19.8, W ? 13.0 : 15.0 + b, W ? 9.6 : 11.6, t); P.l(x - 0.5, y, x + 0.5, y, 'o', 0.25, true); }
     // 遠側的腳
     leg(P, [15.6, 19.4], [17.0, 21.0], [16.2, 22.6], 1.2, 0.9, 'b', 0.9);
     leg(P, [9.6, 19.6], [9.0, 21.2], [8.6, 22.6], 1.0, 0.8, 'b', 0.8);
     // 身體：弓起來的背
     P.e(14.0, 17.6 + b, 6.0, 4.4, 'a').e(17.0, 18.2 + b, 3.4, 3.6, 'a');
     P.e(12.6, 20.4 + b, 4.6, 1.4, 'A');
-    if (mech) { for (const x of [11.6, 14.4, 17.2]) P.l(x, 13.8 + b, x + 0.4, 21.0 + b, 'b', 0.3, true); P.d(10.6, 17.0 + b, 'w', 0.5, 0.5).d(15.8, 15.6 + b, 'w', 0.5, 0.5); }
-    else for (let i = 0; i < 5; i++) { const x = 11.2 + i * 1.4; P.t(x - 0.6, 13.6 + b + Math.abs(i - 2) * 0.3, x + 0.6, 13.6 + b + Math.abs(i - 2) * 0.3, x + 0.7, 12.4 + b + Math.abs(i - 2) * 0.3, 'b'); }
-    // 背上：靈鼠一撮發光的靈毛；機關鼠一個發條齒輪
-    if (mech) { const gx = 15.4, gy = 12.2 + b; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + (f ? 0.39 : 0); P.r(gx + Math.cos(a) * 1.9 - 0.4, gy + Math.sin(a) * 1.9 - 0.4, 0.8, 0.8, 'w'); } P.e(gx, gy, 1.7, 1.7, 'w').e(gx, gy, 0.6, 0.6, 'b'); P.l(gx, gy + 1.6, gx, gy + 2.6, 'b', 0.5); }
-    else P.flame(14.2, 13.6 + b, 1.6, 2.6 + (f ? 0.4 : 0), 'w', 'e', f);
+    for (let i = 0; i < 5; i++) { const x = 11.2 + i * 1.4; P.t(x - 0.6, 13.6 + b + Math.abs(i - 2) * 0.3, x + 0.6, 13.6 + b + Math.abs(i - 2) * 0.3, x + 0.7, 12.4 + b + Math.abs(i - 2) * 0.3, 'b'); }
+    // 背上一撮發光的靈毛
+    P.flame(14.2, 13.6 + b, 1.6, 2.6 + (f ? 0.4 : 0), 'w', 'e', f);
     // 近側的腳
     leg(P, [16.8, 19.8], [18.4, 21.0], [17.8, 22.7], 1.4, 1.0, 'a', 1.1);
     leg(P, [10.6, 19.8], [10.2, 21.2], [A ? 8.6 : 9.6, A ? 22.0 : 22.7], 1.2, 0.9, 'a', 1.0);
@@ -2852,6 +2849,49 @@ const SIZE58 = {};
     else { P.e(6.6, hy - 0.7, 0.9, 0.9, 'e', true); P.d(6.2, hy - 1.2, 'w', 0.5, 0.5); }
     P.l(3.1, hy + 0.5, 0.9, hy - 0.4, 'A', 0.18, true).l(3.2, hy + 1.25, 1.0, hy + 1.65, 'A', 0.18, true);
     P.e(11.6, hy - 3.4, 2.4, 2.7, 'a').e(11.4, hy - 3.2, 1.4, 1.8, 'A');      // 近側的耳
+  });
+
+  // v246：機關鼠、機關木鳶的零件。齒輪（a 轉到哪裡、n 幾齒）、輪子
+  const gear = (P, x, y, r, a, L, hub, n = 8) => { for (let i = 0; i < n; i++) { const t = a + i * 2 * Math.PI / n; P.l(x + Math.cos(t) * r * 0.6, y + Math.sin(t) * r * 0.6, x + Math.cos(t) * (r + 0.8), y + Math.sin(t) * (r + 0.8), L, 0.8); } P.e(x, y, r, r, L); P.d(x - 0.8, y - 0.8, hub, 1.6, 1.6); };
+  const wheel = (P, x, y, r, f) => { P.e(x, y - 0.3, r + 0.8, r + 0.5, 'k', true); P.e(x, y, r, r, 'y'); P.d(x - 0.5, y - 0.5, 'o', 0.9, 0.9); P.d(x + (f ? -1.4 : 0.5), y + (f ? 0.4 : -1.4), 'q', 0.9, 0.9); P.d(x + (f ? 0.5 : -1.4), y + (f ? -1.4 : 0.4), 'q', 0.9, 0.9); };
+
+  // ====================================================================
+  //  機關鼠：木桶身子箍一道銅圈，耳朵是齒輪、眼睛是鏡片、腳是兩顆輪子，背上一支會轉的發條鑰匙，尾巴是一支小掃把
+  // ====================================================================
+  MON_DRAW.cograt = posed(function (P0, f, pose) {
+    const { W, A, H, br } = poseOf(pose, f), b = br, D2 = Math.PI / 180, u = 1 / P0.k;
+    const P = A ? tf(P0, 17, 23, 1, -2.4, 0, -0.1) : H ? tf(P0, 17, 23, 1, 1.0, 0, 0.12) : W ? tf(P0, 17, 23, 1, 1.0, 0, 0.1) : P0;
+    // 尾巴：掃把柄、紅繩、散開的掃帚毛（蓄力的時候舉高，受傷的時候垂下來）
+    const ta = (W ? -86 : A ? -62 : H ? 6 : f ? -50 : -44) * D2, tx = Math.cos(ta), ty = Math.sin(ta), x0 = 21.0, y0 = 17.6, at = (s, v) => [x0 + tx * s - ty * v, y0 + ty * s + tx * v];
+    { const e = at(4.4, 0); P.l(19.0, 18.4, x0, y0, 'k', 1).l(x0, y0, e[0], e[1], 'k', 1); }
+    for (let i = -1; i <= 1; i++) { const p = at(5.4, i * 0.7), q = at(9.6 - Math.abs(i) * 0.5, i * 2.0); P.l(p[0], p[1], q[0], q[1], i ? 'w' : 's', 1.6); }
+    { const p = at(4.9, -0.9), q = at(4.9, 0.9); P.l(p[0], p[1], q[0], q[1], 'r', 1.1); }
+    // 遠側的耳朵
+    P.e(5.2, 11.0 + b, 1.8, 2.0, 'b');
+    // 背上的發條鑰匙
+    P.l(18.0, 12.8 + b, 18.0, 9.6 + b, 'k', 1);
+    if (f) { P.e(18.0, 7.6 + b, 1.0, 2.2, 'y'); } else for (const s of [-1, 1]) { P.e(18.0 + s * 1.9, 7.8 + b, 1.75, 1.75, 'y'); P.d(18.0 + s * 1.9 - 0.4, 7.4 + b, 'o', 0.9, 0.9); }
+    // 身體：木桶、板縫、一道銅箍
+    P.e(15.6, 17.0 + b, 5.4, 4.7, 'a'); P.e(15.2, 19.9 + b, 4.2, 1.5, 'b');
+    for (const y of [14.4, 17.2]) P.l(13.6, y + b, 20.0, y + b, 'b', 0.5, true);
+    P.curve(18.0, 12.8 + b, 19.2, 17.0 + b, 17.8, 21.2 + b, 0.9, 'y', true, 12);
+    // 輪子
+    wheel(P, 12.4, 21.2, 1.8, f); wheel(P, 18.6, 21.2, 1.8, f);
+    // 頭：大圓木頭、往前收尖的嘴、銅鼻子、兩顆門牙
+    const hy = (W ? 14.2 : H ? 14.0 : 15.2) + b;
+    P.e(8.9, hy + 0.1, 5.1, 4.5, 'o', true); P.e(8.2, hy, 4.6, 4.0, 'a');
+    if (A) {   // 張開嘴，上下兩排齒輪牙
+      quad(P, [6.4, hy - 1.0], [6.4, hy + 4.2], [0.6, hy + 4.4], [0.4, hy - 2.2], 'm', true);
+      quad(P, [7.4, hy - 3.6], [7.6, hy - 0.6], [-0.2, hy - 2.2], [0.2, hy - 4.2], 'a'); quad(P, [7.6, hy + 3.4], [7.2, hy + 5.4], [1.2, hy + 5.6], [1.0, hy + 4.0], 'b');
+      for (let i = 0; i < 3; i++) { P.d(0.3 + i * 1.95, hy - 2.1 + i * 0.25, 'w', u, u * 2); P.d(1.2 + i * 1.95, hy + 2.5, 'w', u, u * 2); }
+      P.e(0.2, hy - 4.0, 0.95, 0.95, 'y');
+    } else { P.e(4.0, hy + 1.4, 2.6, 2.1, 'a'); P.e(4.0, hy + 2.8, 1.9, 0.9, 's'); P.e(1.7, hy + 0.5, 0.95, 0.9, 'y'); P.d(2.8, hy + 3.3, 'w', u, 1.9); P.d(2.8 + u * 1.01, hy + 3.3, 'w', u, 1.9); }
+    // 鏡片眼睛：銅圈、發亮的鏡片、中間一道直的瞳孔
+    const ex = (Math.round(6.0 * P0.k) + 0.01) * u, ey = (Math.round((hy - 1.8) * P0.k) + 0.01) * u;
+    P.d(ex - u, ey - u, 'q', u * 5, u * 5); P.d(ex, ey, 'e', u * 3, u * 3);
+    if (H) { P.d(ex, ey, 'a', u * 3, u); P.d(ex, ey + u * 2, 'a', u * 3, u); } else { P.d(ex + u * 0.02, ey, 'o', u, u * 3); P.d(ex + u * 2, ey, 'w', u, u); }
+    // 近側的耳朵是一顆齒輪，轉軸發亮
+    gear(P, 11.2, 10.4 + b, 2.4, f ? 0.39 : 0, 'w', 'e');
   });
 
   // ====================================================================
@@ -3075,29 +3115,27 @@ const SIZE58 = {};
     P.t(11.4, hy + 1.2, 12.6, hy + 1.2, 12.0, hy + 2.8, 'y');
     if (W || A) for (const [x, y] of [[4.2, 3.0], [19.8, 3.0], [12.0, 1.2]]) P.d(x, y, 'y', 0.5, 0.5);
   }
-  // —— 鳥（幽瞳梟、機關木鳶、雷翼鵬）——
+  // —— 鳥（幽瞳梟、雷翼鵬）——
   MON_DRAW.bird = posed(function (P0, f, pose, d) {
     const { W, A, H, br } = poseOf(pose, f), b = br;
-    const nm = (d && d.name) || '', mech = tagged(d, 'stone'), owl = /梟/.test(nm), roc = /鵬/.test(nm) || (d && d.c3);
+    const nm = (d && d.name) || '', owl = /梟/.test(nm), roc = /鵬/.test(nm) || (d && d.c3);
     if (owl) return owl58(P0, f, pose);
     const P = flyPose(P0, W, A, H);
-    const wa = wingAng(W, A, H, f), sl = mech ? 'o' : null;
-    const FL = mech ? ['c', 'a', 'b'] : roc ? ['a', 'b', 'w'] : ['a', 'b', 'w'];
+    const wa = wingAng(W, A, H, f);
+    const FL = roc ? ['a', 'b', 'w'] : ['a', 'b', 'w'];
     // 遠側的翅膀
     wing58(P, [14.2, 11.2 + b], wa + 12, owl ? 6.6 : 7.6, 'b', 'b', null, 'b', { n: 5, fl: owl ? 5.6 : 6.4, w: owl ? 1.2 : 1.0 });
     // 尾羽
-    if (mech) { for (const [y1, L] of [[11.6, 'c'], [14.0, 'a'], [16.4, 'c']]) quad(P, [16.6, 12.8 + b], [16.6, 14.6 + b], [22.4, y1 + 1.2], [22.4, y1], L); P.l(17.0, 13.6 + b, 22.2, 14.6, 'o', 0.25, true); }
-    else for (const [x1, y1, L] of [[22.6, 11.4, 'b'], [23.0, 14.6, 'a'], [22.0, 17.6, 'b']]) P.t(16.4, 12.6 + b, 16.6, 15.2 + b, x1, y1 + b * 0.5, L);
+    for (const [x1, y1, L] of [[22.6, 11.4, 'b'], [23.0, 14.6, 'a'], [22.0, 17.6, 'b']]) P.t(16.4, 12.6 + b, 16.6, 15.2 + b, x1, y1 + b * 0.5, L);
     if (roc) for (const [x1, y1] of [[22.0, 12.2], [22.4, 16.2]]) P.l(18.4, 13.8 + b, x1, y1, 'c', 0.3, true);
     // 腳爪：出手時往前抓
     const tx = A ? 9.6 : 12.0, ty = A ? 18.8 : 18.4;
-    P.l(12.6, 15.6 + b, tx, ty, mech ? 'b' : 'y', 0.8).l(14.0, 15.6 + b, tx + 1.6, ty - 0.2, mech ? 'b' : 'y', 0.7);
+    P.l(12.6, 15.6 + b, tx, ty, 'y', 0.8).l(14.0, 15.6 + b, tx + 1.6, ty - 0.2, 'y', 0.7);
     for (const [x, y] of [[tx, ty], [tx + 1.6, ty - 0.2]]) { P.t(x - 0.7, y, x - 0.1, y, x - 1.2, y + 1.2, 'o'); P.t(x, y, x + 0.6, y, x + 0.2, y + 1.3, 'o'); }
     // 身體
     P.e(13.0, 13.4 + b, 4.8, 3.4, 'a');
-    P.e(11.6, 14.8 + b, 3.4, 2.0, mech ? 'c' : 'w');
-    if (mech) { for (const x of [11.0, 13.4, 15.6]) P.l(x, 10.4 + b, x + 0.3, 16.4 + b, 'o', 0.28, true); P.r(9.6, 13.0 + b, 7.4, 0.8, 'b'); P.d(12.0, 13.2 + b, 'y', 0.45, 0.45).d(14.6, 13.2 + b, 'y', 0.45, 0.45); }
-    else for (let i = 0; i < 4; i++) P.l(9.8 + i * 1.2, 14.0 + b + (i % 2) * 0.6, 10.4 + i * 1.2, 15.4 + b + (i % 2) * 0.6, 'b', 0.25, true);
+    P.e(11.6, 14.8 + b, 3.4, 2.0, 'w');
+    for (let i = 0; i < 4; i++) P.l(9.8 + i * 1.2, 14.0 + b + (i % 2) * 0.6, 10.4 + i * 1.2, 15.4 + b + (i % 2) * 0.6, 'b', 0.25, true);
     // 頭
     const hx = owl ? 8.6 : 8.0, hy = (owl ? 10.6 : 10.8) + b;
     if (owl) {
@@ -3107,12 +3145,6 @@ const SIZE58 = {};
       for (const ex of [hx - 1.6, hx + 0.6]) { P.e(ex, hy, 1.15, 1.15, 'c'); if (H) P.l(ex - 0.8, hy, ex + 0.8, hy, 'e', 0.35, true); else P.e(ex, hy, W || A ? 0.75 : 0.55, W || A ? 0.75 : 0.55, 'e', true); }
       P.t(hx - 0.9, hy + 0.9, hx - 0.1, hy + 0.9, hx - 0.6, hy + 2.2, 'y');
       P.l(hx - 2.8, hy - 1.4, hx - 0.6, hy - 0.8, 'b', 0.3, true).l(hx + 2.2, hy - 1.2, hx + 0.2, hy - 0.8, 'b', 0.3, true);
-    } else if (mech) {
-      quad(P, [hx + 2.2, hy - 1.6], [hx + 2.4, hy + 1.6], [hx - 1.8, hy + 1.0], [hx - 1.6, hy - 1.4], 'a');
-      P.t(hx - 1.6, hy - 1.4, hx - 1.8, hy + 1.0, hx - 4.6, hy + 0.2, 'c');
-      P.l(hx - 4.2, hy + 0.2, hx - 1.8, hy - 0.1, 'o', 0.25, true);
-      P.e(hx - 0.2, hy - 0.2, 1.2, 1.2, 'b'); P.e(hx - 0.2, hy - 0.2, 0.7, 0.7, 'e', true);
-      P.t(hx + 1.0, hy - 1.6, hx + 2.2, hy - 1.6, hx + 2.6, hy - 3.6, 'c');
     } else {
       P.e(hx, hy, 2.6, 2.3, 'a');
       // 頭頂往後掃的冠羽（雷翼鵬是一排金色的電光）
@@ -3124,9 +3156,49 @@ const SIZE58 = {};
       if (H) P.l(hx - 1.2, hy - 0.4, hx + 0.2, hy - 0.4, 'o', 0.35, true); else P.d(hx - 0.8, hy - 0.9, 'e', 0.9, 0.8);
     }
     // 近側的翅膀
-    const tip = wing58(P, [12.6, 11.6 + b], wa, owl ? 7.0 : 8.4, FL[0], FL[1], FL[2] === 'w' && !roc ? null : FL[2], mech ? 'b' : 'a', { n: 5, fl: owl ? 6.0 : 7.0, w: owl ? 1.25 : 1.05, slat: sl, cov2: mech ? null : 'A' });
+    const tip = wing58(P, [12.6, 11.6 + b], wa, owl ? 7.0 : 8.4, FL[0], FL[1], FL[2] === 'w' && !roc ? null : FL[2], 'a', { n: 5, fl: owl ? 6.0 : 7.0, w: owl ? 1.25 : 1.05, cov2: 'A' });
     if (roc && (W || A)) for (const [x0, y0, x1, y1] of [[tip[0], tip[1], tip[0] - 2.0, tip[1] - 2.8], [tip[0] - 2.0, tip[1] - 2.8, tip[0] - 0.6, tip[1] - 4.4], [tip[0] - 0.6, tip[1] - 4.4, tip[0] - 2.6, tip[1] - 6.6]]) P.l(x0, y0, x1, y1, 'c', 0.45, true);
     if (owl && (W || A)) for (const [x, y] of [[3.6, 6.0], [2.4, 10.6], [4.6, 15.4]]) P.d(x, y, 'c', 0.5, 0.5);
+  });
+
+  // —— 機關木鳶（金翎機鳶借這個身形）：翅膀和尾巴是一片一片的竹片釘在木骨上，肩膀一顆銅齒輪裝著發亮的靈核，鏡片眼睛、往下勾的銅嘴 ——
+  MON_DRAW.mechbird = posed(function (P0, f, pose) {
+    const { W, A, H, br } = poseOf(pose, f), b = br, u = 1 / P0.k, m0 = Math.round((P0.S - P0.k * 24) / 2), rd = (v) => (Math.round(v * P0.k) + 0.01) * u;
+    const P = flyPose(P0, W, A, H);
+    // 疊在別的零件上的地方才描一圈深色，其他地方最後會自己描邊
+    const edge = (fn) => { const own = P0.put; P0.put = function (x, y, L, ns) { if (P0.at(x + m0, y + m0)) own.call(this, x, y, L, ns); }; try { fn(); } finally { P0.put = own; } };
+    // 一片竹片：從 (x,y) 往 a 度伸出去，r0 到 r1，寬 w
+    const slat = (x, y, a, r0, r1, w, L) => { const c = Math.cos(a * D2R), s = Math.sin(a * D2R), at = (v, h) => [x + c * v - s * h, y + s * v + c * h]; edge(() => quad(P, at(r0, -w - 0.6), at(r0, w + 0.6), at(r1, w + 0.6), at(r1, -w - 0.6), 'o', true)); quad(P, at(r0, -w), at(r0, w), at(r1 - 1.0, w), at(r1, -w), L); };
+    // 一隻翅膀：木骨從肩膀 (x,y) 往 wa 度伸到手腕，竹片一片一片釘在骨上往後張，越靠翅尖越長、越順著骨的方向
+    const wing = (x, y, wa, len, n, w, Ls, near) => {
+      const c = Math.cos(wa * D2R), s = Math.sin(wa * D2R);
+      for (let i = 0; i < n; i++) { const t = i / (n - 1); slat(x + c * len * t, y + s * len * t, wa + 84 - 70 * t, 0, 7.0 + 2.0 * t, w, Ls[i % Ls.length]); }
+      P.l(x, y, x + c * (len + 1.0), y + s * (len + 1.0), 'k', 1.3); if (near) P.e(x + c * len, y + s * len, 1.1, 1.1, 'y');
+    };
+    const wa = W ? -98 : A ? -24 : H ? -80 : f ? -62 : -86;
+    // 遠側的翅膀、尾巴
+    wing(11.0, 11.8 + b, wa - (A ? 10 : 28), 5.6, 4, 1.5, ['b']);
+    for (const [a, L] of [[30, 'a'], [12, 'c'], [-6, 'a']]) slat(16.0, 14.0 + b, a + (f ? 3 : 0), 0.8, 9.0, 1.25, L);
+    P.r(17.4, 12.8 + b, 0.9, 3.6, 'y');
+    // 爪子：飛的時候收著，出手時往前抓
+    const fx = A ? 8.6 : 11.4, fy = A ? 18.4 : 18.6;
+    for (const s of [2.6, 0]) { P.l(12.4 + s * 0.6, 16.2 + b, fx + s, fy, 'k', 0.9); P.l(fx + s, fy, fx + s - 1.5, fy + 1.2, 'y', 0.8).l(fx + s, fy, fx + s + 0.3, fy + 1.4, 'y', 0.8); }
+    // 身體：木殼、肚子的竹片
+    P.e(12.8, 14.0 + b, 5.0, 3.1, 'a'); P.e(11.8, 15.4 + b, 3.7, 1.8, 'c');
+    for (const x of [10.2, 12.4, 14.6]) P.l(x, 14.6 + b, x + 0.3, 16.8 + b, 'b', 0.5, true);
+    // 脖子的軸、圓木頭、往下勾的銅嘴
+    P.l(8.6, 12.6 + b, 10.4, 13.2 + b, 'k', 2.0);
+    const hx = 7.2, hy = 10.8 + b, op = A ? 1.4 : W ? 0.8 : 0;
+    P.l(hx + 1.0, hy - 2.0, hx + 4.0, hy - 3.6 + (f ? 0.4 : 0), '1', 0.9); P.l(hx + 1.8, hy - 1.0, hx + 4.6, hy - 1.8 + (f ? 0.4 : 0), '2', 0.9);   // 冠羽
+    P.e(hx, hy, 3.1, 2.8, 'a');
+    P.t(hx - 2.2, hy + 1.2 + op * 0.3, hx - 1.0, hy + 2.3 + op * 0.3, hx - 4.6, hy + 1.8 + op * 1.1, 'q');
+    P.t(hx - 1.8, hy - 1.6, hx - 2.0, hy + 1.4, hx - 5.8, hy + 0.6, 'y'); P.t(hx - 5.8, hy - 0.4, hx - 3.8, hy + 0.8, hx - 5.6, hy + 2.7, 'y');
+    { const ex = rd(hx - 1.6), ey = rd(hy - 1.3); P.d(ex - u, ey - u, 'q', u * 5, u * 5); P.d(ex, ey, 'e', u * 3, u * 3); if (H) { P.d(ex, ey, 'a', u * 3, u); P.d(ex, ey + u * 2, 'a', u * 3, u); } else { P.d(ex + u * 0.02, ey, 'o', u, u * 3); P.d(ex + u * 2, ey + u, 'w', u, u); P.d(ex - u, ey - u, 'k', u * 2, u); P.d(ex + u, ey - u * 2, 'k', u * 4, u); } }   // 鏡片眼睛，上面一道斜斜的木眉
+    // 近側的翅膀、肩膀的齒輪
+    wing(12.8, 12.2 + b, wa, 7.0, 5, 1.5, ['a', 'c'], true);
+    gear(P, 12.8, 12.6 + b, 2.0, f ? 0.39 : 0, 'y', 'e');
+    // 出手：射出去的木羽
+    if (A) for (const [x, y] of [[-3.4, 4.4], [-3.2, 19.6]]) { const X = rd(x), Y = rd(y); P0.d(X, Y, 'y', u, u); P0.d(X + u, Y - u, 's', u * 5, u); P0.d(X + u, Y, 'b', u * 6, u); P0.d(X + u, Y + u, 'c', u * 5, u); }
   });
 
   // —— 鶴（流霞仙鶴）：伸長脖子飛，長腿往後拖，墨色的飛羽，霞光拖在身後 ——
@@ -3342,14 +3414,15 @@ const SIZE58 = {};
     for (const [x, dx] of [[10.0, -0.6], [12.4, 0.4]]) { P.l(x, 13.4 + b, x + dx, 10.8 + b - (W ? 0.8 : 0), 'a', 0.5); P.e(x + dx, 10.4 + b - (W ? 0.8 : 0), 0.85, 0.85, 'w'); if (!H) P.d(x + dx - 0.4, 10.2 + b - (W ? 0.8 : 0), 'o', 0.5, 0.6); }
     // 近側的腳：往左外側張開
     for (let i = 0; i < 3; i++) { const x = 9.8 - i * 1.6; P.l(x, 18.0 + b, x - 3.0 - i * 0.8, 16.4 + b - (f && i === 1 ? 0.4 : 0), 'a', 0.95).l(x - 3.0 - i * 0.8, 16.4 + b, x - 3.8 - i * 1.0, 22.6, 'a', 0.75); }
-    // 大螯：蓄力時舉高，出手時往前夾
-    const sh = [6.2, 15.8 + b], el = W ? [3.2, 11.0] : A ? [1.6, 14.2] : [3.0, 13.6], cl = W ? [3.4, 6.6] : A ? [-3.0, 12.6] : [1.6, 10.4];
-    P.l(sh[0], sh[1], el[0], el[1], 'a', 1.4).l(el[0], el[1], cl[0], cl[1], 'a', 1.3);
-    const op = W ? 1.6 : A ? 0.3 : 0.9;
-    P.e(cl[0], cl[1], 2.6, 2.0, 'a');
-    P.t(cl[0] - 1.4, cl[1] - 0.8, cl[0] - 0.2, cl[1] - 1.6, cl[0] - 4.4, cl[1] - 1.6 - op, 'a');
-    P.t(cl[0] - 1.4, cl[1] + 0.2, cl[0] + 0.2, cl[1] + 1.0, cl[0] - 3.8, cl[1] + 0.6 + op * 0.6, 'b');
-    P.d(cl[0] - 0.6, cl[1] - 0.8, 'c', 0.7, 0.7);
+    // 大螯：一大一小兩根彎鉗，中間看得到縫。站著朝上張開，蓄力時舉高、張得更大，出手時往前夾
+    const sh = [6.2, 15.8 + b], el = W ? [3.2, 11.0] : A ? [1.6, 14.2] : [3.0, 13.6], cl = W ? [3.4, 6.6] : A ? [-0.6, 12.4] : [1.6, 10.4];
+    P.l(sh[0], sh[1], el[0], el[1], 'a', 1.5).l(el[0], el[1], cl[0], cl[1], 'a', 1.6);
+    const an = (W ? -97 : A ? 178 : -112) * D2R, cu = Math.cos(an), cv = Math.sin(an), op = W ? 1.1 : A ? 0.15 : 0.5 + (f ? 0.15 : 0);
+    const at = (s, t) => [cl[0] + cu * s - cv * t, cl[1] + cv * s + cu * t], tri = (p, q, r, L) => P.t(p[0], p[1], q[0], q[1], r[0], r[1], L);
+    { const d1 = at(1.6, 0.5), d2 = at(0.4, 2.6), e1 = at(3.2, 1.3 + op), e2 = at(3.2, 2.8 + op); tri(d1, d2, e2, 'b'); tri(d1, e1, e2, 'b'); tri(e1, e2, at(5.4, 0.7 + op * 0.4), 'b'); }
+    P.e(cl[0], cl[1], 2.6, 2.5, 'a');
+    { const a1 = at(0.4, -2.7), a2 = at(1.6, -0.5), b1 = at(3.8, -3.3 - op), b2 = at(3.6, -1.5 - op); tri(a1, a2, b1, 'a'); tri(a2, b1, b2, 'a'); tri(b1, b2, at(6.6, -0.9 - op * 0.4), 'a'); }
+    { const h0 = at(1.0, -2.1), h1 = at(3.6, -2.6 - op); P.l(h0[0], h0[1], h1[0], h1[1], 'c', 0.4, true); }
     if (W) for (const [x, y] of [[0.6, 3.2], [6.4, 3.6], [2.6, 1.0]]) P.d(x, y, 'w', 0.5, 0.5);
   });
 
@@ -3651,13 +3724,16 @@ const SIZE58 = {};
     leg(P, [9.8, 19.4], [8.8, 21.0], [8.4, 22.6], 1.6, 1.4, 'a', 1.2);
     leg(P, [17.0, 19.4], [17.8, 21.0], [17.4, 22.6], 1.6, 1.4, 'a', 1.2);
     // 頭：皺皺的老龜，長長的白眉
-    const hx = W ? 4.0 : A ? 2.6 : H ? 5.2 : 4.4, hy = (W ? 15.6 : A ? 17.6 : H ? 17.4 : 17.0) + b;
-    tube(P, 7.6, 18.0 + b, 6.4, hy + 0.4, hx + 1.2, hy, 1.4, 1.2, 'a', 10);
-    P.e(hx, hy, 1.9, 1.5, 'a');
-    P.e(hx - 1.4, hy + 0.5, 1.0, 0.7, 'a');
-    if (W || A) P.l(hx - 2.2, hy + 0.9, hx - 0.4, hy + 1.0, 'm', 0.4, true);
-    if (H) P.l(hx - 0.8, hy - 0.4, hx + 0.4, hy - 0.4, 'o', 0.3, true); else P.d(hx - 0.6, hy - 0.6, 'e', 0.6, 0.6);
-    P.l(hx - 1.2, hy - 1.0, hx + 1.6, hy - 1.4, 'w', 0.35, true).l(hx + 1.6, hy - 1.4, hx + 2.6, hy - 0.6, 'w', 0.3, true);
+    const u = 1 / P0.k, hx = W ? 3.6 : A ? 1.8 : H ? 5.0 : 4.0, hy = (W ? 14.4 : A ? 15.2 : H ? 16.2 : 15.8) + b;
+    tube(P, 8.0, 17.8 + b, 6.4, hy + 1.4, hx + 1.4, hy + 0.5, 1.7, 1.7, 'a', 10);
+    P.l(hx + 2.6, hy + 2.4, hx + 3.0, hy + 1.0, 'b', 0.6, true).l(hx + 3.9, hy + 2.8, hx + 4.3, hy + 1.6, 'b', 0.6, true);   // 脖子上的皺褶
+    P.e(hx, hy, 2.7, 2.3, 'a');
+    P.e(hx - 2.0, hy + 0.8, 1.5, 1.2, 'a');
+    if (W || A) { P.t(hx - 3.4, hy + 1.0, hx + 0.4, hy + 1.1, hx - 2.8, hy + 2.4, 'm', true); P.d(hx - 3.2, hy + 0.9, 'w', u, u); }
+    else P.l(hx - 3.2, hy + 1.3, hx - 0.4, hy + 1.3, 'b', 0.5, true);
+    const ex = (Math.round((hx - 1.5) * P0.k) + 0.01) * u, ey = (Math.round((hy - 0.9) * P0.k) + 0.01) * u;
+    if (H) P.d(ex, ey + u, 'o', u * 3, u); else { P.d(ex, ey, 'e', u * 3, u * 2); P.d(ex, ey, 'o', u, u * 2); }
+    P.l(hx - 2.2, hy - 1.6, hx + 1.4, hy - 1.9, 'w', 0.7, true).l(hx + 1.4, hy - 1.9, hx + 3.0, hy + 0.2, 'w', 0.6, true);
   });
 
   // ====================================================================
@@ -3897,27 +3973,35 @@ const SIZE58 = {};
     for (const [x, y] of (f ? [[cx - 6.4, cy - 5.0], [cx + 6.2, cy - 9.6], [cx - 1.6, cy - 11.0]] : [[cx - 6.0, cy - 6.6], [cx + 7.0, cy - 8.2], [cx - 2.0, cy - 9.8]])) P.d(x, y, 'c', 0.8, 0.8);
   });
 
-  // —— 劍魂：一把懸在半空的長劍，劍身纏著一縷魂火，護手上一隻眼 ——
-  MON_DRAW.swordwisp = posed(function (P0, f, pose) {
-    const { W, A, H, br } = poseOf(pose, f), b = br, s = f ? 0.7 : 0;
-    const ang = W ? -62 : A ? 196 : H ? 62 : 98, P = A ? tf(P0, 12, 12, 1, 1.6, 0, 0) : P0;
-    const a = ang * D2R, dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx;
-    const gx = (W ? 9.6 : A ? 13.4 : 12.4) - dx * 2.6, gy = (W ? 14.0 : A ? 11.0 : 9.6) + b - dy * 2.6;
-    const at = (u, v) => [gx + dx * u + px * v, gy + dy * u + py * v];
-    // 劍身後面拖著的魂火：兩道順著劍身往上捲的火舌
-    for (const v of [-1, 1]) { const p0 = at(9.0, v * 0.6), c = at(5.0, v * 4.6), p1 = at(0.6 - s, v * (v > 0 ? 3.4 : 5.0)); tube(P, p0[0], p0[1], c[0], c[1], p1[0], p1[1], 1.2, 0.3, 'a', 14); }
-    // 劍身：中間一道血槽，兩側刃口發亮
-    const tip = at(15.4, 0), l0 = at(0, 1.3), r0 = at(0, -1.3), l1 = at(12.6, 1.2), r1 = at(12.6, -1.2);
-    quad(P, l0, r0, r1, l1, 'c', true); P.t(l1[0], l1[1], r1[0], r1[1], tip[0], tip[1], 'c', true);
-    const m0 = at(1.0, 0), m1 = at(12.4, 0); P.l(m0[0], m0[1], m1[0], m1[1], 'a', 0.5, true);
-    // 護手：兩端上翹的雲頭，正中一隻眼
-    for (const v of [-1, 1]) { const q0 = at(0, 0), q1 = at(0.3, v * 2.4), q2 = at(1.4, v * 3.4); P.l(q0[0], q0[1], q1[0], q1[1], 'a', 1.2).l(q1[0], q1[1], q2[0], q2[1], 'a', 0.9); P.e(q2[0], q2[1], 0.8, 0.8, 'c'); }
-    P.e(gx, gy, 1.9, 1.9, 'a'); P.e(gx, gy, 1.2, 1.2, 'w', true);
-    if (H) P.l(gx - 1.0, gy, gx + 1.0, gy, 'e', 0.5, true); else P.d(gx - 0.5, gy - 0.5, 'e', 1.0, 1.0);
-    // 劍柄、劍首、劍穗
-    const h1 = at(-4.0, 0); P.l(gx - dx * 1.6, gy - dy * 1.6, h1[0], h1[1], 'e', 1.0); P.e(h1[0], h1[1], 1.1, 1.1, 'a');
-    P.curve(h1[0], h1[1], h1[0] + 2.4, h1[1] - 0.6, h1[0] + 3.6 + s, h1[1] + 2.6, 0.5, 'a', false, 10); P.t(h1[0] + 2.9 + s, h1[1] + 2.4, h1[0] + 4.3 + s, h1[1] + 2.4, h1[0] + 3.8 + s * 1.6, h1[1] + 6.0, 'c');
-    for (const [x, y] of (f ? [[5.0, 8.4], [19.2, 14.0], [7.6, 18.4]] : [[5.4, 7.2], [18.8, 15.4], [7.2, 17.0]])) P.d(x, y, 'c', 0.8, 0.8);
+  // —— 劍魂：一把懸在半空的寬刃大劍，劍尖朝下，護手是一張獸臉（吞口），劍身從牠嘴裡伸出來，後面拖著一團魂火，幾點劍意的光繞著轉 ——
+  MON_DRAW.swordwisp = posed(function (P, f, pose) {
+    const { W, A, H, br } = poseOf(pose, f), b = br, s = f ? 0.8 : 0, u = 1 / P.k, m0 = Math.round((P.S - P.k * 24) / 2);
+    const a = (W ? -128 : A ? 182 : H ? 66 : 124) * D2R, dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx;
+    const gx = W ? 14.6 : A ? 12.6 : H ? 12.0 : 13.6, gy = (W ? 15.4 : A ? 11.6 : H ? 8.0 : 8.6) + b;
+    const at = (v, h) => [gx + dx * v + px * h, gy + dy * v + py * h], sd = W ? 1 : -1;   // sd：受光的那一邊
+    // 疊在魂火上的地方才描一圈深色，其他地方最後會自己描邊
+    const edge = (fn) => { const own = P.put; P.put = function (x, y, L, ns) { if (P.at(x + m0, y + m0)) own.call(this, x, y, L, ns); }; try { fn(); } finally { P.put = own; } };
+    const bar = (v0, h0, v1, h1, L, w) => { const p = at(v0, h0), q = at(v1, h1); P.l(p[0], p[1], q[0], q[1], L, w, true); };
+    // 魂火：裹著護手和劍柄，火舌往劍首那一頭飄
+    const fl = [[-10.2 - s, -3.0, 2.3], [-12.0 + s, 0.8, 2.5], [-8.8 - s, 4.4, 2.1]];
+    for (const [L, k, r, z] of [['d', 1, 4.6, 1], ['b', 0.58, 3.3, 0.74]]) { const o = at(-1.8, 0); P.e(o[0], o[1], r, r * 0.96, L, true); for (const [v, h, w] of fl) { const p = at(-1.8, h * 0.7 - w * k), q = at(-1.8, h * 0.7 + w * k), t = at(v * z, h * (0.6 + 0.4 * k)); P.t(p[0], p[1], q[0], q[1], t[0], t[1], L, true); } }
+    // 劍首、劍穗、纏線的劍柄
+    const pm = at(-6.0, 0), ts = [pm[0] + 2.2 + s, pm[1] + 2.6];
+    edge(() => { bar(-1.4, 0, -6.0, 0, 'o', 3.4); P.e(pm[0], pm[1], 2.3, 2.3, 'o', true); });
+    P.l(pm[0], pm[1], ts[0], ts[1], 'r', 0.7, true); P.t(ts[0] - 1.2, ts[1], ts[0] + 1.2, ts[1], ts[0] + 0.6 + s, ts[1] + 4.0, 'r');
+    bar(-1.4, 0, -5.4, 0, 'o', 1.6); for (const v of [-2.8, -4.2]) { const q = at(v, 0); P.d(q[0] - u, q[1] - u / 2, 'a', u * 2, u); } P.e(pm[0], pm[1], 1.4, 1.4, 'y');
+    // 劍身：一半亮、一半暗，中間一道劍脊，越到劍尖越窄
+    const L = 14.0, hw = 2.0, half = (sg, c) => { const p = [at(0, 0), at(0, hw * sg), at(L - 4.4, hw * 0.95 * sg), at(L, 0)]; quad(P, p[0], p[1], p[2], p[3], c, true); };
+    edge(() => bar(0, 0, L - 4, 0, 'o', hw * 2 + 2));
+    half(-sd, 'a'); half(sd, 'c'); bar(1.6, 0, L - 3.4, 0, 'b', 0.6);
+    // 護手：一張獸臉咬著劍身，兩隻角往劍尖那邊翹
+    edge(() => { bar(0, -5.0, 0, 5.0, 'o', 3.6); P.e(gx, gy, 3.7, 3.7, 'o', true); });
+    for (const sg of [-1, 1]) { bar(-0.6, 2.4 * sg, -0.2, 4.2 * sg, 'y', 1.7); bar(-0.2, 4.2 * sg, 1.9, 5.2 * sg, 'y', 1.4); const q = at(1.7, 5.1 * sg); P.d(q[0] - u / 2, q[1] - u / 2, 'h', u, u); }
+    P.e(gx, gy, 3.0, 3.0, 'y', true); { const q = at(-1.3, 1.1 * sd); P.e(q[0], q[1], 1.5, 1.2, 'h', true); }
+    bar(1.9, -2.3, 1.9, 2.3, 'o', 0.9); for (const sg of [-1, 1]) { const q = at(1.9, 1.5 * sg); P.d(q[0] - u / 2, q[1] - u / 2, 'w', u, u); }   // 嘴，兩顆牙
+    for (const sg of [-1, 1]) { const q = at(0.1, 1.5 * sg); P.d(q[0] - u, q[1] - u, 'o', u * 2, u * 2); if (!H) P.d(q[0] - u, q[1] - (sg * sd > 0 ? 0 : u), 'i', u, u); }   // 眼睛；挨打的時候閉起來
+    // 劍意的光點
+    for (const [x, y] of (f ? [[2.2, 14.0], [20.8, 16.0], [15.4, 20.6]] : [[1.6, 15.6], [21.6, 14.6], [14.0, 21.6]])) { P.d(x, y, 'i', u * 2, u * 2); P.d(x + u * 2, y - u, 'b', u, u); }
   });
 
   // —— 影武者：披著兜帽的黑影劍客，圍巾往後飄，眼睛兩點白光 ——
@@ -4433,6 +4517,9 @@ const SIZE58 = {};
   const addPal = (form, fn) => { const A = all(); for (const id in A) if (MonArt.formOf(id) === form && A[id].pal) { const p = A[id].pal, o = fn(p, A[id]); for (const k in o) if (!p[k]) p[k] = o[k]; } };
   const MOUTH = '#4a0c14';
   addPal('rat', () => ({ m: MOUTH }));
+  addPal('cograt', () => ({ m: MOUTH, y: '#dca840', q: '#7c5824', s: '#e4cc94', k: '#4c3c2c', r: '#c8402c' }));
+  addPal('mechbird', () => ({ m: MOUTH, q: '#8c6420', s: '#f0dca8', k: '#3c2c1c', 1: '#c8a060', 2: '#8a6a40' }));
+  addPal('swordwisp', () => ({ b: '#78b0f0', d: '#3c6cc0', i: '#a8f0ff', y: '#d0a048', h: '#ffe8a0', r: '#b83848' }));
   addPal('dog', () => ({ m: MOUTH }));
   addPal('fox', () => ({ m: MOUTH }));
   addPal('tanuki', () => ({ m: MOUTH, g: '#5aa040' }));
@@ -4463,12 +4550,12 @@ const SIZE58 = {};
 
   // ---------- 大小、細節疊圖、材質 ----------
   Object.assign(SIZE58, { rat: 52, rabbit: 48, fox: 58, tanuki: 58, dog: 64, horse: 76, bird: 62, crane: 70, crow: 58, bat: 56, moth: 64, lizard: 64, crab: 60, scorpion: 62, bug: 56, spider: 66, carp: 60, eel: 70, angler: 60, jelly: 58, clockturtle: 72, zombie: 62, skeleton: 62, ghost: 62, wisp: 50, swordwisp: 60, swordsman: 64, mask: 60, drum: 64, soldier: 66, golem: 74, wood_soldier: 64, wood_golem: 72, shard: 54, cloud: 60, plant: 64 });
-  Object.assign(SIZE58, { armill: 70, clam: 64 });   // v119：觀星銅儀、瑤池玉蚌
+  Object.assign(SIZE58, { armill: 70, clam: 64, cograt: 52, mechbird: 62 });   // v119：觀星銅儀、瑤池玉蚌；v246：機關鼠、機關木鳶
   SIZE58.byId = Object.assign(SIZE58.byId || {}, { lizard: 62, cavelizard: 62, wildfox: 60, owl: 60, thunderroc: 74, cavelord: 78, lavalizard: 68, horde: 70, zgeneral: 70, boneknight: 70, skyguard: 70, xiawisp: 56, meteorgolem: 78, peachspirit: 68 });
   const REDRAWN = ['rat', 'dog', 'fox', 'tanuki', 'rabbit', 'horse', 'bird', 'crane', 'crow', 'bat', 'moth', 'lizard', 'crab', 'scorpion', 'bug', 'spider', 'carp', 'eel', 'angler', 'jelly', 'clockturtle', 'zombie', 'skeleton', 'ghost', 'wisp', 'swordwisp', 'swordsman', 'mask', 'drum', 'soldier', 'golem', 'wood_soldier', 'wood_golem', 'shard', 'cloud', 'plant'];
   { const DO = MonArt.DETAIL43 || (typeof DETAIL_OVERLAY !== 'undefined' ? DETAIL_OVERLAY : null); if (DO) for (const f of REDRAWN) delete DO[f]; }
   SIZE58.kit = { tf, quad, leg, poseOf, blade };   // v58b：頭目重畫也用這幾個畫法
-  if (MonArt.MAT43) { Object.assign(MonArt.MAT43.fur, { rat: 1, dog: 1, fox: 1, tanuki: 1, rabbit: 1, horse: 1, bat: 1 }); Object.assign(MonArt.MAT43.feather, { bird: 1, crane: 1, crow: 1 }); Object.assign(MonArt.MAT43.scale, { lizard: 1, carp: 1, eel: 1 }); Object.assign(MonArt.MAT43.stone, { bug: 1, clockturtle: 1 }); }
+  if (MonArt.MAT43) { Object.assign(MonArt.MAT43.fur, { rat: 1, dog: 1, fox: 1, tanuki: 1, rabbit: 1, horse: 1, bat: 1 }); Object.assign(MonArt.MAT43.feather, { bird: 1, crane: 1, crow: 1 }); Object.assign(MonArt.MAT43.scale, { lizard: 1, carp: 1, eel: 1 }); Object.assign(MonArt.MAT43.stone, { bug: 1, clockturtle: 1 }); Object.assign(MonArt.MAT43.wood, { mechbird: 1 }); }
 })();
 
 ;
@@ -6802,6 +6889,49 @@ const SIZE58 = {};
       L.ring(x, y, R * 0.96, 1, '#b08840', 0.8, (t) => Math.sin(t) > -0.1);
       dots(L, x, y, R * 0.7, R * 1.1, 8, '#ffffff', 1, r, 2);
     },
+    // ---- v246：八張隱藏祕境的首領 ----
+    // 白眉老猿：一圈空的劍鞘，鞘口朝外
+    whiteape(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#a8b868', 0.26, 5); L.ring(x, y, R * 0.8, 2, '#4c5c30', 1).ring(x, y, R * 0.8, 1, '#c8d488', 1);
+      for (let i = 0; i < 12; i++) { const t = -Math.PI / 2 + i * TAU / 12, a = pol(x, y, R * 0.82, t), b = pol(x, y, R * (i % 2 ? 1.02 : 1.12), t); L.line(...a, ...b, 4, '#2c1c14', 1).line(...a, ...b, 2, i % 3 === 0 ? '#8c3438' : i % 3 === 1 ? '#3c6c68' : '#7c5430', 1).line(...pol(x, y, R * (i % 2 ? 0.99 : 1.09), t - 0.02), ...pol(x, y, R * (i % 2 ? 0.99 : 1.09), t + 0.03), 2, '#f0c858', 1); }
+      dots(L, x, y, R * 0.66, R * 1.1, 10, '#d8f0a0', 1, r, 2);
+    },
+    // 萬言紙鳶：一圈被風捲著的狀子，蓋著紅印
+    gloomkite(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#5c5890', 0.32, 5); for (const q of [0.78, 0.94]) L.wavy(x, y, R * q, R * 0.025, 7, q * 9, 1, '#a8a4e0', 0.9, (t) => Math.sin(t * 3 + q * 20) > -0.55);
+      for (let i = 0; i < 11; i++) { const t = i * TAU / 11 + 0.2, [u, v] = pol(x, y, R * (i % 2 ? 0.98 : 0.86), t), a = t + 1.2 + (r() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a), h = R * 0.075, w = R * 0.05, p = (m, n) => [u + c * m - s * n, v + s * m + c * n]; L.tri(...p(-h, -w), ...p(h, -w), ...p(h, w), '#e0e0f0', 1).tri(...p(-h, -w), ...p(h, w), ...p(-h, w), '#b8b8d4', 1); L.line(...p(-h * 0.6, 0), ...p(h * 0.1, 0), 1, '#565478', 1); L.dot(...p(h * 0.55, 0), '#d03848', 1); }
+    },
+    // 千面班主：戲台的圓光，八張小臉譜排在上面
+    facemaster(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#a060c8', 0.3, 5); L.ring(x, y, R * 0.9, 3, '#3c2450', 1).ring(x, y, R * 0.9, 1, '#e8b858', 1); rays(L, x, y, R * 0.94, R * 1.12, 24, R * 0.03, '#c890e8', 0.8, 0, 0.5);
+      const c = ['#e04848', '#f8f4ec', '#38a880', '#f0c038']; for (let i = 0; i < 8; i++) { const [u, v] = pol(x, y, R * 0.94, -Math.PI / 2 + TAU / 16 + i * TAU / 8), q = R * 0.085; L.disc(u, v, q + 1, '#241830', 1).disc(u, v, q, c[i % 4], 1); L.dot(u - q * 0.5, v - 0.5, '#181018', 1).dot(u + q * 0.4, v - 0.5, '#181018', 1).line(u - q * 0.4, v + q * 0.5, u + q * 0.4, v + q * 0.5, 1, i % 4 === 1 ? '#c83838' : '#181018', 1); }
+    },
+    // 望海老蜃：珍珠的光暈，遠遠的幾座樓影，泡泡
+    oldclam(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.66, R * 1.12, '#c0a0e0', 0.34, 5); for (const [q, c] of [[0.78, '#f0c8e8'], [0.88, '#b8b0e8'], [0.98, '#a0d0f0']]) L.ring(x, y, R * q, 1.6, c, 0.85);
+      for (const [d, n] of [[-0.56, 2], [-0.28, 3], [0, 4], [0.28, 3], [0.56, 2]]) { const u = Math.round(x + d * R), b = Math.round(y - Math.sqrt(1 - d * d) * R * 0.8); for (let j = 0; j < n; j++) { const k = b - j * 3, w = n - j; L.line(u - w * 0.6, k, u + w * 0.6, k, 2, '#f8ecff', 1).line(u - w - 0.6, k - 1.6, u + w + 0.6, k - 1.6, 1, '#7c68a8', 1); } L.dot(u, b - n * 3 - 0.6, '#ffe8a0', 1); }
+      for (let i = 0; i < 9; i++) { const [u, v] = pol(x, y, R * (0.86 + r() * 0.22), 0.2 + r() * 2.7), q = 1.4 + r() * 1.8; L.ring(u, v, q, 1, '#d8ecff', 1); L.dot(u - q * 0.5, v - q * 0.5, '#ffffff', 1); }
+    },
+    // 稱骨掌櫃：一桿秤橫在背後，兩頭掛著盤，鬼火排成一圈
+    bonekeeper(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#1c7c70', 0.34, 5); L.ring(x, y, R * 0.86, 2, '#14383c', 1).ring(x, y, R * 0.86, 1, '#58d8b0', 1); for (let i = 0; i < 40; i++) { const t = i * TAU / 40; L.line(...pol(x, y, R * 0.88, t), ...pol(x, y, R * (i % 5 ? 0.92 : 0.98), t), 1, '#e0b850', 1); }
+      for (let i = 0; i < 8; i++) { const [u, v] = pol(x, y, R * 1.0, -Math.PI / 2 + i * TAU / 8); wisp(L, u, v, R * 0.05, '#48c8a8', '#e0fff4', 1); }
+    },
+    // 吞月金蟾：背後一輪缺了一半的月亮，外圈一圈銅錢
+    moontoad(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#e8c860', 0.34, 5); L.disc(x, y - R * 0.06, R * 0.84, '#f8e8a0', 0.95).disc(x, y - R * 0.06, R * 0.8, '#fff8d8', 1).disc(x + R * 0.34, y - R * 0.16, R * 0.66, '#d8b860', 0.55); L.ring(x, y, R * 0.99, 1, '#a87820', 1);
+      for (let i = 0; i < 12; i++) { const [u, v] = pol(x, y, R * 0.99, i * TAU / 12 + 0.13), q = R * 0.065; L.disc(u, v, q + 1, '#7c4c14', 1).disc(u, v, q, '#f8d058', 1).dot(u, v, '#5c3010', 1); }
+    },
+    // 眠山老熊：一圈年輪，邊上長著青苔和小葉子
+    oldbear(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#8c9c48', 0.28, 5); for (const [q, c] of [[0.7, '#7c5838'], [0.8, '#9c7448'], [0.9, '#6c4828']]) L.wavy(x, y, R * q, R * 0.014, 9, q * 30, 1.6, c, 0.95);
+      for (let i = 0; i < 26; i++) { const t = i * TAU / 26, q = R * (0.95 + r() * 0.07), [u, v] = pol(x, y, q, t); L.disc(u, v, R * 0.055, '#3c6c38', 1).disc(u - 0.6, v - 0.8, R * 0.032, '#78a850', 1); } for (let i = 0; i < 7; i++) { const t = -2.9 + i * 0.44, [u, v] = pol(x, y, R * 1.03, t); L.line(u, v, ...pol(x, y, R * 1.12, t + 0.05), 1, '#4c7c3c', 1); L.disc(...pol(x, y, R * 1.11, t + 0.05), 1.6, i % 3 ? '#a8c868' : '#e06850', 1); } dots(L, x, y, R * 0.66, R * 1.06, 8, '#ffe8a0', 1, r, 2);
+    },
+    // 年獸：一圈火舌，外面一串鞭炮
+    nianbeast(L, { x, y, R, r }) {
+      L.glow(x, y, R * 0.7, R * 1.12, '#e86828', 0.34, 5); flames(L, x, y, R * 0.8, R * 1.12, 18, '#d84828', '#ffc050', r, 0.95, 0.14); L.ring(x, y, R * 0.8, 2, '#8c1c28', 1).ring(x, y, R * 0.8, 1, '#ffd860', 1);
+      for (let i = 0; i < 20; i++) { const t = i * TAU / 20; L.line(...pol(x, y, R * 0.69, t), ...pol(x, y, R * 0.77, t), 2.6, '#c83038', 1); L.dot(...pol(x, y, R * 0.69, t), '#ffe080', 1); }
+    },
   };
 
   // ---------- 加到全身像上 ----------
@@ -8103,7 +8233,7 @@ const KI74 = {
       const rl0 = t.release; t._v74 = true;
       t.release = function (b, r, c) {
         let tg = null;
-        try { const m = (c && c.mark && c.mark[0]) || null; if (m) tg = E.memPos(m); } catch (err) { Dbg.err(err); }
+        try { const m = (c && c.mark && c.mark[0]) || (t.pick && t.pick(r)) || null; if (m) tg = E.memPos(m); } catch (err) { Dbg.err(err); }
         push('kill74', b, { aoe: !!t.aoe || id === 'zombieking' || id === 'colossus', tg });
         return rl0.apply(this, arguments);
       };

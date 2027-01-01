@@ -321,6 +321,7 @@ if (typeof GUEST_LINES_BY_TYPE !== 'undefined') for (const k in GUEST_LINES104) 
 // ---------- 4. 照外觀的男女挑話 ----------
 const Guest104 = {
   BAD: { f: /老夫|婆娘|小生|老漢|娶/, m: /小女子|奴家/ },
+  GIRL: ['我替書坊抄書，一本十文。抄久了，整本都背得起來。', '我要去州城找姑姑，她在書院裡管藏書樓。', '家書都是我替街坊寫的。這一趟出門，順路幫三戶人家送信。', '貴店的燈真亮。我家書房那一盞，為了省油，都不敢點得太亮。'],   // v245：女書生
   NOT: { 書僮: /趕考|寒窗|考過|考上/, 丫鬟: /丫鬟/ },   // v235：照身分（look.n）也不合的話
   // v104：客棧等級越高，有錢的客人越常來（sim.js 的 pickType、pickLodgeType 乘上這個）
   // 預算平均 50 文的客人不變；比 50 多的越來越常來，比 50 少的越來越少來。一級店完全不變，每升一級差距拉大一些
@@ -347,6 +348,7 @@ if (typeof State !== 'undefined') State.lodgerLines = function (l) {
   let L = (typeof LODGER_LINES !== 'undefined' && (LODGER_LINES[l.type] || LODGER_LINES.traveler)) || null;
   if (L) L = L.filter((t) => LODGER_WHO198.every(([re, id]) => !re.test(t) || !!(G.companions && G.companions[id])));
   if (L && (l.events || []).includes('runaway')) L = L.filter((t) => !/一門親事|偷偷跑出來/.test(t));   // 逃婚的事已經跟掌櫃說開了，就不再從頭講一次
+  if (l.type === 'scholar' && l.look && l.look.g === 'f') return Guest104.GIRL;   // v245：這裡的女子不能應考
   return L ? Guest104.fit(L, l.look, LODGER_LINES.traveler) : null;
 };
 

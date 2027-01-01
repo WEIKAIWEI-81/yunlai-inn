@@ -46,23 +46,24 @@ Object.assign(DISH_FX39, {
   }
 })();
 
-// ---------- 效果的小圖示（9×9 點陣） ----------
+// ---------- 效果的小圖示（14×14 點陣，畫面上也是 14 px，一格一點） ----------
+// v246 重畫：原本是 9×9、有的有框有的沒有，放到 14 px 還會大小格。現在跟道具圖示同一種深色描邊（o），光從左上來
 const STAT39 = {
-  heal:     { name: '生命', pal: { o: '#1c3a1c', g: '#58c05a', w: '#e8ffe0' }, rows: ['.........', '...ggg...', '...gwg...', '.gggwggg.', '.gwwwwwg.', '.gggwggg.', '...gwg...', '...ggg...', '.........'] },
-  atk:      { name: '攻擊', pal: { a: '#c8d0dc', b: '#ffffff', y: '#e8b038', o: '#5a3a20' }, rows: ['........b', '.......ba', '......ba.', '.....ba..', '.y..ba...', '..yba....', '..oy.....', '.o..y....', 'o........'] },
-  crit:     { name: '會心', pal: { y: '#f4cc48', w: '#fffbe0' }, rows: ['....y....', '....y....', '.y.yyy.y.', '..yywyy..', 'yyywwwyyy', '..yywyy..', '.y.yyy.y.', '....y....', '....y....'] },
-  ward:     { name: '防禦', pal: { a: '#2a4a8a', b: '#5a8ce0', w: '#cfe2ff' }, rows: ['.aaaaaaa.', 'abbbbbbba', 'abwbbbbba', 'abwbbbbba', 'abbbbbbba', '.abbbbba.', '.abbbbba.', '..abbba..', '....a....'] },
-  dodge:    { name: '閃避', pal: { c: '#7ad8e8', w: '#e0fbff' }, rows: ['.........', 'ccccccw..', '.......c.', '..ccccw.c', '.......c.', 'cccccw...', '.........', '...ccccw.', '.........'] },
-  exp:      { name: '經驗', pal: { a: '#7a4ab0', w: '#f4ecff', y: '#f4cc48' }, rows: ['....y....', 'aaaa.aaaa', 'awwa.awwa', 'awwaaawwa', 'awwaaawwa', 'awwaaawwa', 'aaaaaaaaa', '....a....', '.........'] },
-  potion:   { name: '藥效', pal: { o: '#3a2430', k: '#c8a070', r: '#e04848', w: '#ffd0d0' }, rows: ['...ooo...', '...oko...', '...oko...', '..orrro..', '.orrwrro.', '.orwrrro.', '.orrrrro.', '..ooooo..', '.........'] },
-  qi:       { name: '真氣', pal: { u: '#4a8ce0', w: '#d8ecff' }, rows: ['....u....', '...uu....', '..uuuu...', '..uwuuu..', '.uwuuuuu.', '.uwuuuuu.', '.uuuuuuu.', '..uuuuu..', '...uuu...'] },
-  alert:    { name: '警覺', pal: { o: '#3a3040', w: '#fbf6ea', k: '#2e2430', u: '#4a8ce0' }, rows: ['.........', '.........', '..ooooo..', '.o.www.o.', 'o.wuku.wo', '.o.www.o.', '..ooooo..', '.........', '.........'] },
-  treasure: { name: '尋寶', pal: { n: '#7a4a28', y: '#f4cc48', o: '#3a2418' }, rows: ['.........', '.nnnnnnn.', 'nyyyyyyyn', 'nnnnynnnn', 'nyyyoyyyn', 'nyyyyyyyn', 'nyyyyyyyn', 'nnnnnnnnn', '.........'] },
-  aff:      { name: '好感', pal: { p: '#f06a98', w: '#ffe0ec' }, rows: ['.........', '.pp...pp.', 'pwpp.pppp', 'pwppppppp', 'ppppppppp', '.ppppppp.', '..ppppp..', '...ppp...', '....p....'] },
-  move:     { name: '腳力', pal: { n: '#9a6438', k: '#3a2418' }, rows: ['..nnn....', '..nnn....', '..nnn....', '..nnn....', '..nnnn...', '..nnnnnn.', '.nnnnnnnn', '.kkkkkkkk', '.........'] },
-  luck:     { name: '搜刮', pal: { n: '#b07a40', k: '#5a3a20', y: '#f4cc48' }, rows: ['...k.k...', '....k....', '...nnn...', '..nnnnn..', '.nnnynnn.', '.nnyyynn.', '.nnnynnn.', '..nnnnn..', '.........'] },
-  cure:     { name: '解異狀', pal: { g: '#58b04a', w: '#e8ffe0' }, rows: ['.......gg', '.....gggg', '...ggggwg', '..gggwgg.', '.ggwgggg.', '.gwgggg..', '.wggg....', 'w........', '.........'] },
-  immune:   { name: '不受異狀', pal: { a: '#8a6a20', b: '#f4cc48', w: '#fff8d0' }, rows: ['.aaaaaaa.', 'abbbbbbba', 'abbbbbwba', 'abbbbwbba', 'abwbwbbba', '.abwbbba.', '.abbbbba.', '..abbba..', '....a....'] },
+  heal:     { name: '生命', pal: { o: '#1c1420', g: '#58c05a', w: '#c8f4b8', G: '#2e8a44' }, rows: ['.....oooo.....', '....oggggo....', '....ogwggo....', '....ogwgGo....', '.oooogggGoooo.', 'oggggggggggGGo', 'ogwwggggggggGo', 'ogggggggggggGo', 'ogGGGggggGGGGo', '.oooogggGoooo.', '....ogggGo....', '....ogggGo....', '....oGGGGo....', '.....oooo.....'] },
+  atk:      { name: '攻擊', pal: { o: '#1c1420', a: '#aab6c8', w: '#ffffff', y: '#f0b838', n: '#8a4a28', Y: '#a86c20' }, rows: ['..........ooo.', '.........oawwo', '........oawwao', '.......oawwao.', '......oawwao..', '.....oawwao...', '.oo.oawwao....', 'oyyoawwao.....', '.oyyawao......', '..oyyyo.......', '.onnoyyo......', 'onno.oyYo.....', 'ono...oo......', '.o............'] },
+  crit:     { name: '會心', pal: { o: '#1c1420', y: '#f8cc40', w: '#fffbe0', Y: '#d8881c' }, rows: ['......oo......', '.....oyyo.....', '..oo.oyyo.oo..', '.oyyoywwyoyyo.', '.oyyywwwwyyyo.', '.ooywwwwwwyoo.', 'oyywwwwwwwwyyo', 'oYYywwwwwwyYYo', '.ooYywwwwyYoo.', '.oYYYywwyYYYo.', '.oYYoYyyYoYYo.', '..oo.oYYo.oo..', '.....oYYo.....', '......oo......'] },
+  ward:     { name: '防禦', pal: { o: '#1c1420', a: '#8cb4f4', w: '#d8e8ff', b: '#5a8ce0', y: '#f8d060', B: '#3460b0' }, rows: ['.oooooooooooo.', 'oaaaaaaaaaaaao', 'oawwbbyybbbbBo', 'oawbbbyybbbbBo', 'oabbbyyyybbbBo', 'oabbbyyyybbbBo', 'oabbbbyybbbBBo', '.oabbbyybbbBo.', '.oabbbbbbbBBo.', '..oabbbbbBBo..', '...oabbbBBo...', '....oabBBo....', '.....oBBo.....', '......oo......'] },
+  dodge:    { name: '閃避', pal: { o: '#1c1420', w: '#f4feff', c: '#a4e0f0', n: '#4c7c9c', C: '#5ca4c8' }, rows: ['...........oo.', '........ooowwo', '......oowwwwco', '.....owwccncco', '....owccnccCo.', '...owccncccCo.', '..owccnccCCo..', '..owcnccCCo...', '.owcncCCCo....', '.owncCCoo.....', '.onCCoo.......', '.onoo.........', 'ono...........', '.o............'] },
+  exp:      { name: '經驗', pal: { o: '#1c1420', a: '#8a58c4', z: '#fbf4ff', A: '#5c3490', k: '#a890c8', Z: '#d4c4e8', y: '#f8cc40' }, rows: ['..............', '..oooo..oooo..', '.oaaaaooaaaao.', 'oazzzzaazzzzAo', 'oazkkzaazkkZAo', 'oazzzzaazzzZAo', 'oazkkzaazkkZAo', 'oazzzzaazzzZAo', 'oazkkzaazkkZAo', 'oazzzzaazzZZAo', 'oaaaaazzaaaAAo', '.oAAAAaAAAAAo.', '..ooooyyoooo..', '......oo......'] },
+  potion:   { name: '藥效', pal: { o: '#1c1420', h: '#dca870', n: '#a87044', z: '#e8dcf0', w: '#ffdcdc', r: '#f05050', R: '#b42c3c' }, rows: ['.....oooo.....', '....ohhnno....', '....ohnnno....', '.....ozzo.....', '.....ozzo.....', '....ozzzzo....', '...ozwrrrzo...', '..ozwrrrrRzo..', '..ozwrrrrRzo..', '..ozrrrrrRzo..', '..ozrrrrRRzo..', '...ozRRRRzo...', '....ozzzzo....', '.....oooo.....'] },
+  qi:       { name: '真氣', pal: { o: '#1c1420', b: '#58a0f0', w: '#e0f2ff', B: '#2c64c0' }, rows: ['......oo......', '.....obbo.....', '.....obbo.....', '....obbbbo....', '....obbbbo....', '...obwbbbbo...', '...obwbbbbo...', '..obwwbbbbBo..', '..obwbbbbbBo..', '..obwbbbbbBo..', '..obbbbbbBBo..', '...obbbbBBo...', '....oBBBBo....', '.....oooo.....'] },
+  alert:    { name: '警覺', pal: { o: '#1c1420', n: '#a86c3c', z: '#fffaf0', u: '#4a8ce0', Z: '#d8ccc0', k: '#1c1420', w: '#ffffff' }, rows: ['..............', '..............', '....oooooo....', '..oonnnnnnoo..', '.onnzzzzzznno.', 'onzzzuuuuzzZno', 'onzzuukwuuzZno', 'onzzuukkuuzZno', 'onzzzuuuuzZZno', '.onnZZZZZZnno.', '..oonnnnnnoo..', '....oooooo....', '..............', '..............'] },
+  treasure: { name: '尋寶', pal: { o: '#1c1420', y: '#f8cc48', n: '#b06c3c', h: '#e0a464', Y: '#b87c20', N: '#744020', k: '#3c2418' }, rows: ['..............', '..oooooooooo..', '.oyyyyyyyyyyo.', 'oynhhhhhhhnnYo', 'oynnnnnnnnnNYo', 'oynnnnyynnnNYo', 'oyyyyyyyyyyYYo', 'oynnnykkynnNYo', 'oynnnyyyynnNYo', 'oynnnnnnnnnNYo', 'oyNNNNNNNNNNYo', 'oyYYYYYYYYYYYo', '.oooooooooooo.', '..............'] },
+  aff:      { name: '好感', pal: { o: '#1c1420', p: '#f8709c', w: '#ffe4ee', P: '#c43c70' }, rows: ['..............', '..ooo....ooo..', '.opppo..opppo.', 'opwwppooppppPo', 'opwwppppppppPo', 'opwpppppppppPo', 'oppppppppppPPo', '.oppppppppPPo.', '..oppppppPPo..', '...oppppPPo...', '....oppPPo....', '.....oPPo.....', '......oo......', '..............'] },
+  move:     { name: '腳力', pal: { o: '#1c1420', y: '#f0c050', h: '#dca468', n: '#a86c3c', N: '#744424', k: '#4c3020' }, rows: ['...oooooo.....', '..oyyyyyyo....', '..ohhnnnNo....', '..ohnnnnNo....', '..ohnnnnNo....', '..ohnnnnNo....', '..ohnnnnNo....', '..ohnnnnnnoo..', '..ohnnnnnnnno.', '..ohnnnnnnnnNo', '..onnnnnnnnNNo', '..okkkkkkkkkko', '..okkkokkkkko.', '...ooo.ooooo..'] },
+  luck:     { name: '搜刮', pal: { o: '#1c1420', n: '#b87c44', r: '#d84838', h: '#e4b070', N: '#80502c', y: '#f8cc48', Y: '#d09020' }, rows: ['.....o..o.....', '....onoono....', '....onnnno....', '....orrrro....', '...ohnnnnno...', '..ohnnnnnnNo..', '.ohnnnyynnnNo.', '.ohnnyyyYnnNo.', 'ohnnnyyyYnnNNo', 'ohnnnnYYnnnNNo', 'onnnnnnnnnNNNo', '.onnnnnnnNNNo.', '..ooNNNNNNoo..', '....oooooo....'] },
+  cure:     { name: '解異狀', pal: { o: '#1c1420', g: '#68c858', w: '#d4f8b4', G: '#348c3c' }, rows: ['.........oooo.', '......oooggggo', '....oogggggwGo', '...oggggggwgGo', '..ogggggwwggGo', '.oggggwwggggGo', '.ogggwggggGGo.', '.oggwggggGGo..', '.ogwggGGGGo...', '.owgGGGooo....', 'owooooo.......', 'owo...........', '.o............', '..............'] },
+  immune:   { name: '不受異狀', pal: { o: '#1c1420', a: '#fce08c', w: '#fff4c0', y: '#f8cc48', Y: '#c0861c', g: '#2c8c3c' }, rows: ['.oooooooooooo.', 'oaaaaaaaaaaaao', 'oawwyyyyyyyyYo', 'oawyyyyyyyggYo', 'oayyyyyyyggyYo', 'oaggyyyyggyyYo', 'oayggyyggyyYYo', '.oayggggyyyYo.', '.oayyggyyyYYo.', '..oayyyyyYYo..', '...oayyyYYo...', '....oayYYo....', '.....oYYo.....', '......oo......'] },
 };
 const DISH_STAT39 = { exp: ['exp'], potion: ['potion'], calm: ['qi', 'alert'], brave: ['atk', 'alert'], crit: ['crit'], ward: ['ward'], treasure: ['treasure'], atk: ['atk'], dodge: ['dodge'], aff: ['aff'], move: ['move'], luck: ['luck'] };
 
@@ -179,7 +180,7 @@ const Bag39 = {
     Explore.log(`你們把『${nm}』奉上，等到菜都涼了，什麼也沒有發生。`, 'dim');
     if (!Explore.headless) {
       Explore.render();
-      UI.modal(`<h2>什麼也沒有發生</h2><p>你們把『${nm}』奉上，等到菜都涼了，四周還是一點動靜也沒有。</p>`, [{ text: '繼續', cls: 'primary' }]);
+      UI.modal(`<h2>什麼也沒有發生</h2><p>你們把『${nm}』奉上，等到菜都涼了，四周還是一點動靜也沒有。</p>`, [{ text: '知道了' }]);
     }
     return true;
   },
@@ -200,9 +201,9 @@ const Bag39 = {
       const cw = why || Camp206.why(r);
       if (!cw) notes.push('坐下來慢慢吃可以歇歇腳，說不定會有誰聞到香味過來');
       note = notes.join('<br>');
-      btn.push({ text: `坐下來吃<small>（${cw || '30 分鐘'}）</small>`, cls: 'primary', disabled: !!cw, fn: () => setTimeout(() => Camp206.open(rid), 0) });
-      btn.push({ text: why ? `邊走邊吃<small>（${why}）</small>` : '邊走邊吃', disabled: !!why, fn: () => setTimeout(() => Dish39.eat(rid), 0) });
       if ((Dish39.lairBoss() || Final.hiding()) && !r.battle && !r.encounter) btn.push({ text: '獻上', fn: () => setTimeout(() => Bag39.offer(rid), 0) });
+      btn.push({ text: why ? `邊走邊吃<small>（${why}）</small>` : '邊走邊吃', disabled: !!why, fn: () => setTimeout(() => Dish39.eat(rid), 0) });
+      btn.push({ text: `坐下來吃<small>（${cw || '30 分鐘'}）</small>`, cls: 'primary', disabled: !!cw, fn: () => setTimeout(() => Camp206.open(rid), 0) });
     } else {
       const k = it.pk, p = POTIONS[k];
       head = Bag39.potImg(k, 48); sub = `${p.qd170 || p.doll189 ? '奇物' : p.brew ? '配的藥' : p.qi ? '回氣藥' : p.sta ? '體力藥' : '傷藥'}・持有 ${G.potions[k]}`;
@@ -211,7 +212,7 @@ const Bag39 = {
       const verb = p.qd170 ? '搖鈴' : '使用';   // v170：奇袋鈴
       btn.push({ text: why ? `${verb}<small>（${why}）</small>` : verb, cls: 'primary', disabled: !!why, fn: () => setTimeout(() => Bag39.use(k), 0) });
     }
-    btn.push({ text: '返回' });
+    btn.unshift({ text: '返回' });   // 不做的在左、要做的在右，跟別的視窗一樣
     const name = it.rid ? Dish39.name(it.rid) : POTIONS[it.pk].name;
     UI.modal(`<div class="b39-pop"><div class="b39-ph">${head}<div><h2>${name}</h2><small>${sub}</small></div></div>
       <div class="b39-ps">${st}</div><p>${txt}</p>${note ? `<p class="b39-fav">${note}</p>` : ''}</div>`, btn, { cls: 'b39-modal' });
@@ -222,7 +223,7 @@ const Bag39 = {
     const e = r.dishEaten39; if (e) rows.push(e.mix ? `<li>${Mix211.tag(e.mix)}<span>${Mix211.text(e.mix)}</span></li>` : `<li>${Bag39.stats(DISH_STAT39[e.k] || [], e.big)}<span>『${Dish39.name(e.rid)}』：${DISH_FX39[e.k][e.big]}</span></li>`);
     const bt = typeof Brew !== 'undefined' && Brew.buffText ? Brew.buffText(r) : '';
     if (bt) rows.push(`<li>${Bag39.stats(Bag39.onStats({ brew: r.brew }).map((x) => x[0]), 0)}<span>藥效：${bt}</span></li>`);
-    UI.modal(`<h2>目前的效果</h2><ul class="b39-onl">${rows.join('')}</ul>`, [{ text: '返回' }], { cls: 'b39-modal' });
+    UI.modal(`<h2>目前的效果</h2><ul class="b39-onl">${rows.join('')}</ul>`, [{ text: '關閉' }], { cls: 'b39-modal' });
   },
 
   // ---------- 帶菜出門：圖示格子 ----------
@@ -249,7 +250,7 @@ const Bag39 = {
     const keys = [...new Set(all.map(keyOf))];
     const fchip = (v, inner, t) => `<button class="fchip b39-f ${F === v ? 'on' : ''}" data-act="dish39filt" data-v="${v}" title="${t}">${inner}</button>`;
     const filters = fchip('', '全部', '全部') + (Object.keys(fav).length ? fchip('fav', '愛吃', '頭目愛吃') : '')
-      + Object.keys(DISH_STAT39).filter((k) => keys.includes(k)).map((k) => fchip(k, `<img src="${Bag39.statURL(DISH_STAT39[k][0])}" width="14" height="14" alt="">`, DISH_FX39[k][0])).join('');
+      + Object.keys(DISH_STAT39).filter((k) => keys.includes(k)).map((k) => fchip(k, DISH_STAT39[k].map((s) => `<img src="${Bag39.statURL(s)}" width="14" height="14" alt="">`).join(''), DISH_FX39[k][0])).join('');
     // 剛剛點的那一道
     const rid = Bag39.peek || sel[sel.length - 1];
     let det = '<div class="b39-det"><small>點一道菜放進食盒，再點一次拿出來。出發時會用掉庫存的食材。</small></div>';
@@ -260,8 +261,8 @@ const Bag39 = {
         <div class="b39-ps">${Bag39.stats(Bag39.dishStats(rid), Dish39.big(rid))}</div>
         <small>回復生命・${Dish39.fxText(rid)}</small>${fb.length ? `<small class="b39-fav">${fb.map((b) => ENEMIES[b].name).join('、')}愛吃</small>` : ''}${note ? `<small class="red">${note}</small>` : ''}</div></div>`;
     }
-    return `<h2>帶哪些菜？</h2>${box}<div class="b39-filt">${filters}</div>
-      <div class="b39-grid"><button class="b39-tile none ${sel.length ? '' : 'on'}" data-act="dish39set" data-id=""><span class="b39-no">✕</span><i>都不帶</i></button>${shown.map(tile).join('')}</div>${det}`;
+    return `<h2>帶哪些菜？</h2><div class="b39-side">${box}${det}</div><div class="b39-filt">${filters}</div>
+      <div class="b39-grid"><button class="b39-tile none ${sel.length ? '' : 'on'}" data-act="dish39set" data-id=""><span class="b39-no">✕</span><i>都不帶</i></button>${shown.map(tile).join('')}</div>`;
   },
   // 上一次帶的那幾道，現在還做得出來的（跟目前挑的一樣就不用列）
   last() {
@@ -286,7 +287,7 @@ const Bag39 = {
   },
   // ---------- 頭目出現：說明縮短 ----------
   bossTip(id) {
-    const d = ENEMIES[id], m = d && BOSS_MECH[d.mech];
+    const d = ENEMIES[id], m = d && (d.mechInfo || BOSS_MECH[d.mech]);   // v246：隱藏祕境的首領有自己的特性名字，不借別隻的
     const tac = Explore.tacticHTML();
     if (!m) return tac;
     return `<details class="b39-mech"><summary>⚠ ${m.name}<small>（點開看）</small></summary><p>${m.tip}</p></details>${tac}`;
@@ -462,7 +463,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (a === 'bag39') { Bag39.open(ds.k); return; }
     if (a === 'bag39on') { Bag39.openOn(); return; }
     if (a === 'dish39pick') { Bag39.peek = null; pick(); return; }
-    if (a === 'mix211book') { UI.modal(Mix211.bookHTML(), [{ text: '返回', cls: 'primary', fn: () => setTimeout(() => pick(true), 0) }], { cls: 'b39-modal' }); return; }
+    if (a === 'mix211book') { UI.modal(Mix211.bookHTML(), [{ text: '返回', fn: () => setTimeout(() => pick(true), 0) }], { cls: 'b39-modal' }); return; }
     if (a === 'dish39filt') { Bag39.filt = ds.v || ''; pick(); return; }
     if (a === 'dish39set') { Bag39.set(ds.id || null); pick(true); return; }
     if (a === 'dish206last') { const L = Bag39.last(); if (L) { E.sel.box39 = L; Bag39.peek = null; } pick(true); return; }

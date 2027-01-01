@@ -692,9 +692,9 @@ const Voice41 = {
     const dl = (i || 0) * 0.14 / Voice41.spd();
     const S = Voice41.lib && Voice41.lib.STYLE; if (!S) return;
     // v209：有名字的招式照畫面放聲音（畫面早就照招式名換了，聲音原本只看牠平常怎麼出手）。一招打很多人時只響一次
-    const sk = x.sk42, sp = !x.boss && sk && sk.name && typeof MFX39 !== 'undefined' && MFX39.skillSpec ? MFX39.skillSpec(sk.name) : null, sf = sp && Voice41.lib.SKILL[sp[0]];
+    const sk = x.sk42, sp = (ENEMIES[id] || {}).look ? MFX39.manSpec(x, sk) : !x.boss && sk && sk.name && typeof MFX39 !== 'undefined' && MFX39.skillSpec ? MFX39.skillSpec(sk.name) : null, sf = sp && (Voice41.lib.SKILL[sp[0]] || S[sp[0]]);   // v246：沒有專屬聲音的種類照那個種類平常的出手聲
     if (sf) {
-      Voice41.play('sk:' + Voice41.uid(x), dl, 500, (t, d) => sf(t, d, Object.assign({}, o, { sub: sp[1] || '' })), (VOICE41.skVol[sp[0]] || 1) * (o.add ? 0.8 : 1));
+      Voice41.play('sk:' + Voice41.uid(x), dl, 500, (t, d) => sf(t, d, Object.assign({}, o, { sub: sp[1] || '' })), (VOICE41.skVol[sp[0] + ':' + (sp[1] || '')] || VOICE41.skVol[sp[0]] || VOICE41.stVol[sp[0]] || 1) * (o.add ? 0.8 : 1));
       if (Math.random() < 0.35) Voice41.say(x, 'atk', dl + 0.1);
       return;
     }

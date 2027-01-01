@@ -51,7 +51,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
   const freshList = () => Object.keys((typeof G !== 'undefined' && G && G.fresh) || {}).filter((k) => INGREDIENTS[k] && State.freshN(k) > 0);
   const freshModal = () => {
     const L = freshList();
-    UI.modal(`<h2>新鮮食材庫</h2>${L.length ? `<div class="v39-frl">${L.map((k) => `<div class="v39-fr">${iconImg(k, 24)}<b>${INGREDIENTS[k].name}</b><span>×${State.freshN(k)}</span><small>還新鮮 ${State.freshLeft(k)} 天</small></div>`).join('')}</div>` : '<p class="hint">現在沒有新鮮的自家食材。</p>'}`,
+    UI.modal(`<h2>新鮮食材庫</h2>${L.length ? `<div class="v39-frl">${L.map((k) => `<div class="v39-fr">${ingImg(k, 24)}<b>${INGREDIENTS[k].name}</b><span>×${State.freshN(k)}</span><small>還新鮮 ${State.freshLeft(k)} 天</small></div>`).join('')}</div>` : '<p class="hint">現在沒有新鮮的自家食材。</p>'}`,
       [{ text: '關閉' }], { cls: 'v39-fr-modal' });
   };
   const seedOk = (c, k) => (c.seedItem ? State.seeds(c.seedItem) > 0 : G.money >= c.seed || State.seeds(k) > 0);   // v136：野生種子不用錢
@@ -61,7 +61,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const empty = G.farm.filter((p) => !p.crop).length;
     const row = (k) => {
       const c = CROPS[k], cost = c.seedItem ? `${FARM.seedName[c.seedItem]} ${State.seeds(c.seedItem)} 顆` : State.seeds(k) > 0 ? `${FARM.seedName[k]} ${State.seeds(k)} 顆` : `${U.n(c.seed)} 文`;
-      return `<button class="v39-seed" data-act="v39plant" data-crop="${k}" ${seedOk(c, k) ? '' : 'disabled'}>${iconImg(c.item, 24)}<b>${c.name}</b><small>${cost}・${c.days} 天</small></button>`;
+      return `<button class="v39-seed" data-act="v39plant" data-crop="${k}" ${seedOk(c, k) ? '' : c.seedItem ? 'disabled' : UI.lack({ money: c.seed })}>${ingImg(c.item, 24)}<b>${c.name}</b><small>${cost}・${c.days} 天</small></button>`;
     };
     UI.modal(`<h2>${V39UI.seedAll && empty > 1 ? '空田要種什麼？' : `第 ${i + 1} 塊田要種什麼？`}</h2>
       ${empty > 1 ? `<div class="fchips"><button class="fchip ${V39UI.seedAll ? 'on' : ''}" data-act="v39seedAll">空田全種（${empty} 塊）</button></div>` : ''}
@@ -92,7 +92,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       h = h.replace(/<div class="plot-opts">([\s\S]*?)<\/div>/g, (m, inner) => {
         const mi = inner.match(/data-act="plant" data-i="(\d+)"/); if (!mi) return m;
         if (!opts) { opts = []; inner.replace(/data-crop="([^"]+)"/g, (x, k) => { opts.push(k); return x; }); }
-        return `<div class="plot-opts v39"><button class="btn sm primary" data-act="v39seed" data-i="${mi[1]}">播種</button></div>`;
+        return `<div class="plot-opts v39"><button class="btn sm" data-act="v39seed" data-i="${mi[1]}">播種</button></div>`;
       });
       V39UI.seedOpts = opts || [];
       return h;

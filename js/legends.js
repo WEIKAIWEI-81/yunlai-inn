@@ -48,18 +48,23 @@ const Secrets = {
     return MAP_RUMORS[rid].text;
   },
   def(kind, id) { return SECRETS[kind][id]; },
+  // 這個地方現在的條件：二周目起的祕境多看客棧等級和名聲（sys-01 的 AreaMemo.AGAIN）
+  conds(kind, id) { const d = Secrets.def(kind, id); return kind === 'area' ? AreaMemo.conds(id, d.conds) : d.conds; },
+  // 聽過傳聞了嗎：二周目起，上一輪去過的祕境不用再聽一次
+  known(kind, id) { return Secrets.heard(Secrets.def(kind, id).rumor) || (kind === 'area' && !!AreaMemo.again(id) && AreaMemo.prev(id)); },
   name(kind, id) { return kind === 'area' ? DUNGEONS[id].name : LOCATIONS.find(l => l.id === id).name; },
   check(kind, id) {
     const d = Secrets.def(kind, id);
     if (!d) return { ok: true };
-    if (!Secrets.heard(d.rumor)) return { ok: false, hidden: true, why: '？？？' };
+    if (!Secrets.known(kind, id)) return { ok: false, hidden: true, why: '？？？' };
     // v245：這一輪已經通知過「開放了」的地方，不會再因為名聲關上（門檻調高以後舊存檔照樣進得去，包場辦砸扣了名聲也一樣）
     const opened = (G.story.mapOpen || {})[kind + ':' + id] != null;
-    const miss = d.conds.find(c => !c.ok() && !(opened && /^名聲/.test(c.text)));
+    const miss = Secrets.conds(kind, id).find(c => !c.ok() && !(opened && /^名聲/.test(c.text)));
     return miss ? { ok: false, why: Secrets.vague(miss) } : { ok: true };
   },
   // v23：還沒達成的條件只給隱晦的說法
   vague(c) {
+    if (c.short) return c.short;
     const t = c.text || '';
     if (/名聲/.test(t)) return '名聲還不夠響亮';
     if (/月以後|月起/.test(t)) return '時候未到';
@@ -70,8 +75,8 @@ const Secrets = {
   },
   // 還沒解鎖的隱藏地圖：聽到傳聞前全是「？？？」，聽到後條件才會亮起
   lockedHTML(kind, id, floors) {
-    const d = Secrets.def(kind, id), heard = Secrets.heard(d.rumor);
-    const conds = heard ? d.conds.map(c => `<li class="${c.ok() ? 'ok' : ''}">${c.ok() ? '✓ ' + c.text : '○ ' + Secrets.vague(c)}</li>`).join('') : '';
+    const heard = Secrets.known(kind, id);
+    const conds = heard ? Secrets.conds(kind, id).map(c => `<li class="${c.ok() ? 'ok' : ''}">${c.ok() ? '✓ ' + c.text : '○ ' + Secrets.vague(c)}</li>`).join('') : '';
     const name = heard ? Secrets.name(kind, id) : '？？？';
     const desc = heard ? (kind === 'area' ? DUNGEONS[id].desc : LOCATIONS.find(l => l.id === id).desc) : '從沒聽說過的地方。也許哪天會有人提起它……';
     // 外出頁的地點卡：聽過傳聞的由 art-03 補上地點圖示，這裡不再放問號；沒聽過的問號放在同一個位置，字才會對齊
@@ -107,6 +112,7 @@ const Secrets = {
       G.story.news = (G.story.news || 0) + 1;
       out.push(`祕境線索「${mp.name}」`);
     }
+    out.push(...Hide245.gather(who, loc, power));   // v245：隱藏祕境的線索（battle-12）
     return out;
   },
   // 剛滿足條件的祕境（給解鎖提示用）
@@ -142,7 +148,7 @@ const Secrets = {
   items() {
     const f = G.dungeon.flags, out = [];
     for (const [k, n] of [['mapMech', '偃師機關圖'], ['mapSword', '劍冢殘圖'], ['mapStar', '星圖'], ['mapHulao', '虎牢關圖'], ['mapIsle', '舊海圖'], ['mapXia', '流霞海圖'], ['mechCore', '偃甲心核'], ['swordRelic', '無名斷劍'], ['starStone', '瑤光星石'], ['halberd', '方天畫戟']]) if (f[k]) out.push(n);
-    return out;
+    return [...out, ...Hide245.items()];
   },
 };
 
@@ -499,7 +505,7 @@ const LEGENDS = {
     ['player', '這是你的劍？劍身上刻著「劍在人在，劍歸人歸」……'],
     ['yan', '那行字是我刻的。三百年前，我把劍交給劍魄看著，跟自己約好，哪天有人打得贏劍魄，把劍帶下山，我就跟著下山。'],
     ['yan', '一開始我還數日子。數到後來，連自己在等什麼都快忘了。'],
-    ['yan', '崖上那柄巨劍斷掉的那一夜，我在劍冢裡聽見了。我不敢相信真的有這一天，坐了很久才站起來。'],
+    ['yan', '崖上那柄巨劍斷掉的時候，我在劍冢裡聽見了。我不敢相信真的有這一天，坐了很久才站起來。'],
     ['player', '那這柄劍，你要拿回去嗎？'],
     ['yan', '先放你那裡。我在這裡住幾天，看看把它帶下山的是什麼樣的人。'],
     ['yan', '茶送到房裡就好。別泡太久，泡久了會苦。'],

@@ -119,7 +119,7 @@ const Brew49 = {
     const rows = Object.keys(f.ing).map(k => {
       const need = f.ing[k] * n, have = Brew.have(k), x = L.find(o => o.k === k);
       const tail = !x ? '' : x.ok ? `<small class="b49-buy">缺 ${x.lack}・${U.n(x.price)} 文一份</small>` : `<small class="b49-no">缺 ${x.lack}・今天買不到</small>`;
-      return `<li class="${x ? 'lack' : ''}">${typeof iconImg === 'function' ? iconImg(k, 22) : ''}<b>${U.esc(Brew.name(k))}</b><span class="b49-q">要 ${need}・有 ${have}</span>${tail}</li>`;
+      return `<li class="${x ? 'lack' : ''}">${ingImg(k, 22)}<b>${U.esc(Brew.name(k))}</b><span class="b49-q">要 ${need}・有 ${have}</span>${tail}</li>`;
     }).join('');
     const note = no.length ? `<p class="b49-note bad">${no.map(x => Brew.name(x.k)).join('、')}今天買不到，材料湊不齊。</p>`
       : L.length ? `<p class="b49-note">材料不夠，買齊要 ${U.n(cost)} 文。</p>` : '';
@@ -143,11 +143,11 @@ const Brew49 = {
     if (!L.length) { if (Brew.make(id, n)) Brew49.done(id, n); else UI.toast('藥材不夠', 'bad'); return; }
     if (L.some(x => !x.ok)) { UI.toast(`${L.filter(x => !x.ok).map(x => Brew.name(x.k)).join('、')}今天買不到`, 'bad'); return; }
     const cost = L.reduce((s, x) => s + x.price * x.lack, 0);
-    const list = L.map(x => `<li>${typeof iconImg === 'function' ? iconImg(x.k, 22) : ''}<b>${U.esc(Brew.name(x.k))}</b><span class="b49-q">×${x.lack}</span><small>${U.n(x.price * x.lack)} 文</small></li>`).join('');
+    const list = L.map(x => `<li>${ingImg(x.k, 22)}<b>${U.esc(Brew.name(x.k))}</b><span class="b49-q">×${x.lack}</span><small>${U.n(x.price * x.lack)} 文</small></li>`).join('');
     UI.modal(`<h2>要買不足的材料嗎？</h2><p class="hint">配 ${n} 份「${p.name}」還缺這些。</p>
       <ul class="b49-ing b49-shop">${list}</ul>
       <p class="b49-sum ${G.money < cost ? 'bad' : ''}">合計 <b>${cost}</b> 文<small>持有 ${U.n(Math.round(G.money))} 文</small></p>`,
-      [{ text: '不買', fn: () => Brew49.open(id, n) }, { text: G.money < cost ? '銀兩不足' : '買來配藥', cls: 'primary', disabled: G.money < cost, fn: () => Brew49.buyMake(id, n) }], { cls: 'b49-modal' });
+      [{ text: '不買', fn: () => Brew49.open(id, n) }, { text: G.money < cost ? `還差 ${U.n(Math.ceil(cost - G.money))} 文` : '買來配藥', cls: 'primary', disabled: G.money < cost, fn: () => Brew49.buyMake(id, n) }], { cls: 'b49-modal' });
   },
   buyMake(id, n) {
     const f = Brew.def(id), L = Brew49.lacks(f, n);

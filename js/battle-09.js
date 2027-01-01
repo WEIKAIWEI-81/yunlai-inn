@@ -30,6 +30,7 @@ const ARENA_EL = {
     翩翩: 'mu',         // 剛化形的蝶妖
     康伏延: 'tu',       // 西域幻戲宗師，流沙幻戲
     血手廚魔: 'mo',     // 魔教護法
+    程鐵衣: 'wu',       // 雁門老校尉，一桿鐵槍，不借任何屬性
   },
   partner: {
     lihanyi: 'wu',      // 厲寒衣：北地刀客，只憑一把刀，不借任何屬性
@@ -46,6 +47,7 @@ const ARENA_EL = {
     岑竹: 'mu',         // 炎嶺看爐人
     蝶影: 'mu',         // 翩翩的鱗粉幻影
     幻身: 'tu',         // 康伏延的分身，沙子聚成
+    宋三針: 'mu',       // 雁門軍醫，針上帶著草藥
   },
   WEAK: 120, SAME: 80,
 };
@@ -61,6 +63,7 @@ const ARENA_RES = {
     月下狐娘: { stun: 0.25, poison: 0.5, weak: 0 },  // 妖身，毒只進得去一半
     翩翩: { stun: 0.2, poison: 0.5, weak: 0 },       // 也是妖身
     康伏延: { stun: 0.3, poison: 0, weak: 0.2 },     // 身形忽聚忽散，抓不實
+    程鐵衣: { stun: 0.25, poison: 0.5, weak: 0.2 },  // 穿著鐵甲站得穩；軍醫天天盯著他喝藥
     血手廚魔: { stun: 0.25, poison: 1, weak: 0.2 },  // 自己就是練毒掌的，不怕毒；血煞護體護著身子
   },
   partner: {
@@ -626,7 +629,7 @@ const ELITE86 = {
     starmoth: { pal: { a: '#2a1c50', b: '#140c30', c: '#ffe8a0', y: '#e4d0ff', e: '#ff80ff', o: '#08041a', 1: '#ffe070' }, fx: [['stars', [[0.18, 0.3], [0.28, 0.45], [0.72, 0.3], [0.82, 0.45], [0.25, 0.62], [0.75, 0.62]]]] },
     warhorse: { pal: { a: '#2c1c1c', b: '#160c0c', r: '#ff6a10', q: '#fff080', e: '#ff3010', k: '#d8a040', o: '#0a0404', w: '#f0b090', 1: '#ff7a18', 2: '#fff070' }, fx: [['flames', 0.17, 0.32, 3]] },
     banneret: { pal: { a: '#3a2a3c', b: '#22161f', c: '#ff4a20', r: '#e0b030', e: '#40e8ff', y: '#b8a090', o: '#0a0608', 1: '#d8a838', 2: '#e02828' }, fx: [['plume', 0.35, '2']] },
-    xiacrane: { pal: { a: '#fff0c8', b: '#e0b45c', c: '#ff2a3a', n: '#3a2a48', q: '#a8d8ff', y: '#f0b030', o: '#2a1a20', 1: '#ffd870', 2: '#ff8aa0' }, fx: [['plumes', 0.1, '1']] },
+    xiacrane: { pal: { a: '#fff0c8', b: '#e0b45c', c: '#ff2a3a', n: '#3a2a48', q: '#a8d8ff', y: '#f0b030', o: '#2a1a20', 1: '#ffd870', 2: '#ff8aa0' }, dot: 'c', fx: [['plumes', 0.1, '1']] },
     peachspirit: { pal: { a: '#ff78a8', b: '#5a3420', r: '#e89020', y: '#ffd080', e: '#ffe060', w: '#fff0f4', o: '#280614', 1: '#ffb040', 2: '#50b040', 3: '#fff0c0' }, fx: [['peaches', [[0.28, 0.6], [0.55, 0.3], [0.78, 0.8]]]] },
     xiacarp: { pal: { a: '#ffc828', b: '#e08810', c: '#ff2a3a', y: '#fff09a', o: '#3a1404', 1: '#ffe080' }, fx: [['whiskers', 0.04, 0.42, '1']] },
     jiaoghost: { pal: { a: '#4a6c7c', b: '#2a4454', h: '#08141c', w: '#e4eef4', e: '#d8a8ff', r: '#183a50', o: '#040a10', 1: '#1a1424', 3: '#c8b8e8' }, fx: [['pearls', 0.32, 5]] },
@@ -854,7 +857,7 @@ const Elite86 = {
     for (const k of drops || []) e.d[k] = (e.d[k] || 0) + 1;
     if (e.k === 1) {
       e.f = G.day;
-      if (typeof Explore !== 'undefined' && Explore.log) Explore.log(`📖 怪物圖鑑新增異種「${Elite86.name(b.id)}」（已收集 ${Elite86.gotCount()}／${Elite86.shown().length} 種）`, 'up');
+      if (typeof Explore !== 'undefined' && Explore.log) Explore.log(`📖 怪物圖鑑新增異種「${Elite86.name(b.id)}」（已收集 ${Elite86.gotCount()}/${Elite86.shown().length} 種）`, 'up');
     }
   },
   // 這一場是不是異種（遇敵、開打、剛打倒的那一下都算）
@@ -907,7 +910,8 @@ const Elite86 = {
   // ---------- 異種自己的圖 ----------
   // 身體的量尺。Q 是站姿的格子，P 是這個姿勢的格子（站姿時同一個）；格子四邊有留白 m
   //   位置先在站姿上找，再拿那一點附近的一小塊去這個姿勢的身體上比對，找出它移到哪裡（出招時頭往前伸、蓄力時往後仰）
-  box(Q, P) {
+  //   o.dot：身上只有頭才有的那個顏色（鶴頂的紅），頭很小又伸得很遠的直接跟著那一點走；o.reach：最多往外找幾格，身體不太動的（石像）寫小一點，才不會認到舉高的拳頭
+  box(Q, P, o = {}) {
     P = P || Q;
     const S = Q.S, k = Q.k, m = (S - 24 * k) / 2, gq = Q.g, gp = P.g;
     let x0 = S, x1 = -1, y0 = S, y1 = -1;
@@ -917,17 +921,19 @@ const Elite86 = {
     const B = { x0: U(x0), y0: U(y0), w: U(x1 + 1) - U(x0), h: U(y1 + 1) - U(y0) };
     B.X = (fx) => B.x0 + fx * B.w;
     B.Y = (fy) => B.y0 + fy * B.h;
-    const on = (g, x, y) => x >= 0 && y >= 0 && x < S && y < S && !!g[y * S + x];
-    const memo = {};
+    const at = (g, x, y) => x >= 0 && y >= 0 && x < S && y < S ? g[y * S + x] : null, on = (g, x, y) => !!at(g, x, y);
+    const memo = {}, mid = (g) => { let sx = 0, sy = 0, n = 0; g.forEach((c, i) => { if (c && c.L === o.dot) { sx += i % S; sy += (i / S) | 0; n++; } }); return n ? [sx / n, sy / n] : null; };
+    const d0 = o.dot && P !== Q ? mid(gq) : null, d1 = d0 ? mid(gp) : null;
     const map = (ux, uy) => {
       if (P === Q) return [ux, uy];
+      if (d1) return [ux + (d1[0] - d0[0]) / k, uy + (d1[1] - d0[1]) / k];
       const cx = R(ux), cy = R(uy), key = cx + ',' + cy;
       if (memo[key]) return memo[key];
-      const W = Math.max(6, Math.round(6 * k)), D = Math.max(6, Math.round(8 * k));
+      const W = Math.max(6, Math.round(6 * k)), D = Math.round((o.reach || 8) * k);
       let best = -1, bx = 0, by = 0;
       for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
         let sc = 0;
-        for (let y = cy - W; y <= cy + W; y++) for (let x = cx - W; x <= cx + W; x++) if (on(gq, x, y) === on(gp, x + dx, y + dy)) sc++;
+        for (let y = cy - W; y <= cy + W; y++) for (let x = cx - W; x <= cx + W; x++) { const a = at(gq, x, y), c = at(gp, x + dx, y + dy); if (!a === !c) sc += a && a.L === c.L ? 2 : 1; }   // v246：顏色也一樣的多算一分，舉高的袖子才不會被認成頭
         sc -= (Math.abs(dx) + Math.abs(dy)) * 0.01;   // 一樣好的時候選移得少的
         if (sc > best) { best = sc; bx = dx; by = dy; }
       }
@@ -941,6 +947,7 @@ const Elite86 = {
       return map(ux, uy);
     };
     B.at = (fx, fy) => map(B.X(fx), B.Y(fy));
+    B.map = map;
     B.bot = (fx) => {
       const ux = B.X(fx), x = R(ux);
       let uy = B.y0 + B.h;
@@ -966,7 +973,7 @@ const Elite86 = {
         fn(Q, f, ENEMIES[id]);
       }
     }
-    const B = Elite86.box(Q, P);
+    const B = Elite86.box(Q, P, A);
     if (!B) return;
     // 這些妖物的姿勢都是自己重畫的，位置已經換算好，畫的時候先關掉 v43 的整體變形，不然會再歪一次
     const pose0 = P._pose;
@@ -1344,12 +1351,16 @@ const DEEP88 = {
       ref: 'crystalgolem', name: '熔晶巨像', tags: ['stone', 'fire'], hp: 1.3, atk: 1.05, def: 1.4, el: 'tu', sk: ['熔晶崩擊', 1],
       info: '熔爐裡的岩漿冷了又熱，熱了又冷，有一天自己站了起來。牠的胸口到現在還燒著一團火。',
       pal: { o: '#140806', a: '#4a3030', b: '#2a1818', A: '#5a3a34', c: '#ff7a30', e: '#fff0a0', w: '#ffc080', 1: '#ffb040', 2: '#ff5a1a', 3: '#fff0b0' },
-      art(p, f) {
-        p.t(8.5, 8.5, 10.7, 8.5, 9.3, 3.6, '2'); p.t(11.2, 7.2, 13.6, 7.2, 12.3, 1.6, '1'); p.t(14, 7.6, 16.2, 7.6, 15.6, 3.4, '2');
-        p.t(18, 11.2, 20.2, 11.2, 19.8, 6.6, '2'); p.t(19.8, 12.4, 21.8, 12.4, 22, 8.4, '1');
-        p.e(15.5, 15.6, 2.1, 2, '2', true); p.e(15.5, 15.6, 1.1, 1.1, '3', true);
-        p.l(11, 17.5, 12.6, 20.5, '2', 0.6, true); p.l(18, 18, 19.5, 21, '2', 0.6, true); p.l(5, 15, 5.8, 18, '2', 0.5, true);
-        p.e(4.6, 20.2, 1.5, 1.2, '1', true);
+      art(p, f, pose) {
+        const W = pose === 'wind';
+        p.on(13.4, 12, (q) => {
+          q.t(8.5, 8.5, 10.7, 8.5, 9.3, 3.6, '2'); q.t(11.2, 8.4, 13.6, 8.4, 12.3, 1.6, '1'); q.t(14, 8.4, 16.2, 8.4, 15.6, 3.4, '2');
+          q.t(18, 11.2, 20.2, 11.2, 19.8, 6.6, '2'); q.t(19.2, 13, 20.8, 13, 22, 8.4, '1');
+          q.e(15.5, 15.6, 2.1, 2, '2', true); q.e(15.5, 15.6, 1.1, 1.1, '3', true);
+          q.l(11, 17.5, 12.6, 20.5, '2', 0.6, true); if (pose === 'idle') q.l(18, 18, 19.5, 21, '2', 0.6, true);
+        }, W && [13.4, 12]);
+        p.on(4.2, 16.4, (q) => q.l(4.2, 15, 5, 18, '2', 0.5, true), W && [6.4, 5]);      // 手臂上的裂縫
+        p.on(3.6, 20.4, (q) => q.e(4.2, 20.4, 1.5, 1.2, '1', true), W && [8, 1.4]);      // 拳頭上的火光
         p.d(10 + f, 23.2, '2');
       },
     },
@@ -1415,11 +1426,7 @@ const DEEP88 = {
       info: '用金箔和機簧做成的大鳶，翅膀一張就嗡嗡作響。尾巴上拖著兩條很長的飄帶。',
       pal: { o: '#1a1206', a: '#e0b850', b: '#9a7020', c: '#fff0b0', e: '#40e0ff', w: '#fff8e0', y: '#fff8e0', 1: '#ffe080', 2: '#40e0ff', 3: '#8a6420' },
       art(p, f) {
-        p.back(() => { p.c(20, 14, 25, 16 + f, 28, 21, 0.9, '1'); p.c(20, 15, 24, 19 - f, 25, 24, 0.8, '2'); });
-        p.e(12.5, 13, 1.9, 1.9, '3'); p.e(12.5, 13, 0.8, 0.8, '2', true);
-        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + f * 0.5; p.d(12.5 + Math.cos(a) * 2.3, 13 + Math.sin(a) * 2.3, '3'); }
-        p.l(7, 9.4, 5.6, 6.4, '1', 0.6); p.l(8.2, 9.4, 8.6, 6.6, '2', 0.6);
-        p.d(7.2, 10.2, '2');
+        p.back(() => { p.c(22.6, 14.6, 27, 16 + f, 29, 22, 0.9, '1'); p.c(22, 16.6, 25.4, 20 - f, 25, 26, 0.8, '2'); });
       },
     },
     // ---------- 斷劍天淵 ----------
@@ -1427,7 +1434,7 @@ const DEEP88 = {
       ref: 'shadowblade', name: '天淵劍魄', tags: ['spirit'], hp: 1.15, atk: 1.25, def: 1, drop: ['ginseng', 0.12], el: 'wu', sk: ['天淵一劍', 0],
       info: '在天淵裡練劍，練到忘了自己是誰的劍客。背後浮著幾把斷劍，都是輸給他的人留下來的。',
       pal: { o: '#06081a', a: '#2a3058', b: '#161a34', c: '#a0c0ff', e: '#c8e8ff', y: '#5a6aa8', w: '#ffffff', 1: '#d8ecff', 2: '#7aa8ff', 3: '#ffe080' },
-      art(p, f) {
+      art(p, f, pose) {
         p.back(() => {
           [-118, -96, -74, -52].forEach((deg, i) => {
             const a = deg * Math.PI / 180, cx = 16, cy = 14 + ((i + f) % 2) * 0.5, c = Math.cos(a), s = Math.sin(a);
@@ -1437,7 +1444,7 @@ const DEEP88 = {
           });
           p.c(17, 10, 21, 8, 24, 11 + f, 1, 'y');
         });
-        p.d(2, 5, '1');
+        if (pose === 'idle' || pose === 'hurt') p.d(2, 5, '1');
       },
     },
     ninesword: {
@@ -1446,11 +1453,10 @@ const DEEP88 = {
       pal: { o: '#0a1420', a: '#c8e0ff', b: '#7a9ad8', c: '#ffe080', e: '#0a1420', w: '#ffffff', 1: '#e8f4ff', 2: '#80c8ff', 3: '#ffd060' },
       art(p, f) {
         p.back(() => {
-          p.ring(12.5, 10, 4.6, 4.6, '2', 0.4, true);
+          // 其他八把在背後張開，像一把扇子
           for (let i = 0; i < 8; i++) {
-            const a = (i * 45 + 22.5 + f * 8) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-            p.l(12.5 + c * 5.4, 10 + s * 5.4, 12.5 + c * 9.6, 10 + s * 9.6, '1', 0.7);
-            p.l(12.5 + c * 5.4 - s * 0.9, 10 + s * 5.4 + c * 0.9, 12.5 + c * 5.4 + s * 0.9, 10 + s * 5.4 - c * 0.9, '3', 0.5);
+            const a = (-196 + i * 29 + (i + f) % 2 * 3) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = (v, h) => [12.6 + c * v - s * h, 11.4 + s * v + c * h], q = (v0, h0, v1, h1, L, w) => { const m = at(v0, h0), n = at(v1, h1); p.l(m[0], m[1], n[0], n[1], L, w, true); };
+            q(6.6, 0, 10.4, 0, '1', 1.6); q(10.2, 0, 12.4, 0, '1', 0.5); q(6.6, 0.7, 10.2, 0.7, '2', 0.5); q(6.2, -1.3, 6.2, 1.3, '3', 0.9); q(4.4, 0, 5.8, 0, 'b', 0.9);
           }
         });
       },
@@ -1462,8 +1468,8 @@ const DEEP88 = {
       pal: { o: '#060a20', a: '#2a3a90', b: '#1a2468', c: '#80e0ff', e: '#fff080', w: '#c8d8ff', y: '#a0f0ff', m: '#0a0a20', n: '#8070e0', v: '#c8b8ff', 1: '#ffffff', 2: '#ffe8a0', 3: '#a0f0ff' },
       art(p, f) {
         p.back(() => { p.c(22, 12, 26, 10, 28, 6 + f, 1.1, 'c'); p.c(22, 16, 27, 18, 29, 21 - f, 1.1, 'c'); });
-        [[8, 12, '1'], [11, 13, '2'], [14, 12, '1'], [17, 14, '2'], [12, 15, '1'], [19, 12, '1']].forEach(([x, y, c]) => p.d(x, y, c));
-        p.c(4, 14, 1, 16, 0, 19, 0.5, '3'); p.c(5, 14.5, 3, 18, 4, 20.5, 0.5, '3');
+        [[8, 12, '1'], [11, 13, '2'], [14, 12, '1'], [17, 14, '2'], [12, 15, '1'], [18.4, 13, '1']].forEach(([x, y, c]) => p.on(x, y, (q) => q.d(x, y, c)));
+        p.on(5, 14.2, (q) => { q.c(4, 14, 1, 16, 0, 19, 0.5, '3'); q.c(5, 14.5, 3, 18, 4, 20.5, 0.5, '3'); });
         p.d(28, 6 + f, '1'); p.d(29, 21 - f, '1');
       },
     },
@@ -1478,12 +1484,12 @@ const DEEP88 = {
       info: '萬骨古陣裡穿著鐵甲的陰兵，盔頂燒著綠色的鬼火。從縫隙往鐵甲裡面看，裡面是空的。',
       pal: { o: '#060a08', a: '#3a4040', b: '#22282a', c: '#5a6a6a', e: '#60ff90', y: '#2a5a3a', r: '#2a6a4a', w: '#a8c0b0', 1: '#60ff90', 2: '#2a8a5a', 3: '#8a9a9a' },
       art(p, f) {
-        p.back(() => {
-          p.e(12, 22.6, 4.6, 0.8, '2', true);
-          p.e(12, 2.6, 1.6, 1.1, '1', true);
-          p.t(10.6, 2.8, 12, 2.8, 10.8 + f * 0.4, -0.6, '1', true); p.t(11.4, 2.6, 13, 2.6, 12.4, -1.8 + f * 0.4, '1', true); p.t(12.4, 2.8, 13.6, 2.8, 14 - f * 0.4, 0, '1', true);
-          p.d(12.3, 1.4, '2');
-        });
+        p.back(() => p.e(12, 22.6, 4.6, 0.8, '2', true));
+        p.on(12.3, 5, (q) => q.back(() => {
+          q.e(12, 2.6, 1.6, 1.1, '1', true);
+          q.t(10.6, 2.8, 12, 2.8, 10.8 + f * 0.4, -0.6, '1', true); q.t(11.4, 2.6, 13, 2.6, 12.4, -1.8 + f * 0.4, '1', true); q.t(12.4, 2.8, 13.6, 2.8, 14 - f * 0.4, 0, '1', true);
+          q.d(12.3, 1.4, '2');
+        }));
         p.t(7.6, 9.6, 10, 9.6, 7, 7, '3'); p.t(14.6, 9.6, 17, 9.6, 17.6, 7, '3');
       },
     },
@@ -1521,11 +1527,11 @@ const DEEP88 = {
       info: '住在海眼最深處的螭，頭後面張著一圈鰭。牠游水的時候沒有聲音，等到有人看見，牠已經在身邊了。',
       pal: { o: '#020608', a: '#183038', b: '#0a1a20', c: '#ffd060', e: '#ffe060', w: '#a8e8e0', m: '#2a0810', n: '#3a8a8a', 1: '#60e0d0', 2: '#ffe080', 3: '#a8fff0' },
       art(p, f) {
-        p.back(() => {
-          [[10, 3], [12, 3.6], [13.6, 5.6], [14.2, 8.4]].forEach(([x, y]) => p.l(8.5, 8, x, y, '1', 0.7));
-          p.c(10, 3, 13, 3.8, 14.2, 8.4, 0.6, '1');
-        });
-        p.c(2, 9, 0, 11, 1, 14 + f, 0.4, '3'); p.c(3, 9.6, 2, 13, 4, 15 - f, 0.4, '3');
+        p.on(7.4, 9.2, (q) => q.back(() => {
+          [[10, 3], [12, 3.6], [13.6, 5.6], [14.2, 8.4]].forEach(([x, y]) => q.l(8.5, 8, x, y, '1', 0.7));
+          q.c(10, 3, 13, 3.8, 14.2, 8.4, 0.6, '1');
+        }));
+        p.on(3, 9.4, (q) => { q.c(2, 9, 0, 11, 1, 14 + f, 0.4, '3'); q.c(3, 9.6, 2, 13, 4, 15 - f, 0.4, '3'); });
         p.t(11, 8.4, 13, 9.4, 13.4, 6.4, '1'); p.t(14.4, 10.4, 16.4, 11.8, 17.6, 8.8, '1'); p.t(17.6, 13.2, 19.4, 14.8, 21.2, 12.2, '1');
       },
     },
@@ -1533,11 +1539,19 @@ const DEEP88 = {
       ref: 'xiacrab', name: '礁背玄蟹', tags: ['beast', 'stone'], hp: 1.25, atk: 1.1, def: 1.4, drop: ['guibei', 0.12], el: 'tu', sk: ['碎礁巨鉗', 0],
       info: '背上長滿珊瑚的老螃蟹，殼硬得跟礁石一樣。有人把牠當成石頭，坐上去歇腳，就再也沒有站起來。',
       pal: { o: '#04080e', a: '#1a3a5a', A: '#22486a', b: '#0e2236', c: '#60f0e0', e: '#ffe060', w: '#c8f0ff', m: '#2a0a10', 1: '#e85a6a', 2: '#60f0e0', 3: '#8aa0b0' },
-      art(p, f) {
-        p.l(13.5, 13.6, 13, 9.6, '1', 0.8); p.l(13.1, 10.6, 11.8, 8.8, '1', 0.6); p.l(13.3, 11, 14.8, 9, '1', 0.6);
-        p.l(16.5, 13.6, 17.4, 10.6, '1', 0.7); p.l(17.2, 11.2, 18.6, 10, '1', 0.5);
+      art(p, f, pose) {
+        const W = pose === 'wind', A = pose === 'atk', g = W ? 0.9 : A ? 0 : f * 0.3;
+        p.l(15.1, 13.6, 14.8, 9.6, '1', 0.8); p.l(14.9, 10.6, 13.9, 8.6, '1', 0.6); p.l(15, 11, 16.4, 9, '1', 0.6);
+        p.l(17.6, 13.8, 18.4, 10.8, '1', 0.7); p.l(18.2, 11.4, 19.6, 10.2, '1', 0.5);
         p.t(5, 14.6, 6.6, 14.6, 5, 12.4, '3'); p.t(19, 14, 20.6, 14, 21.6, 11.8, '3');
-        p.e(1.2, 9.6, 2.8, 2.2, 'A'); p.t(-1.6, 8.2, 1, 8.6, -2.6, 5.2 + f * 0.4, 'a');
+        if (pose !== 'hurt') for (const x of [9.4, 12.8]) p.on(x, 11.4, (q) => { q.e(x, 10.3, 1.1, 1.1, 'e', true); q.d(x - 0.7, 10, 'm', 0.7, 0.9); });
+        // 大螯是借來的身體畫的（art-06 的 MON_DRAW.crab），這裡只加上礁石的亮邊
+        const H = pose === 'hurt', to = W ? [3.4, 6.6] : A ? [-0.6, 12.4] : H ? [3.1, 9.9] : [1.6, 10.4];
+        const a = (W ? -97 : A ? 178 : H ? -100 : -112) * Math.PI / 180, cu = Math.cos(a), cv = Math.sin(a), op = W ? 1.1 : A ? 0.15 : H ? 0.8 : 0.5 + f * 0.15;
+        p.on(1.6, 10.4, (q) => {
+          const at = (s, t) => [1.6 + cu * s - cv * t, 10.4 + cv * s + cu * t];
+          q.l(...at(1, -2.1), ...at(3.6, -2.6 - op), '3', 0.4, true); q.d(...at(5.9, -1.1 - op * 0.5), '3'); q.d(...at(4.8, 0.9 + op * 0.5), '3');
+        }, to);
         p.d(9, 15.6, '2'); p.d(13, 16.6, '2'); p.d(17, 15.6, '2');
       },
     },
@@ -1546,9 +1560,10 @@ const DEEP88 = {
       ref: 'maskshade', name: '照影伶', tags: ['spirit'], hp: 1.2, atk: 1.2, def: 1.1, drop: ['jinghua', 0.12], el: 'wu', sk: ['照影換面', 0],
       info: '臉是一面鏡子的戲子。站到他面前的人，會看見自己的臉正對著自己笑。',
       pal: { o: '#0a0a14', r: '#c8c8e0', c: '#5a4a8a', a: '#e8eef8', e: '#8080b0', b: '#2a2440', w: '#ffffff', h: '#a090e0', 1: '#d8e4ff', 2: '#ffffff', 3: '#7a6ab8' },
-      art(p, f) {
-        p.e(11.5, 5, 2.4, 2.6, '1'); p.l(10.4, 4, 11.4, 3.2, '2', 0.4, true); p.l(12, 6.5, 13, 5.7, '2', 0.4, true);
-        p.back(() => { p.c(5, 12.5, 1, 15, 2, 20 + f, 1, 'w'); });
+      art(p, f, pose) {
+        p.on(11.6, 5.6, (q) => { q.e(11.5, 5, 2.4, 2.6, '1'); q.l(10.4, 4, 11.4, 3.2, '2', 0.4, true); q.l(12, 6.5, 13, 5.7, '2', 0.4, true); });
+        const A = pose === 'atk';
+        p.on(5.4, 14.4, (q) => q.back(() => { q.c(5.2, 13.6, A ? 3.8 : 1, A ? 16.4 : 15, A ? 5.4 : 2, 20 + f, 1, 'w'); }), pose === 'wind' ? [5.4, 3.4] : A && [-2.6, 13.6]);
         [[4, 4 + f * 0.5], [19.5, 7 - f * 0.5], [20.5, 15 + f * 0.5]].forEach(([x, y]) => { p.e(x, y, 1.3, 1.5, '3'); p.d(x - 0.5, y - 0.3, 'o'); p.d(x + 0.5, y - 0.3, 'o'); });
       },
     },
@@ -1578,6 +1593,12 @@ const DEEP88 = {
   idleCen(P, form, f, d, id) {
     const key = id + ':' + P.S + ':' + f;
     if (DEEP88.idle.has(key)) return DEEP88.idle.get(key);
+    const c = DEEP88.cen(DEEP88.idleBody(P, form, f, d));
+    DEEP88.idle.set(key, c);
+    return c;
+  },
+  // 站好不動時的身體（還沒疊細節）
+  idleBody(P, form, f, d) {
     const size = Math.round(P.k * 24), m = Math.round((P.S - size) / 2);
     const Q = new MonPix(size);
     Q.S = P.S; Q.g = new Array(Q.S * Q.S).fill(null);
@@ -1585,12 +1606,12 @@ const DEEP88 = {
     Q.put = function (x, y, L, ns) { return put0.call(this, x + m, y + m, L, ns); };
     Q.setPose('idle', f);
     MON_DRAW[form](Q, f, d);
-    const c = DEEP88.cen(Q);
-    DEEP88.idle.set(key, c);
-    return c;
+    return Q;
   },
   // 畫筆：座標加上位移；back() 裡畫的東西只填空格，會在身體後面
-  pen(P, ox, oy) {
+  //   on(x, y, fn, to)（v246）：fn 裡畫的東西長在站姿 (x, y) 那一塊身體上，那一塊移到哪裡就跟到哪裡；to 是已經知道移到哪裡的時候直接寫
+  //   整組細節是照重心一起移的，頭往前伸、手舉起來的時候，長在頭上手上的要用這個，才不會留在原地
+  pen(P, ox, oy, go) {
     const m = Math.round((P.S - P.k * 24) / 2);
     const p = {
       e: (x, y, rx, ry, L, ns) => P.e(x + ox, y + oy, rx, ry, L, ns),
@@ -1610,8 +1631,14 @@ const DEEP88 = {
       },
       back(fn) {
         const own = P.put;
-        P.put = function (x, y, L, ns) { if (P.at(x + m, y + m)) return; return own.call(this, x, y, L, ns); };
+        P.put = function (x, y, L, ns) { if (P.at(x + m, y + m)) return; own.call(this, x, y, L, ns); const c = P.at(x + m, y + m); if (c) c.u = true; };
         try { fn(); } finally { P.put = own; }
+      },
+      on(x, y, fn, to) {
+        const q = to || (go && go(x, y)) || [x + ox, y + oy], g = P.g, t = P.g = new Array(g.length).fill(null), L = [];   // 先畫在空的格子上，被身體擋住的那一段也要記下來
+        try { fn(DEEP88.pen(P, q[0] - x, q[1] - y, go)); } finally { P.g = g; }
+        t.forEach((c, i) => { if (!c) return; const hid = c.u && g[i]; L.push({ i, c, o: hid ? c : g[i] }); if (!hid) g[i] = c; });
+        (P.pins = P.pins || []).push({ x: q[0], y: q[1], L });   // 細動作（Move191.warp）彎身體的時候整塊一起搬
       },
     };
     return p;
@@ -1625,23 +1652,28 @@ const DEEP88 = {
     DEEP88.hooked[form] = true;
     // 有些身形照妖物代號畫不同的樣子（例如植物分藤、竹、桃樹）：畫身體時交給參照的那一隻，顏色照舊用自己的
     const draw0 = MON_DRAW[form];
-    if (draw0) MON_DRAW[form] = function (P, f, d) {
+    if (draw0 && form !== 'mechbird') MON_DRAW[form] = function (P, f, d) {   // v246：機關木鳶的畫法不看代號，不用包
       if (d && d.deep88 && !d.own88 && ENEMIES[d.ref88]) { const a = Array.prototype.slice.call(arguments); a[2] = ENEMIES[d.ref88]; return draw0.apply(this, a); }
       return draw0.apply(this, arguments);
     };
     D[form] = function (P, f, id, d) {
       const A = DEEP88.M[id];
       const pose = P._pose || 'idle';
-      const c1 = A && pose !== 'idle' ? DEEP88.cen(P) : null;
+      const c1 = A && pose !== 'idle' ? DEEP88.cen(P) : null, now = c1 && { S: P.S, k: P.k, g: P.g.slice() };
       const r = prev ? prev.apply(this, arguments) : undefined;
       if (!A || !A.art) return r;
-      let ox = 0, oy = 0;
+      let ox = 0, oy = 0, B = null;
+      const go = now && ((x, y) => {
+        const key = [id, P.S, pose, f, x, y].join();
+        if (!DEEP88.idle.has(key)) { B = B || Elite86.box(DEEP88.idleBody(P, form, f, d), now); DEEP88.idle.set(key, B ? B.map(x, y) : null); }
+        return DEEP88.idle.get(key);
+      });
       if (c1) {
         const c0 = DEEP88.idleCen(P, form, f, d, id);
         ox = (c1[0] - c0[0]) / P.k; oy = (c1[1] - c0[1]) / P.k;
       }
       P._pose = 'idle';
-      try { A.art(DEEP88.pen(P, ox, oy), f || 0); } finally { P._pose = pose; }
+      try { A.art(DEEP88.pen(P, ox, oy, go), f || 0, pose); } finally { P._pose = pose; }
       return r;
     };
   },
@@ -1901,12 +1933,12 @@ const DEEP89 = {
 // ---------- 六道新菜（研發） ----------
 const C3_RECIPES89 = [
   // 四道用了兩種稀有食材（要走兩座祕境），兩道只用一種
-  R('kaixuanchicken', '焰耳醉雞',     '仙膳', '蒸燉', { kaixuan: 1, yanshier: 1, chicken: 1 }, 480, 30, ['醇', '鮮', '辣'], 5, '#f0d8a8'),
-  R('wangliansoup',   '霜梨蓮子羹',   '仙膳', '湯羹', { shuangli: 1, wanglian: 1, sugar: 1 }, 420, 25, ['甜', '清', '補'], 5, '#f4ecd8'),
-  R('qionghuacake',   '瓊花蜜糕',     '仙膳', '點心', { qionghua: 1, tiangongmi: 1, glutinous: 1 }, 460, 25, ['甜', '香'], 5, '#fff0d0'),
-  R('tieshenstew',    '玉筍燒海參',   '仙膳', '蒸燉', { tieshen: 1, jianshun: 1, ham: 1 }, 520, 30, ['鮮', '補', '醇'], 5, '#3a3440'),
-  R('yinyuegg',       '銀魚炒蛋',     '仙膳', '炒菜', { yinyu: 1, egg: 1 }, 380, 15, ['鮮', '香'], 4, '#f0e8b0'),
-  R('baiguocongee',   '無相白果粥',   '仙膳', '飯麵', { baiguo: 1, rice: 1 }, 360, 20, ['清', '補'], 4, '#f4f2ea'),
+  R('kaixuanchicken', '焰耳醉雞',     '仙膳', '蒸燉', { kaixuan: 1, yanshier: 1, chicken: 1 }, 690, 30, ['醇', '鮮', '辣'], 5, '#f0d8a8'),
+  R('wangliansoup',   '霜梨蓮子羹',   '仙膳', '湯羹', { shuangli: 1, wanglian: 1, sugar: 1 }, 640, 25, ['甜', '清', '補'], 5, '#f4ecd8'),
+  R('qionghuacake',   '瓊花蜜糕',     '仙膳', '點心', { qionghua: 1, tiangongmi: 1, glutinous: 1 }, 690, 25, ['甜', '香'], 5, '#fff0d0'),
+  R('tieshenstew',    '玉筍燒海參',   '仙膳', '蒸燉', { tieshen: 1, jianshun: 1, ham: 1 }, 730, 30, ['鮮', '補', '醇'], 5, '#3a3440'),
+  R('yinyuegg',       '銀魚炒蛋',     '仙膳', '炒菜', { yinyu: 1, egg: 1 }, 390, 15, ['鮮', '香'], 4, '#f0e8b0'),
+  R('baiguocongee',   '無相白果粥',   '仙膳', '飯麵', { baiguo: 1, rice: 1 }, 420, 20, ['清', '補'], 4, '#f4f2ea'),
 ];
 (function () {
   for (const r of C3_RECIPES89) {
@@ -2079,14 +2111,7 @@ const C3_RECIPES89 = [
       P.l(5.6, 14.6, 11.6, 11.4, 'y', 0.8, true).l(12.6, 10.4, 17.8, 12.8, 'y', 0.8, true).l(9, 17.6, 16.4, 16.8, 'f', 0.7, true);
       P.d(7.2, 10.6, 'w', 1.4, 1.4);
     }, { a: '#a8301c', b: '#6a1a10' }, fxGlint([[13, 2], [3, 6]], '#ffd070')],
-    wanglian: [(P) => {
-      // 忘川蓮子：青白的蓮蓬，蓮子一顆一顆冒出頭；旁邊滾著兩顆剝好的
-      P.l(12, 14, 13.6, 22, 'G', 1.6);
-      P.e(12, 10.4, 8, 5.4, 'a').e(12, 9.6, 7, 4, 'b', true);
-      for (const [x, y] of [[8.4, 9.4], [11, 8.4], [13.8, 8.6], [16.2, 9.8], [9.8, 11], [12.6, 10.6], [15, 11.4]]) P.e(x, y, 1.2, 1.1, 'w', true);
-      P.e(6, 19.2, 1.9, 1.6, 'w').e(18, 19.6, 1.9, 1.6, 'w');
-      P.d(5.4, 18.6, 'W', 0.8, 0.8).d(17.4, 19, 'W', 0.8, 0.8);
-    }, { a: '#6aa890', b: '#3e7a64' }, fxGlint([[14, 2]], '#e8fff4')],
+    wanglian: [(P) => P.dots(['....hhhhhhhh....', '..hhaawwaawwaa..', '.haaaaddaaddaaA.', '.hwwaaawwaaawwA.', '.addaaaddaaaddA.', '..aaawwaawwaaA..', '..AaaddaaddaAA..', '..hAAAAAAAAAAB..', '...haAaAaAaAB...', '....haAaAaAB....', '.....haAaAB.....', '......hAAB......', '.......AB.......', '.......AB.......'], 0, 1), { h: '#a4e8d4', a: '#5cb8a4', A: '#3c8878', B: '#245c54', d: '#1c4440', w: '#fffdf0' }],   // 忘川蓮子：青色的蓮蓬，孔裡坐著七顆白蓮子
     shuangli: [(P) => {
       // 霜華雪梨：淡黃白的梨子，外面一層細霜，梗上一片葉子
       P.e(12, 15.8, 6.6, 6, 'a').e(12, 9.8, 4.2, 4.6, 'a');
@@ -2115,16 +2140,7 @@ const C3_RECIPES89 = [
       P.r(6, 20.4, 12, 1.8, 'n');
       P.d(10.8, 7.6, 'w', 1, 1);
     }, { a: '#d8ecdc', b: '#6a9a84' }, fxGlint([[12, 1]], '#ffffff', true)],
-    yinyu: [(P) => {
-      // 星河銀魚：細長的銀魚，身上有幾點星光
-      P.e(10.6, 12.2, 7.6, 3.2, 'a');
-      P.t(17.4, 12.2, 22.6, 8.2, 22.4, 16, 'b');
-      P.t(9, 9.4, 13, 9.4, 12, 7.2, 'b');
-      P.l(4.4, 13.6, 16, 13.4, 'b', 0.6, true);
-      P.d(5.6, 11.2, 'k', 1.2, 1.2);
-      P.d(9.6, 11.4, 'e', 0.9, 0.9).d(12.6, 12, 'e', 0.9, 0.9).d(15, 11.2, 'e', 0.9, 0.9);
-      P.e(8, 19, 3.4, 1.4, 'a').t(11, 19, 13, 17.6, 13, 20.4, 'b');
-    }, { a: '#c8d8f4', b: '#6a7ec8' }, fxGlint([[2, 3], [13, 2]], '#fff4b0', true)],
+    yinyu: [(P) => P.dots(['.S.......hhhh...', '.sS...hhhsssks..', '..sshhssssssssS.', '..SsssSScSSsSS..', '.Ss.DSSSSSSD....', '.S..............', '...S......hhh...', '...sS..hhhssks..', '....sshsssssssS.', '....SsssScSSSS..', '...Ss.DSSSSD....', '...S............'], 0, 2), { S: '#6880c8', h: '#ffffff', s: '#b8ccf4', k: '#141c38', c: '#8ce8ff', D: '#40549c' }, fxGlint([[13, 1], [1, 11], [12, 7]], '#fff0a0')],   // 星河銀魚：兩條細長的銀魚
     kaixuan: [(P) => {
       // 凱旋古釀：泥封的老酒罈，罈身貼著紅紙
       P.e(12, 15.2, 7.4, 6.4, 'a');
@@ -2143,13 +2159,7 @@ const C3_RECIPES89 = [
       P.e(12, 12, 3.2, 3.2, 'y').e(12, 12, 1.6, 1.6, 'Y', true);
       P.d(10.6, 10.6, 'e', 1, 1).d(13.4, 13, 'e', 0.8, 0.8);
     }, { a: '#f8f6ee', W: '#e4dcc8' }, fxGlint([[3, 3], [13, 13]], '#fff8c0')],
-    tieshen: [(P) => {
-      // 玄鐵海參：黑亮的長條，背上一排疙瘩，亮面像打磨過的鐵
-      P.l(5, 17, 19.4, 8.6, 'a', 6.2);
-      for (const [x, y] of [[6.6, 13.2], [9.4, 11.6], [12.2, 10], [15, 8.4], [17.6, 6.8]]) P.e(x, y, 1.2, 1.1, 'b');
-      P.l(6.4, 16, 17.6, 9.4, 'm', 0.8, true);
-      P.e(4.6, 17.6, 1.6, 1.4, 'k', true);
-    }, { a: '#2c3038', b: '#5a6474' }, fxGlint([[18, 5]], '#e8f0ff')],
+    tieshen: [(P) => P.dots(['...h..h..h......', '..haahaahaah....', '..awwaaaaaaaah..', '.haaaaAaaaaaaaa.', '.aaAaaaaAaaaaaA.', '.aaaaaaaaaaAaaA.', '.AaaaAaaaaaaaAA.', '..AAaaaaAaaAAD..', '.A..AAAAAAAAD.A.', '.....D..D..D....'], 0, 3), { h: '#a8b4d8', a: '#606a90', w: '#e4ecff', A: '#343a58', D: '#1e2238' }],   // 玄鐵海參：鐵青色的海參，全身都是肉刺
     baiguo: [(P) => {
       // 無相白果：兩顆白果，上面一片銀白的扇形葉子
       P.e(8.6, 15, 4.4, 5.4, 'a').e(15.6, 14, 4.2, 5.2, 'a');
@@ -2239,10 +2249,10 @@ const MON90 = {
       info: '拉著空車在河灘上來回跑的馬，全身燒著藍色的火。牠停在誰面前，誰就會想上車。',
       pal: { o: '#08080e', a: '#2a2438', b: '#16121e', e: '#7ae0ff', w: '#5a5070', m: '#0a0a14', k: '#6a8ab0', j: '#2a2a3a', r: '#40a8ff', q: '#d8f4ff', 5: '#3ab0ff', 6: '#c8f0ff', 7: '#1a5aa0' },
       art(p, f) {
-        [[6, 2.6], [8.2, 3.2], [10.4, 2.8], [12.6, 2.2]].forEach(([x, h], i) => {   // 脖子上一排藍火鬃
+        p.on(7.6, 8, (q) => [[6, 2.6], [8.2, 3.2], [10.4, 2.8], [12.6, 2.2]].forEach(([x, h], i) => {   // 脖子上一排藍火鬃，跟著脖子走
           const hh = h + ((i + f) % 2) * 0.6;
-          p.t(x - 1, 6.2, x + 1, 6.2, x + 0.8, 6.2 - hh, '5'); p.t(x - 0.3, 6.2, x + 0.5, 6.2, x + 0.7, 6.8 - hh, '6', true);
-        });
+          q.t(x - 1, 6.2, x + 1, 6.2, x + 0.8, 6.2 - hh, '5'); q.t(x - 0.3, 6.2, x + 0.5, 6.2, x + 0.7, 6.8 - hh, '6', true);
+        }));
         p.t(20.4, 9, 23, 9, 23.4, 4.2 - f * 0.4, '5'); p.t(21.4, 9, 22.6, 9, 23, 5.6, '6', true);   // 尾巴的火
         for (const x of [4.6, 8.2, 15.6, 19]) p.e(x, 23.2, 1.3, 0.6, '7', true);                    // 蹄下的冷火
       },
@@ -2253,12 +2263,18 @@ const MON90 = {
       drop: ['lotus', 0.08], ing: 'shuangli',
       info: '狐仙廟前的石像，在冰裡封了幾百年。不知道從哪一年開始，石像自己會動了，臉上還是當年刻的那個笑容。',
       pal: { o: '#0a1a2a', a: '#c8e4f4', b: '#7aa8c8', c: '#ffffff', e: '#40d8ff', w: '#ffffff', 5: '#ffffff', 6: '#a8e0ff', 7: '#5a8ab0' },
-      art(p, f) {
-        p.t(8.6, 6.2, 10.8, 6.2, 9.2, 3, '7'); p.t(13.2, 6.2, 15.4, 6.2, 14.8, 3, '7');         // 石雕的狐耳
-        p.t(9.2, 6, 10.2, 6, 9.4, 4.2, '6', true); p.t(13.8, 6, 14.8, 6, 14.6, 4.2, '6', true);
-        p.e(12, 5.6, 3.2, 0.9, '5', true);                                                      // 頭頂的雪
-        for (const [x, h] of [[3.6, 2.6], [5.4, 1.8], [18.8, 2.2], [20.6, 2.8], [10, 1.6], [14, 1.8]]) p.t(x - 0.6, 15.8, x + 0.6, 15.8, x, 15.8 + h, '6');   // 冰柱
-        if (f) p.d(21.6, 9.4, '5');
+      art(p, f, pose) {
+        const W = pose === 'wind', ice = (q, x, h) => q.t(x - 0.6, 15.8, x + 0.6, 15.8, x, 15.8 + h, '6');
+        p.on(8.6, 8.2, (q) => {
+          q.t(5.8, 7.4, 8, 6.4, 5.6, 2.8, '7'); q.t(9.2, 6.4, 11.4, 7.4, 11.6, 2.8, '7');         // 石雕的狐耳
+          q.t(6.5, 6.6, 7.4, 6.3, 6.1, 4.2, '6', true); q.t(9.8, 6.3, 10.7, 6.6, 11.1, 4.2, '6', true);
+          q.e(8.6, 6.2, 2.5, 0.9, '5', true);                                                     // 頭頂的雪
+        }, W && [8.6, 8.2]);
+        // 冰柱：兩隻手肘下面、肚子下面
+        p.on(4.2, 15, (q) => { ice(q, 3.6, 2.6); ice(q, 5.4, 1.8); }, W && [5, 7.4]);
+        if (W || pose === 'idle') p.on(19.4, 15.4, (q) => { ice(q, 18.8, 2.2); ice(q, 20.6, 2.8); }, W && [18.8, 7.6]);   // 後面那隻手出手時藏在身體後面
+        p.on(12, 15.4, (q) => { ice(q, 10, 1.6); ice(q, 14, 1.8); }, W && [12, 15.4]);
+        if (f && pose === 'idle') p.d(21.6, 9.4, '5');
       },
     },
     // ---------- 偃師地宮：草木（地宮從來只有機關） ----------
@@ -2267,13 +2283,14 @@ const MON90 = {
       drop: ['honey', 0.15], ing: 'tiangongmi',
       info: '偃師花園裡的藤蔓長進了機關的縫隙，把齒輪當成自己的骨頭。齒輪轉一圈，牠就往前爬一步。',
       pal: { o: '#0a140a', a: '#4a7a4a', b: '#8a6a3a', e: '#ffb040', w: '#f0e0c0', r: '#c87a3a', m: '#3a1a0a', y: '#ffd8a0', 5: '#e8c060', 6: '#8a5a20', 7: '#fff0b0' },
-      art(p, f) {
-        const gear = (x, y, r) => {
-          for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + f * 0.25; p.e(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.5, 0.5, '5'); }
-          p.e(x, y, r * 0.8, r * 0.8, '5'); p.e(x, y, r * 0.35, r * 0.35, '6', true);
-        };
+      art(p, f, pose) {
+        const gear = (x, y, r, to) => p.on(x, y, (q) => {
+          for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + f * 0.25; q.e(x + Math.cos(a) * r, y + Math.sin(a) * r, 0.5, 0.5, '5'); }
+          q.e(x, y, r * 0.8, r * 0.8, '5'); q.e(x, y, r * 0.35, r * 0.35, '6', true);
+        }, to);
+        const W = pose === 'wind', A = pose === 'atk';
         gear(14, 3.8, 1.6);                // 花心裡的齒輪
-        gear(3.4, 10.6, 1.1); gear(20.8, 10, 1.1);   // 藤尖的小齒輪
+        gear(3.4, 10.6, 1.1, W ? [3.8, 4.8] : A && [-3.9, 12.2]); gear(20.8, 10, 1.1, W ? [22.2, 4.4] : A && [-0.6, 17]);   // 藤尖的小齒輪，兩條藤甩到哪裡就跟到哪裡
         p.d(10.4, 14, '7'); p.d(13.8, 17, '7'); p.d(11.6, 20, '7');   // 銅鉚釘
       },
     },
@@ -2325,11 +2342,11 @@ const MON90 = {
       drop: ['xiapeach', 0.08], ing: 'qionghua',
       info: '在霞光裡出生的火蠑螈，背上的花紋就像一片一片的晚霞。牠爬過的石頭會燙上好幾天。',
       pal: { o: '#2a0614', a: '#e8506a', b: '#a02a4a', e: '#fff4a0', w: '#ffe0e8', m: '#4a0a1a', r: '#ff9a40', k: '#ffe8d0', q: '#ffd0a0', 5: '#ffb070', 6: '#ffe8a0', 7: '#ff9ab0' },
-      art(p, f) {
-        // 頭後面的鰓（一邊三根，尖端發亮）
-        [[5.4, 12.6, 4.6, 9.8], [6.6, 12.6, 6.8, 9.6], [7.8, 13, 9, 10.4]].forEach(([x0, y0, x1, y1], i) => {
-          const w = (i + f) % 2 ? 0.3 : 0; p.l(x0, y0, x1 + w, y1, '5', 0.7); p.d(x1 + w, y1, '6');
-        });
+      art(p, f, pose) {
+        // 頭後面的鰓（一邊三根，尖端發亮），跟著頭走
+        p.on(6.4, 14.2, (q) => [[5.6, 13.8, 4.6, 10.2], [6.7, 13.8, 6.8, 10], [7.9, 14, 9, 10.8]].forEach(([x0, y0, x1, y1], i) => {
+          const w = (i + f) % 2 ? 0.3 : 0; q.l(x0, y0, x1 + w, y1, '5', 0.7); q.d(x1 + w, y1, '6');
+        }), pose === 'atk' && [3.3, 15.1]);
         // 背上的雲紋
         p.ring(11.6, 13.4, 1.4, 0.7, '7', 0.4, true); p.ring(15.2, 13.6, 1.2, 0.6, '7', 0.4, true); p.ring(18.4, 13.8, 1, 0.5, '7', 0.4, true);
       },
@@ -2370,7 +2387,7 @@ const MON90 = {
     firesteed: ['幽冥角駒', '頭上長出一對黑角，身上的火從藍色燒成了綠色。牠拉的車上，從來沒有空位。',
       { pal: { a: '#1a2a24', b: '#0e1814', e: '#a0ff60', r: '#40e080', q: '#e0ffd0', 5: '#40e080', 6: '#e0ffc0', 7: '#1a6a40', 1: '#d8d0b8' }, fx: [['horns', 0.16, 1.8, 2.6, '1']] }],
     icegolem: ['萬年冰像', '被冰封得最久的一尊石像，身上掛的冰柱比人還長，狐狸走到這裡都會繞路。',
-      { pal: { a: '#e8f8ff', b: '#9ac8e8', e: '#ff4080', 1: '#c8f0ff' }, fx: [['spikes', 0.25, 0.75, 4, 2.6, 0, '1']] }],
+      { pal: { a: '#e8f8ff', b: '#9ac8e8', e: '#ff4080', 1: '#c8f0ff' }, reach: 2.6, fx: [['spikes', 0.25, 0.75, 4, 2.6, 0, '1']] }],
     gearvine: ['鐵心藤王', '藤蔓的中心長出了一顆鐵齒輪，整座花園的藤蔓都跟著它轉。',
       { pal: { a: '#2a5a3a', 5: '#c8a040', 1: '#d8a840', 2: '#5a3a10' }, fx: [['gear', 0.3, 0.6, 2.0]] }],
     swordbamboo: ['萬刃竹王', '劍竹幽谷裡最老的一棵竹子。頭頂那幾片葉子跟真劍碰在一起，會擦出火星。',

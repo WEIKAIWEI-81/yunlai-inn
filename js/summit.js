@@ -64,14 +64,14 @@ const C3_ING_SRC = {
 const C3_RECIPES = [
   // 研發（要用三周目的奇材）
   R('emberlamb',      '火鹽烤羊排',   '仙膳', '燒烤', { dixinsalt: 1, lamb: 1 }, 380, 30, ['香', '辣'], 5, '#c8502a'),
-  R('starrootcake',   '星藕桂花糕',   '仙膳', '甜品', { starroot: 1, osmanthus: 1, glutinous: 1 }, 360, 25, ['甜', '香'], 4, '#f0e8ff'),
-  R('cloudearsoup',   '雲耳豆腐羹',   '仙膳', '湯羹', { cloudear: 1, spring: 1, tofu: 1 }, 340, 20, ['清', '鮮'], 4, '#f4f8ff'),
+  R('starrootcake',   '星藕桂花糕',   '仙膳', '甜品', { starroot: 1, osmanthus: 1, glutinous: 1 }, 390, 25, ['甜', '香'], 4, '#f0e8ff'),
+  R('cloudearsoup',   '雲耳豆腐羹',   '仙膳', '湯羹', { cloudear: 1, spring: 1, tofu: 1 }, 360, 20, ['清', '鮮'], 4, '#f4f8ff'),
   R('thundercustard', '鳳卵雷蒸蛋',   '仙膳', '蒸燉', { thunderegg: 1, shrimp: 1 }, 380, 30, ['鮮', '香'], 5, '#ffe070'),
-  R('starearstir',    '星藕炒雲耳',   '仙膳', '炒菜', { starroot: 1, cloudear: 1 }, 400, 20, ['清', '鮮', '補'], 5, '#e0e8f8'),
-  R('thunderrice',    '火鹽鳳卵飯',   '仙膳', '飯麵', { dixinsalt: 1, thunderegg: 1, rice: 1 }, 420, 30, ['香', '鮮', '補'], 5, '#ffc860'),
+  R('starearstir',    '星藕炒雲耳',   '仙膳', '炒菜', { starroot: 1, cloudear: 1 }, 580, 20, ['清', '鮮', '補'], 5, '#e0e8f8'),
+  R('thunderrice',    '火鹽鳳卵飯',   '仙膳', '飯麵', { dixinsalt: 1, thunderegg: 1, rice: 1 }, 620, 30, ['香', '鮮', '補'], 5, '#ffc860'),
   // 頭目、夥伴
   R('wushifeast',     '九霄雷宴',       '仙膳', '蒸燉', { dixinsalt: 1, starroot: 1, cloudear: 1, thunderegg: 1 }, 1000, 90, ['鮮', '香', '補', '醇'], 5, '#ffe8b0'),
-  R('nichangsoup',    '霓裳羽衣羹',   '仙膳', '湯羹', { cloudear: 1, starroot: 1, moondew: 1, xiapeach: 1 }, 820, 60, ['甜', '清', '補'], 5, '#ffd0f0'),
+  R('nichangsoup',    '霓裳羽衣羹',   '仙膳', '湯羹', { cloudear: 1, starroot: 1, moondew: 1, xiapeach: 1 }, 960, 60, ['甜', '清', '補'], 5, '#ffd0f0'),
 ];
 C3_RECIPES.forEach(r => { if (!RECIPE[r.id]) { RECIPES.push(r); RECIPE[r.id] = r; } });
 SRC_KIND.summit = { icon: '☁️', name: '奇材研發（三周目）' };

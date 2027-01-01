@@ -164,20 +164,8 @@ SECRETS.loc.ladder = { rumor: 'r_ladder', c3: true, conds: [
   // ---------- 圖示 ----------
   if (typeof ICON38 !== 'undefined') {
     // 望潮灣：月亮、海浪、灘上的貝殼
-    ICON38['lc:tide'] = { d: (P) => {
-      P.e(16.6, 7.2, 4, 4, 'y'); P.e(18.6, 6, 3.4, 3.4, '.');
-      P.r(0, 12.6, 24, 7, 'a'); P.e(5, 12.8, 5.4, 2.4, 'a'); P.e(16, 13.2, 6, 2.2, 'a');
-      P.d(2, 11, 'z', 4, 1).d(12, 11.6, 'z', 3, 1).d(19, 12, 'z', 3, 1).d(7, 15.4, 'b', 3, 1).d(14.6, 16.6, 'b', 4, 1);
-      P.d(16, 14.6, 'y', 2, 1).d(16.6, 17.4, 'y', 1, 1);
-      P.r(0, 19.6, 24, 4.4, 's'); P.e(6.4, 21, 2.6, 1.9, 'p'); P.d(5.4, 20.6, 'z', 1, 1); P.e(17.6, 21.4, 1.6, 1.2, 'k');
-    }, p: ['#3a78c8', '#68a8e8', null, { y: '#f4e08a', z: '#ffffff', s: '#e8d49a', p: '#f0a0b0', k: '#2e2430' }] };
+    ICON38['lc:tide'] = { d: (P) => { P.dots(['.....kkkkkk.....', '...kkkkkkkkkk...', '..kkxkkkkyyykk..', '..kkkkkkyyyyYk..', '.kkkkkkkyyyyYkk.', '.kkkkxkkkyyYkkk.', '.KKKKKKKKKKKKKK.', '.BbbwwbbyybbwwB.', '.bbbbbbyybbbbbB.', '.bwwbbbbyybwwbB.', '..bbbwwwbbbbbw..', '..wwwsssswwwws..', '...ssPpsssssS...', '.....SSSSSS.....'], 0, 1); }, p: ['#2c3c78', null, null, { k: '#2c3c78', x: '#dce8ff', y: '#fff4b0', Y: '#e0b850', K: '#1c2858', B: '#2868b4', b: '#4ca0e8', w: '#ffffff', s: '#f4dca0', P: '#c85c7c', p: '#ff9cb0', S: '#c8a464' }] };
     // 斷雲天梯：一級一級往上的石階，斷在雲裡，雲邊打雷
-    ICON38['lc:ladder'] = { d: (P) => {
-      for (let i = 0; i < 4; i++) { const x = 1.4 + i * 3.6, top = 19.6 - i * 3.4; P.r(x, top, 3.8, 22.6 - top, 'a'); P.d(x + 0.2, top, 'w', 3.4, 1); P.d(x + 3, top + 1.4, 'A', 0.8, 22.6 - top - 1.4); }
-      P.t(15.8, 9.4, 19.4, 9.4, 15.8, 13.4, 'a');
-      P.e(13.2, 8.4, 4.4, 3, 'z').e(18.4, 7.2, 4.6, 3.6, 'z').e(16.4, 10, 7, 2.2, 'z');
-      P.l(20.6, 11, 19, 14.2, 'y', 1.2).l(19, 14.2, 21.4, 14.2, 'y', 1.2).l(21.4, 14.2, 19.8, 18.6, 'y', 1.2);
-      P.d(4, 4.4, 'z', 1, 1).d(8.4, 2.8, 'z', 1, 1);
-    }, p: ['#8c8e9e', null, null, { z: '#f2f4ff', y: '#f8de58' }] };
+    ICON38['lc:ladder'] = { d: (P) => { P.dots(['.......wwww.....', '.....wwwwwwww...', '....wwwwwwwwwWW.', '....WwwWWwwwWWX.', '.....XWXhhWXXX..', '........sSS.yy..', '......hhhSSyy...', '......sSsSSyyy..', '....hhhSsSS.yy..', '....sSsSsSSyy...', '..hhhSsSsSSy....', '..sSsSsSsSS.....', '.hhSsSsSsSS.....', '.sSsSsSsSSS.....'], 0, 1); }, p: ['#ffffff', null, null, { w: '#ffffff', W: '#c0cce8', X: '#8c9cc8', h: '#e0e4ec', s: '#a4acbc', S: '#646c80', y: '#ffe060' }] };
   }
 })();

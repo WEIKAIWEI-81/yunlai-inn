@@ -93,6 +93,11 @@ const Fanfare = {
   },
   pump() {
     if (Fanfare.cur || !Fanfare.q.length) return;
+    // v246：年底已經在看結局頁（或回到標題）了，最後一天晚上來不及跳的卡片就不跳了，免得蓋在上面；有人等著關掉才往下走的照樣往下走
+    if (typeof Game !== 'undefined' && (Game.phase === 'ending' || Game.phase === 'title') && !Fanfare.busy()) {
+      for (const x of Fanfare.q.splice(0)) { try { x.onClose && x.onClose(); } catch (e) { Dbg.err(e, 'Fanfare.pump'); } }
+      return;
+    }
     // 對話還在進行就等它說完，免得蓋住台詞（v150：劇情還在演、一整串還沒播完也等，見 busy）
     //   排在前面的卡在等劇情播完時，後面有人等著關掉才往下走的卡（onClose）先跳
     const at = Fanfare.q.findIndex((x) => !Fanfare.busy(x));
@@ -277,7 +282,7 @@ const Ops = {
     const rows = jobs.map(j => {
       const occ = j === 'rest' ? [] : Ops.occupants(j), full = j !== 'rest' && c.job !== j && occ.length >= State.jobMax(j), attr = OPS_JOB_ATTR[j];
       return `<button class="chef-card ops-pick ${c.job === j ? 'on' : ''}" data-act="opsAssign" data-id="${id}" data-job="${j}"><span class="ops-dot" style="background:${OPS_JOB_COLOR[j]}"></span><div><b>${JOBS[j].name}</b>
-        <div class="sub">${JOBS[j].desc}${attr ? `・${ATTRS[attr]} ${Math.round((State.effAttr(id, j)[attr] || 0) * 10)}` : ''}</div>${full ? `<div class="sub red">名額已滿，會把${U.esc(State.name(occ[0]))}擠去休息</div>` : ''}</div></button>`;
+        <div class="sub">${JOBS[j].desc}${attr ? `・<span class="nb183">${ATTRS[attr]} ${Math.round((State.effAttr(id, j)[attr] || 0) * 10)}</span>` : ''}</div>${full ? `<div class="sub red">名額已滿，會把${U.esc(State.name(occ[0]))}擠去休息</div>` : ''}</div></button>`;
     }).join('');
     UI.modal(`<h2>${U.esc(State.name(id))}今天做什麼？</h2><p class="hint">體力 ${Math.round(c.stamina)}/${State.maxSta(id)}${Ops.fatigue(id) < 1 ? `，太累了，手腳會慢 ${Math.round((1 - Ops.fatigue(id)) * 100)}%` : ''}${Tired115.due(id) ? `，已經連做 ${Tired115.run(id)} 天，今天該休息一天了` : ''}。</p><div class="chef-list">${rows}</div>`, [{ text: '返回', keep: true, fn: () => Ops.afterAssign() }], { onClose: Ops.leave });
   },
@@ -330,14 +335,15 @@ const Ops = {
   rumorHTML() {
     if (!G.rumors.length) return '';
     const sel = UI.rumorSel && G.rumors.some(r => r.rid === UI.rumorSel) ? UI.rumorSel : (UI.rumorSel = null);
-    const li = G.rumors.map(r => `<li class="rumor-li ${sel === r.rid ? 'on' : ''}" data-act="rumorSel" data-id="${r.rid}">${U.esc(typeof Rumor32 !== 'undefined' ? Rumor32.listText(r) : r.text)}</li>`).join('');
     let need = '';
     if (sel && RECIPE[sel]) {
       const ks = Ops.rumorNeed(), lack = ks.filter(k => (G.stock[k] || 0) < 1), unk = Object.keys(RECIPE[sel].ing).length - ks.length;   // v32：只看得到打聽到的那幾樣
-      need = `<div class="rumor-need"><span>要用：</span>${ks.map(k => `<span class="rn ${(G.stock[k] || 0) < 1 ? 'lack' : 'ok'}">${iconImg(k, 20)}${INGREDIENTS[k].name}<small>${(G.stock[k] || 0) < 1 ? '不夠' : '有 ' + G.stock[k]}</small></span>`).join('')}${'<span class="rn unk">???</span>'.repeat(Math.max(0, unk))}
-        <button class="btn sm ${lack.length ? '' : 'primary'}" data-act="rumorFill" ${ks.length > lack.length ? '' : 'disabled'}>${lack.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${lack.length ? `<button class="btn sm" data-act="rumorBuy">購買不足的材料</button>` : ''}</div>`;
+      need = `<div class="rumor-need"><span>要用：</span>${ks.map(k => `<span class="rn ${(G.stock[k] || 0) < 1 ? 'lack' : 'ok'}">${ingImg(k, 20)}${INGREDIENTS[k].name}<small>${(G.stock[k] || 0) < 1 ? '不夠' : '有 ' + G.stock[k]}</small></span>`).join('')}${'<span class="rn unk">???</span>'.repeat(Math.max(0, unk))}
+        <button class="btn sm" data-act="rumorFill" ${ks.length > lack.length ? '' : 'disabled'}>${lack.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${lack.length ? `<button class="btn sm" data-act="rumorBuy">購買不足的材料</button>` : ''}</div>`;
     }
-    return `<h3>聽來的傳聞</h3><ul class="rumors pick">${li}</ul>${need}`;
+    // v245：要用的食材和「放進鍋裡」排在點的那一則下面（原本在整份清單的最後，傳聞一多就看不到）
+    const li = G.rumors.map(r => `<li class="rumor-li ${sel === r.rid ? 'on' : ''}" data-act="rumorSel" data-id="${r.rid}">${U.esc(typeof Rumor32 !== 'undefined' ? Rumor32.listText(r) : r.text)}</li>${sel === r.rid && need ? `<li class="rn245">${need}</li>` : ''}`).join('');
+    return `<h3>聽來的傳聞</h3><ul class="rumors pick">${li}</ul>`;
   },
   rumorNeed() {
     const r = UI.rumorSel && RECIPE[UI.rumorSel]; if (!r) return [];
@@ -661,7 +667,7 @@ const Delve = {
   maxTeams() { return DELVE.teams(G.innLevel); },
   areas() {
     const R = (G.dungeon && G.dungeon.reach) || {};
-    return Object.keys(DUNGEONS).filter(k => !DUNGEONS[k].town && (R[k] || 0) > 0 && (typeof Explore === 'undefined' || !Explore.unlocked || Explore.unlocked(k).ok));
+    return Object.keys(DUNGEONS).filter(k => !DUNGEONS[k].town && !DUNGEONS[k].hide245 && (R[k] || 0) > 0 && (typeof Explore === 'undefined' || !Explore.unlocked || Explore.unlocked(k).ok));
   },
   floors(area) { const A = DUNGEONS[area], n = Math.min(A.floors.length, (G.dungeon.reach[area] || 0)); return A.floors.slice(0, n); },
   open() { return typeof G !== 'undefined' && G && G.unlocks && G.unlocks.explore && Delve.areas().length > 0; },
@@ -784,7 +790,7 @@ const Delve = {
           <div class="sub">${Delve.oddsText(Delve.odds(t.area, t.fi, t.ids))}・今天不顧店，打烊時回來</div></div>
           <div><button class="btn sm" data-act="dvOpen" data-i="${i}">調整</button> <button class="btn sm" data-act="dvCancel" data-i="${i}">召回</button></div></div>`);
       } else if (i === T.length) {
-        rows.push(`<div class="loc dv-team empty"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>還沒出發</small></div><div>${G.teamPrev && G.teamPrev[i] ? `<button class="btn sm" data-act="dvAgain" data-i="${i}">照上次</button> ` : ''}<button class="btn sm primary" data-act="dvOpen" data-i="${i}">編隊</button></div></div>`);
+        rows.push(`<div class="loc dv-team empty"><div class="loc-main"><b>第 ${CN_NUM[i + 1]}隊</b><small>還沒出發</small></div><div>${G.teamPrev && G.teamPrev[i] ? `<button class="btn sm" data-act="dvAgain" data-i="${i}">照上次</button> ` : ''}<button class="btn sm" data-act="dvOpen" data-i="${i}">編隊</button></div></div>`);
       }
     }
     // v164（作者 2026-12-20「藏寶圖派冒險隊去一直拿不到東西」→「改為冒險隊去挖也可以」）：以前只有夜裡親自走到那一層才挖得到。
@@ -890,7 +896,7 @@ const Oddity = {
   // 藏寶圖可以指到的層：到過的（後山礦坑多算下一層），不含頭目巢穴
   mapPool() {
     const R = (G.dungeon && G.dungeon.reach) || {}, pool = [];
-    for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town) continue; const n = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < n; f++) if (!A.floors[f].lair39 && !Oddity.maps().some(m => m.a === a && m.f === f)) pool.push({ a, f }); }
+    for (const a in DUNGEONS) { const A = DUNGEONS[a]; if (A.town || A.hide245) continue; const n = Math.min(A.floors.length, (R[a] || 0) + (a === 'quarry' ? 1 : 0)); for (let f = 0; f < n; f++) if (!A.floors[f].lair39 && !Oddity.maps().some(m => m.a === a && m.f === f)) pool.push({ a, f }); }
     return pool;
   },
   mapLeft() { return Oddity.mapPool().length; },   // v147：還有幾處能給藏寶圖
@@ -1093,7 +1099,7 @@ const Kid = {
     for (const i of Kid.pay) on[G.curios[i]] = (on[G.curios[i]] || 0) + 1;
     const list = Object.keys(cnt).sort((a, b) => CURIOS[a].value - CURIOS[b].value || CURIOS[a].name.localeCompare(CURIOS[b].name)).map(id => {
       const k = on[id] || 0;
-      return `<span class="kid-pk168 ${k ? 'on' : ''}"><button class="kid-pk168-add" data-act="kidPay" data-id="${id}" ${k >= cnt[id] ? 'disabled' : ''}>${Kid.icon(id, 20)}<b>${CURIOS[id].name}</b><small>${CURIOS[id].value}</small><i>${k ? `${k}／${cnt[id]}` : `×${cnt[id]}`}</i></button>${k ? `<button class="kid-pk168-del" data-act="kidUnpay" data-id="${id}" title="拿回一件">－</button>` : ''}</span>`;
+      return `<span class="kid-pk168 ${k ? 'on' : ''}"><button class="kid-pk168-add" data-act="kidPay" data-id="${id}" ${k >= cnt[id] ? 'disabled' : ''}>${Kid.icon(id, 20)}<b>${CURIOS[id].name}</b><small>${CURIOS[id].value}</small><i>${k ? `${k}/${cnt[id]}` : `×${cnt[id]}`}</i></button>${k ? `<button class="kid-pk168-del" data-act="kidUnpay" data-id="${id}" title="拿回一件">－</button>` : ''}</span>`;
     }).join('');
     const over = sum > d.cost ? `<small class="kid-over168">多給了 ${sum - d.cost}</small>` : '';
     return `<div class="kid-pay"><div class="kid-pay168-h"><b>拿哪幾件古玩換「${d.name()}」？</b>${list ? '<button class="btn sm" data-act="kidAuto">幫我挑</button>' : ''}</div>
@@ -1121,7 +1127,7 @@ const Kid = {
   cardHTML() {
     return `<div class="lcard visitor kid"><img class="pt" src="${portraitURL(LOOKS.curiokid, 4)}" alt="">
       <div class="lc-main"><b>${KID.name}</b><small>${KID.title}・只住今晚</small><div class="sub">${KID.bio}</div></div>
-      <button class="btn sm primary" data-act="kidOpen">換東西</button></div>`;
+      <button class="btn sm" data-act="kidOpen">換東西</button></div>`;
   },
   modal(msg) {
     const offers = Kid.offers();
@@ -1129,7 +1135,7 @@ const Kid = {
       const d = Kid.def(o); if (!d) return '';
       const sold = o.left <= 0, has = d.want ? G.curios.includes(d.want) : true;
       const price = d.want ? `要「<b class="${has ? 'g' : 'red'}">${CURIOS[d.want].name}</b>」` : `古玩價值 <b>${d.cost}</b>`;
-      const btn = sold ? '<small>換走了</small>' : d.want ? `<button class="btn sm primary" data-act="kidTrade" data-i="${i}" ${has ? '' : 'disabled'}>交換</button>` : `<button class="btn sm ${Kid.sel === i ? 'on' : ''}" data-act="kidSel" data-i="${i}">${Kid.sel === i ? '挑古玩中' : '交換'}</button>`;
+      const btn = sold ? '<small>換走了</small>' : d.want ? `<button class="btn sm" data-act="kidTrade" data-i="${i}" ${has ? '' : 'disabled'}>交換</button>` : `<button class="btn sm ${Kid.sel === i ? 'on' : ''}" data-act="kidSel" data-i="${i}">${Kid.sel === i ? '挑古玩中' : '交換'}</button>`;
       return `<div class="shop-item kid-item ${d.timed ? 'timed' : ''} ${sold ? 'sold' : ''}"><div><b>${d.name()}</b>${d.timed ? '<span class="kid-tag">只限這次</span>' : ''}<small>${price}${d.desc ? `・${d.desc}` : ''}${!d.timed && o.left > 1 ? `・剩 ${o.left}` : ''}</small></div>${btn}</div>`;
     }).join('');
     let payHTML = '';
@@ -1474,6 +1480,7 @@ const DUEL_RUMOR133 = {
   '蜜三刀': '挑著擔子到處畫糖畫的手藝人',
   '金鈴': '縣城那家大酒樓老闆的女兒',
   '慧明禪師': '一位到處雲遊的和尚，素齋做得很好',
+  '阮三娘': '一位在荷塘上賣船菜的女船家，荷花一開就順著水下來',
   '一粒': '一個下山來找師父的小和尚',
   '御膳房總管': '京城來的人，說話細聲細氣，聽說是在宮裡當差的',
   '邵遠舟': '一位老廚子，自己的酒樓一年前被大火燒掉了',
@@ -1505,6 +1512,11 @@ const ARENA_EVE = {
     low: '鎮上的人說，魔教有人明天要來採買，會經過客棧門口。帶頭的那一位看到能打的人，一定要停下來比一場。',
     mid: '鎮上的人說，有個圍裙雪白、兩隻手通紅的人在打聽客棧，說明天要帶人來比武。',
     high: '剛到鎮上的客商說，魔教有位護法閉關了四十九天，明天出關，頭一件事就是來客棧比武。',
+  },
+  '程鐵衣': {
+    low: '鎮上的人說，有三個老兵坐著舊馬車往這邊來，一路上看到有人練武就停下來比一場，明天會經過客棧。',
+    mid: '鎮上的人說，有位從雁門退下來的老校尉在打聽客棧，說入冬以前要找幾個能打的人，明天就來比武。',
+    high: '剛到鎮上的客商說，有位老校尉從雁門騎了二十天的馬，就是要看看客棧的人是不是真的那麼能打，明天就到。',
   },
   '剔骨娘': '鎮上的人說，有位滿頭白髮的年輕女子在打聽客棧，說明天要來帶一個人回去，誰擋著她，她就跟誰動手。',
 };
@@ -1560,7 +1572,8 @@ const Kitchen = {
       if (dm.side.length) L.push(`評審席上除了主審，還請了${dm.side.map(s => Duel.sideName(s)).join('和')}。${dm.side.map(s => `${Duel.sideName(s)}嘛，${Duel.sidePref(s)}。`).join('')}`);
       if (dm.taboo) L.push(`主審最近不碰「${dm.taboo}」的東西。`);
       if (dm.feat) L.push(`還聽說，這回的主題食材是${INGREDIENTS[dm.feat].name}。`);
-      if (!dm.side.length && !dm.taboo && !dm.feat) lv = 2;
+      if (dm.exam) L.push(dm.exam.k === 'knot' ? `偏偏這兩樣撞在一起，賣${INGREDIENTS[dm.feat].name}的老闆聽了，都替你們頭痛。` : `聽說主審還出了一道考題，${Duel.examText(dm.exam, dm)}。街口已經有人在下注，賭你們做不做得出來。`);   // v245
+      if (!dm.side.length && !dm.taboo && !dm.feat && !dm.exam) lv = 2;
     } else lv = 2;
     // v175（作者 2026-12-21）：第二位住客不知道前一位說過什麼，要從「有人要來踢館」講起，不能像接著前一個人的話說下去。
     //   同一位住客一口氣說完兩層的時候（first），才用「對方那邊」「主審想吃的」接下去
@@ -1583,6 +1596,7 @@ const Kitchen = {
     for (const s of dm.side) bits.push(`${Duel.sideFace ? Duel.sideFace(s.id) : DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
     if (dm.taboo) bits.push(`🚫 主審忌口「${dm.taboo}」`);
     if (dm.feat) bits.push(`🥇 主題食材 <b>${INGREDIENTS[dm.feat].name}</b>`);
+    if (dm.exam) bits.push(`📜 考題：<b>${U.esc(Duel.examText(dm.exam, dm))}</b>`);
     if (lv >= 2) bits.push(`主審想吃 <b>${dm.want ? dm.want.join('、') : dm.cat}</b>・${dm.tags.map(t => UI.tagChip(t)).join('')}`, `對手的招牌菜：第 ${dm.sig + 1} 道・弱項：第 ${dm.weak + 1} 道`);
     return `<div class="duel-intel">🍳 料理踢館的情報（${lv >= 2 ? '打聽清楚了' : '還能再打聽'}）：${bits.map(b => `<span>${b}</span>`).join('')}</div>`;
   },
@@ -1592,7 +1606,10 @@ const Kitchen = {
     const ng = (G.cycle || 1) >= 2;
     if (!ng && State.month() < 3) return;
     m.kit = {};
-    U.shuffle([...DUEL_KIT_ORDER]).slice(0, 2).forEach(k => { m.kit[k] = ng ? 2 : 1; });
+    // v245：賣三種。這個月（已經比完就看下個月）有考題的話，解得開的那一件一定帶著
+    const mon = State.month(), nx = Kitchen.upcoming(mon) ? mon : mon + 1;
+    const dm = nx <= 12 && !(typeof Arena !== 'undefined' && Arena.is(nx)) ? Kitchen.peek(nx) : null, k0 = dm && dm.exam ? Duel.examKit(dm.exam, dm.taboo) : null;
+    U.shuffle([...(k0 ? [k0] : []), ...U.shuffle(DUEL_KIT_ORDER.filter(k => k !== k0)).slice(0, k0 ? 2 : 3)]).forEach(k => { m.kit[k] = ng ? 2 : 1; });
   },
   buy(k) {
     const m = G.market, d = DUEL_KIT[k];
@@ -1604,9 +1621,9 @@ const Kitchen = {
     const m = G.market; if (!m || !m.merchant || !m.kit) return '';
     const rows = DUEL_KIT_ORDER.filter(k => m.kit[k] != null).map(k => {
       const d = DUEL_KIT[k];
-      return `<div class="shop-item"><span class="kit-ico">${d.icon}</span><div><b>踢館道具・${d.name}</b><small>${d.desc}・剩 ${m.kit[k]} 件・持有 ${Duel.kitN(k)}</small></div><button class="btn sm" data-act="buyKit" data-id="${k}" ${m.kit[k] <= 0 || G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button></div>`;
+      return `<div class="shop-item"><span class="kit-ico">${Duel.kitIcon(k, 28)}</span><div><b>${d.name}</b><small>${d.desc}</small><small class="k245-n">剩 ${m.kit[k]} 件，手上有 ${Duel.kitN(k)} 件</small></div><button class="btn sm" data-act="buyKit" data-id="${k}" ${m.kit[k] <= 0 ? 'disabled' : UI.lack({ money: d.price })}>${U.n(d.price)} 文</button></div>`;
     }).join('');
-    return rows ? `<h3 class="merchant">行商・踢館用的臨場道具<small>料理踢館時，每道菜可以用一件</small></h3><div class="shop-list">${rows}</div>` : '';
+    return rows ? `<h3 class="merchant">行商・踢館用的臨場道具<small>料理踢館時，每道菜可以用一件</small></h3><div class="shop-list k245">${rows}</div>` : '';
   },
 };
 
@@ -1614,8 +1631,9 @@ const Kitchen = {
 Duel.empDemand = function () {
   G.duelDemand = G.duelDemand || {};
   const base = EMPEROR.demand();
-  const K = G.duelDemand.emp || (G.duelDemand.emp = (({ tags, cat, side, taboo, feat, sig, weak, lead }) => ({ tags, cat, side, taboo, feat, sig, weak, lead }))(Duel.extendDemand(base, 12)));
+  const K = G.duelDemand.emp || (G.duelDemand.emp = (({ tags, cat, side, taboo, feat, exam, sig, weak, lead }) => ({ tags, cat, side, taboo, feat, exam, sig, weak, lead }))(Duel.extendDemand(base, 12)));
   if (K.lead == null) K.lead = typeof Judge133 !== 'undefined' ? Judge133.pickLead() : 0;   // v133：舊存檔補上御膳房總管掌勺第幾道
+  if (K.exam === undefined) K.exam = null;   // v245：已經出好的題目不再加考題
   return Object.assign(base, K);
 };
 (function () {

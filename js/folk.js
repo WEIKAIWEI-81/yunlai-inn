@@ -333,7 +333,7 @@ Object.assign(EX_EVENTS, {
   g_hunter: { hunt: true, floors: ['g1', 'g2'], weight: 3, flag: 'myRumor', cond: (x) => !x.G.companions.moyu, make: (x) => ({
     title: '樹上的獵戶', text: '老樹下躺著一張斷了弦的長弓。一群野狗圍著樹幹狂吠，樹皮都被刨爛了。樹枝上，一個年輕獵戶抱著箭袋，嘴唇發白。',
     choices: [
-      { text: '衝上去救人！', fn: () => { x.fight(['packlord', StoryEl157.lv(Math.max(16, (x.floor.lv || 6) + 2))], { elite: true, after: 'recruit_moyu' });   /* v157：劇情異種鐵脊狗王（battle-11 的 v157storyel） */ return '「喂——樹下那群畜生，往這邊來！」'; } },
+      { text: `衝上去救人！（Lv ${Explore.foeLv('packlord', StoryEl157.lv(Math.max(16, (x.floor.lv || 6) + 2)))}）`, fn: () => { x.fight(['packlord', StoryEl157.lv(Math.max(16, (x.floor.lv || 6) + 2))], { elite: true, after: 'recruit_moyu' });   /* v157：劇情異種鐵脊狗王（battle-11 的 v157storyel） */ return '「喂——樹下那群畜生，往這邊來！」'; } },
       { text: '先退到一旁再想辦法', fn: () => '你們悄悄退開了……樹上那個人撐得住嗎？' },
     ] }) },
 });

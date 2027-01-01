@@ -40,7 +40,7 @@ const Game = {
           ${typeof Endings !== 'undefined' ? `<button class="btn big" data-act="gallery">🎞 結局畫廊 <small>${Endings.count()}/${Endings.total()}</small></button>` : ''}
           <button class="btn big" data-act="howto">遊戲說明</button>
         </div>
-        ${rec ? `<div class="title-rec">上一輪：${U.esc(rec.name)}・${U.esc(rec.rank)} ${'★'.repeat(rec.stars)}${rec.trueEnd ? '・客似雲來' : ''}・下一周目會繼承技能、能力、食材、一半的銀兩與傳聞</div>` : ''}
+        ${rec ? `<div class="title-rec">${UI.nb([`上一輪：${U.esc(rec.name)}`, `${U.esc(rec.rank)} ${'★'.repeat(rec.stars)}`, rec.trueEnd ? '客似雲來' : ''])}<br>下一周目會繼承技能、能力、食材、一半的銀兩與傳聞</div>` : ''}
         <div class="title-foot">原創作品・靈感來自經典客棧經營遊戲</div>
       </div>
     </div>`;
@@ -115,8 +115,8 @@ const Game = {
   continueGame() {
     const g = State.load();
     if (!g) {
-      if (State.loadErr === 'newer') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔是用比較新的版本存的。請重新整理頁面，更新到最新版以後再點「繼續遊戲」。</p>', [{ text: '知道了', cls: 'primary' }]);
-      else if (State.loadErr === 'broken') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔可能壞掉了。原本的存檔已經另外留了一份，就算開始新遊戲也不會被蓋掉。</p>', [{ text: '知道了', cls: 'primary' }]);
+      if (State.loadErr === 'newer') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔是用比較新的版本存的。請重新整理頁面，更新到最新版以後再點「繼續遊戲」。</p>', [{ text: '知道了' }]);
+      else if (State.loadErr === 'broken') UI.modal('<h3>存檔讀不出來</h3><p>這份存檔可能壞掉了。原本的存檔已經另外留了一份，就算開始新遊戲也不會被蓋掉。</p>', [{ text: '知道了' }]);
       else UI.toast('找不到存檔', 'bad');
       return;
     }
@@ -222,6 +222,7 @@ const Game = {
     const bq = Banquet.today(), miss = bq ? Banquet.reqCheck(bq).filter(r => !r.ok) : [];   // 包場的菜單少了哪幾樣（材料不夠做一份的也不算）
     if (miss.length) warns.push(`「${bq.name}」的菜單還不合要求：${miss.map(r => `${r.text}（現在 ${r.n} 道）`).join('、')}。`);
     if (!State.jobCount('cook')) warns.push(Open203.staff() ? '沒有人掌勺，客人點了菜也沒人做！' : '沒有人掌勺，大家都太累了。');
+    const idle = bq && State.idleStove(); if (idle) warns.push(idle);   // v245：包場那天灶台空著
     const empty = G.menu.filter(id => State.servings(id) === 0);
     if (empty.length) warns.push(`這些菜沒有食材：${empty.map(id => RECIPE[id].name).join('、')}`);
     const few = Open203.short();   // v203
@@ -264,11 +265,12 @@ const Game = {
     const work = this.applyWork(s);
     let extra = '';
     const ups = work.filter(w => w.ups.length);
-    const xpLine = work.filter(w => w.xp > 0).map(w => `${State.name(w.id)} +${w.xp}`).join('、');
-    if (xpLine) extra += `<div class="rumor">📈 經營經驗：${xpLine}</div>`;
+    // v246：一個人一格（頭像、今天的經驗，升級的排前面、亮起來）。原本經驗擠成一整段字，升級又一個人佔一整列，人多的時候要捲兩三頁
+    const xpL = [...ups, ...work.filter(w => w.xp > 0 && !w.ups.length)];
+    if (xpL.length) extra += `<div class="xp246" data-k="mate">${xpL.map(w => `<span class="${w.ups.length ? 'up' : ''}"><img class="pt" src="${portraitURL(LOOKS[w.id], 2)}" alt=""><b>${U.esc(State.name(w.id))}</b><i>經驗 +${U.n(w.xp)}</i>${w.ups.length ? `<em>⬆ Lv ${State.lv(w.id)}</em>` : ''}</span>`).join('')}</div>`;
     // v217：工作時的靈光一閃（inn-01 的 Ops.sparks）寫在這裡；原本跳小通知，剛好蓋住打烊結算的標題和第一排數字
     if (Ops.sparks.length) extra += `<div class="rumor good">✨ 靈光一閃：${Ops.sparks.map(x => `${U.esc(State.name(x.id))}（${JOBS[x.job].name}）${ATTRS[x.k]} +${Caps.disp(x.n)}`).join('、')}</div>`;
-    for (const u of ups) extra += `<div class="rumor good">⬆ ${U.esc(State.name(u.id))}升到 Lv ${State.lv(u.id)}！${u.skills.length ? `習得技能「${u.skills.map(k => k.name).join('、')}」` : ''}</div>`;
+    for (const u of ups) if (u.skills.length) extra += `<div class="rumor good">✨ ${U.esc(State.name(u.id))}習得技能「${u.skills.map(k => k.name).join('、')}」！</div>`;
     const ps = Skills.playerNew();
     if (ps.length) extra += `<div class="rumor good">✨ 少掌櫃可以學「${ps.map(k => k.name).join('、')}」了！${ps.every(k => k.always) ? '學會就有用，不用帶上。' : '到「夥計」頁的少掌櫃卡片點「切換技能」。'}</div>`;   // v149：常駐技能不用帶上
     extra += Skills.sweepHTML();   // v12：依好感、劇情、事件解鎖的夥伴技能

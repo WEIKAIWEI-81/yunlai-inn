@@ -236,7 +236,7 @@ const Chest42 = {
     const pct = M.length > 1 ? Math.min(100, (pos / (M.length - 1)) * 100) : (k >= M[0].n ? 100 : 0);
     const ready = Chest42.readyKeys(kind), nm = DEX128.TABS.find((t) => t[0] === kind)[1];
     return `<div class="bxc-track">
-      <div class="bxc-head"><b>${nm}圖鑑進度獎勵</b>${ready.length ? `<button class="btn sm primary" data-act="bxChestAll" data-kind="${kind}">全部打開（${ready.length}）</button>` : ''}</div>
+      <div class="bxc-head"><b>${nm}圖鑑進度獎勵</b>${ready.length ? `<button class="btn sm" data-act="bxChestAll" data-kind="${kind}">全部打開（${ready.length}）</button>` : ''}</div>
       <div class="bxc-rail"><div class="bxc-line"><i style="width:${pct.toFixed(1)}%"></i></div><div class="bxc-row">${M.map((m) => Chest42.chestBtn(mon ? 'm' + m.n : m.key)).join('')}</div></div>
     </div>`;
   },
@@ -277,7 +277,7 @@ const Chest42 = {
       <div class="bxc-boxes">${boxes}</div>${res.length > MAX ? `<p class="hint">還有 ${res.length - MAX} 個也一起打開了。</p>` : ''}
       <ul class="bxc-got">${list.map((t, i) => `<li style="animation-delay:${(1.05 + Math.min(i * 0.16, 2.4)).toFixed(2)}s">${t}</li>`).join('')}</ul>
     </div>`;
-    UI.modal(html, [{ text: '返回圖鑑', cls: 'primary', fn: () => setTimeout(() => Chest42.back(keep), 0) }], { cls: 'bxc-modal', onClose: null });
+    UI.modal(html, [{ text: '返回圖鑑', fn: () => setTimeout(() => Chest42.back(keep), 0) }], { cls: 'bxc-modal', onClose: null });
     try { if (typeof Sfx !== 'undefined') { Sfx.play('drumroll'); Sfx.play('levelup', 0.9); } } catch (e) { Dbg.err(e); }
     setTimeout(() => {
       document.querySelectorAll('.bxc-open .bxc-box').forEach((im) => { im.src = Chest42.img(im.dataset.tier, true); });
@@ -364,7 +364,7 @@ const Chest42 = {
     const later = Math.max(0, dc.total - shown);
     return `<div class="bestiary">
       <h2>📖 怪物圖鑑</h2>
-      <div class="bx-sum">圖鑑 <b>${dc.have}</b>／${dc.total}　${UI.bar(dc.have, dc.total, 'gold')}<small class="bx-sub">打倒過 ${n} 種</small></div>
+      <div class="bx-sum">圖鑑 <b>${dc.have}</b>/${dc.total}　${UI.bar(dc.have, dc.total, 'gold')}<small class="bx-sub">打倒過 ${n} 種</small></div>
       ${Chest42.trackHTML()}
       <div id="bx-detail-wrap">${Bestiary.detail(Bestiary.sel)}</div>
       ${secs}
@@ -966,7 +966,8 @@ const HP42 = {
     const need = (id) => r.hpMax[id] - r.hp[id];
     const hurt = a.filter(id => HP42.ratio(r, id) < Math.max(th, 0.5));
     // 不太浪費的那一顆：補得不超過缺口太多的裡面挑最大的；全都太大就挑最小的
-    const fit = (list, d) => { const ok = list.filter(k => val(k) <= d * 1.3); return ok.length ? ok[ok.length - 1] : list[0]; };
+    // v245：頭目戰有用藥次數的限制，一次要補得夠：補得滿的裡面挑最小的，都補不滿就挑補最多的（原本會先吃掉路上撿到的金創藥）
+    const fit = (list, d) => { if (r.battle && r.battle.potLeft != null) return list.find(k => val(k) >= d) || list[list.length - 1]; const ok = list.filter(k => val(k) <= d * 1.3); return ok.length ? ok[ok.length - 1] : list[0]; };
     if (hurt.length >= 2 && alls.length) return fit(alls, hurt.reduce((s, id) => s + need(id), 0) / hurt.length);
     if (ones.length) return fit(ones, need(lo));
     if (alls.length) return fit(alls, need(lo));
@@ -1411,6 +1412,7 @@ const MSK42 = {
     月下狐娘: [['月下一掌', 0], ['狐尾橫掃', 1]], 月影: [['月影一掌', 0]],
     翩翩: [['蝶翅急刺', 0], ['鱗粉漫天', 1]], 蝶影: [['蝶影急刺', 0]],
     康伏延: [['彎刀急斬', 0], ['流沙捲地', 1]], 幻身: [['幻身一斬', 0]],
+    程鐵衣: [['槍桿直搗', 0], ['鐵槍橫掃', 1]], 卜叔: [['鼓槌重敲', 0]], 宋三針: [['銀針封穴', 0]],
     血手廚魔: [['血手一抓', 0], ['剔骨刀橫掃', 1]], 血鼓使: [['鼓槌重敲', 0]], 噬氣使: [['噬氣一指', 0]],
   },
 

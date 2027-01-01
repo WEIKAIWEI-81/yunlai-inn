@@ -90,7 +90,7 @@ const Sim = {
     this.parties = [];
     this.queue = [];
     this.kq = [];
-    this.pass = new Array(SCENE.passSlots.length).fill(null);
+    this.pass = new Array(5 + ((DecorLv.cur('tray') || {}).plates || 0)).fill(null);   // v245：裝潢「出菜盤」
     this.floaters = [];
     Work147.reset(this);   // v147：營業中搞砸的動畫；v152：夥伴說話的間隔每天重算
     this.logs = [];
@@ -1046,7 +1046,7 @@ const Sim = {
     const first = ready[0];
     const take = [first, ...ready.filter(o => o !== first && o.party === first.party).slice(0, cap - 1)];
     take.forEach(o => o.claimed = true);
-    const slot = SCENE.passSlots[first.slot];
+    const slot = SCENE.passAt(first.slot, this.pass.length);
     w.task = { type: 'pickup', orders: take };
     const px = w.x > 244 ? 252 : SCENE.pickup.x;
     w.path = this.makePath(w.x, w.y, px, slot.y);
@@ -1257,7 +1257,7 @@ const Sim = {
 
     // 出菜口上的菜
     if (live && !v2) {
-      this.pass.forEach((o, i) => { if (o) g.drawImage(iconCanvas(o.rid), SCENE.passSlots[i].x - 4, SCENE.passSlots[i].y - 6); });
+      this.pass.forEach((o, i) => { if (!o) return; const p = SCENE.passAt(i, this.pass.length); g.drawImage(iconCanvas(o.rid), p.x - 4, p.y - 6); });
     }
 
     const sl = SCENE.slots ? SCENE.slots(G.innLevel) : SCENE.tableSlots;

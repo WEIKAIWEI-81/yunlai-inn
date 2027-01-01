@@ -134,7 +134,7 @@ small { font-size: 12px; }
 .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .rcard { padding: 6px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; font-size: 12px; }
 .rcard:hover { border-color: var(--ink2); }
-.rcard.on { border-color: var(--red); background: #fff0e0; box-shadow: inset 0 0 0 1px var(--red); }
+.rcard.on { border-color: var(--gold-deep); background: #fff2cc; box-shadow: inset 0 0 0 1px var(--gold-deep); }
 .rc-top { display: flex; gap: 6px; align-items: center; }
 .rc-top b { font-size: 14px; }
 .rc-mid { display: flex; justify-content: space-between; margin: 3px 0; }
@@ -229,7 +229,7 @@ h3.merchant { color: #7a3a8a !important; }
 .ingpick > small { grid-column: 1 / -1; }
 .ingbtn { display: flex; flex-direction: column; align-items: center; padding: 3px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; line-height: 1.15; }
 .ingbtn small { font-size: 11px; text-align: center; }
-.ingbtn.on { border-color: var(--red); background: #ffe8d8; }
+.ingbtn.on { border-color: var(--gold-deep); background: #ffe9a8; }
 .rumors { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink2); }
 .bookgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; }
 .book { display: flex; flex-direction: column; align-items: center; padding: 3px; background: var(--paper-hi); border: 2px solid var(--paper3); font-size: 11px; text-align: center; line-height: 1.2; }
@@ -351,7 +351,7 @@ h3.merchant { color: #7a3a8a !important; }
 #dialog.show::before { content: ''; position: fixed; inset: 0; background: rgba(0,0,0,0.25); pointer-events: auto; }
 .dlg-box {
   position: relative; pointer-events: auto; max-width: 980px; margin: 0 auto; min-height: 150px; display: flex; gap: 14px; align-items: flex-end;
-  background: rgba(36, 22, 12, 0.95); color: #f8ecd0; border: 3px solid var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 10px 30px rgba(0,0,0,0.6);
+  background: #24160c; color: #f8ecd0; border: 3px solid var(--gold); box-shadow: 0 0 0 3px var(--ink), 0 10px 30px rgba(0,0,0,0.6);
   padding: 14px 18px; cursor: pointer; animation: pop 0.12s ease-out;
 }
 .dlg-box.narr { font-style: normal; }
@@ -412,8 +412,8 @@ h3.merchant { color: #7a3a8a !important; }
 .fchip { font: inherit; font-size: 12px; padding: 1px 7px; background: var(--paper-hi); border: 2px solid var(--paper3); cursor: pointer; color: var(--ink); border-left: 5px solid var(--c, var(--paper3)); }
 .fchip small { margin-left: 3px; color: var(--ink2); font-size: 11px; }
 .fchip:hover { border-color: var(--ink2); border-left-color: var(--c, var(--ink2)); }
-.fchip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); border-left-color: var(--c, var(--ink)); }
-.fchip.on small { color: var(--paper3); }
+.fchip.on { background: var(--gold); color: var(--ink); border-color: var(--ink); border-left-color: var(--c, var(--ink)); }   /* v246：選到的都用金色 */
+.fchip.on small { color: var(--ink); }
 .fchip.spec { --c: var(--green); }
 .fchip.cat { border-radius: 9px; border-left-width: 2px; }
 .fsep { width: 8px; }
@@ -473,7 +473,7 @@ ul.tools .dim { color: #9a8a6a; }
 .ex-track em { font-style: normal; color: var(--ink2); font-size: 12px; }
 .ex-party { display: flex; gap: 8px; flex-wrap: wrap; }
 .ex-pm { flex: 1; min-width: 150px; display: flex; gap: 6px; align-items: center; padding: 4px 6px; background: var(--paper-hi); border: 2px solid var(--ink2); }
-.ex-pm.active { border-color: var(--red); background: #fff0d0; box-shadow: 0 0 0 2px var(--gold2); }
+.ex-pm.active { border-color: var(--gold-deep); background: #fff2cc; box-shadow: 0 0 0 2px var(--gold2); }
 .ex-pm .pt { width: 42px; height: 42px; background: #f0e0c0; border: 2px solid var(--ink); }
 .ex-pm .bar { width: 60px; }
 .ex-pool { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-weight: bold; }
@@ -875,7 +875,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .bx-card.seen img { opacity: 0.55; filter: grayscale(0.6); }
 .bx-card.boss { border-color: #d8a0a0; }
 .bx-card.got.boss { background: #fff0e8; }
-.bx-card.on { border-color: var(--red); box-shadow: 0 0 0 2px var(--gold) inset; }
+.bx-card.on { border-color: var(--gold-deep); box-shadow: 0 0 0 2px var(--gold) inset; }
 .bx-card:hover { border-color: var(--gold); }
 
 /* ---------- v8：怪物的氣泡 ---------- */
@@ -892,7 +892,7 @@ button, .btn, .tab, .job, .spot, .fchip, .erow, .chef-card, .duel-dish, .rcard, 
 .duel-opp { font-size: 13px; color: var(--ink2); margin: 2px 0 4px; }
 .dslots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
 .dslot { display: flex; flex-direction: column; gap: 3px; padding: 6px; background: var(--paper-hi); border: 2px dashed var(--paper3); text-align: left; cursor: pointer; min-height: 70px; }
-.dslot.cur { border: 2px solid var(--red); background: #fff1d8; }
+.dslot.cur { border: 2px solid var(--gold-deep); background: #fff2cc; }
 .dslot-n { font-size: 11px; color: var(--ink2); }
 .dslot-dish, .dslot-chef { display: flex; align-items: center; gap: 4px; font-size: 13px; }
 .dslot i { color: #a08a6a; font-style: normal; }

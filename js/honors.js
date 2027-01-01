@@ -303,7 +303,7 @@ const ACHV_CATS = [
       return `<div class="ac-card ${r ? 'on' : 'off'}"><span class="ac-icon">${r ? a.icon : '？'}</span><div><b>${r || !sec ? a.name : '？？？'}</b><small>${r ? Mask.t(a.desc) : '？？？'}</small>${r ? `<i>第 ${r.cy} 周目達成</i>` : ''}</div></div>`;
     };
     const secs = ACHV_CATS.map(c => { const L = ACHVS.filter(a => a.cat === c.id); if (!L.length) return ''; return `<h4>${c.name} <small>${L.filter(a => g[a.id]).length}/${L.length}</small></h4><div class="ac-grid">${L.map(card).join('')}</div>`; }).join('');
-    return `<div class="eg-sec achv"><h3>🏅 成就 <small>${Achv.count()}/${ACHVS.length}</small></h3>${secs}</div>`;
+    return `<div class="eg-sec achv">${secs}</div>`;
   };
 })();
 

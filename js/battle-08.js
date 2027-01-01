@@ -230,7 +230,7 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
     });
   }
   if (typeof MSKI49 !== 'undefined' && MSKI49.GLYPH) Object.assign(MSKI49.GLYPH, {
-    鎮宅雷爪: ['m_voltclaw', 0, 'thunder'], 九霄雷鼓: ['m_thunderdrums', 0, 'thunder'],
+    鎮宅雷爪: ['m_voltclaw', 0, 'star'], 九霄雷鼓: ['m_thunderdrums', 0, 'thunder'],
     吞日一咬: ['m_dayeater', 0, ['#b4a676', '#5f573e', '#fff2b8']], 舊日砂息: ['m_sandbreath', 0, ['#ecca78', '#8a7c54', '#fff6d0']],
   });
 })();
@@ -679,7 +679,7 @@ const Win55 = {
   diff(W) {
     const r = W.r, g1 = r.gain || {}, g0 = W.gain0 || {}, out = [];
     const add = (o) => out.push(o);
-    const IC = (k) => (typeof iconImg === 'function' ? iconImg(k, 30) : '');
+    const IC = (k) => (typeof iconImg === 'function' ? ingImg(k, 30) : '');
     (W.relics || []).forEach((o) => { const f = Win55.find('fabao', o.name); add({ ic: (f && f.ic) || `<span class="lt55-fic">${o.icon || '✦'}</span>`, name: o.name, sub: o.title || '法寶', n: 1, rare: 1, tip: f ? f.tip : '' }); });
     // 後悔寶物
     (W.regrets || []).forEach(([id, n]) => { const e = Win55.entry('relic', id); if (e) add(Object.assign(e, { n })); });
@@ -821,7 +821,7 @@ const Win55 = {
         case 'tool': { const d = typeof TOOLS !== 'undefined' && TOOLS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.toolIcon ? UI.toolIcon(k, 30) : '', name: d.name, sub: '道具', rare: 1, tip: two('客棧用的道具', d.desc) }; }
         case 'curio': { const d = typeof CURIOS !== 'undefined' && CURIOS[k]; if (!d) return null; return { ic: II('curio:' + k), name: d.name, sub: '古玩', rare: 1, tip: d.value ? `古玩，約值 ${U.n(d.value)} 文。` : '古玩。' }; }
         case 'p': { const d = typeof POTIONS !== 'undefined' && POTIONS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.potionIcon ? UI.potionIcon(k) : '', name: d.name, sub: '藥品', tip: d.desc || '' }; }
-        case 'i': { const d = typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k]; if (!d) return null; return { ic: typeof iconImg === 'function' ? iconImg(k, 30) : '', name: d.name, sub: '食材', tip: `${d.rare ? '珍稀食材' : '食材'}${d.price ? `，市價約 ${U.n(d.price)} 文` : ''}。` }; }
+        case 'i': { const d = typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k]; if (!d) return null; return { ic: typeof iconImg === 'function' ? ingImg(k, 30) : '', name: d.name, sub: '食材', tip: `${d.rare ? '珍稀食材' : '食材'}${d.price ? `，市價約 ${U.n(d.price)} 文` : ''}。` }; }
         case 'fabao': { const d = typeof FABAO !== 'undefined' && FABAO[k]; if (!d) return null; return { ic: Win55.i38('f38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '法寶', rare: 1, tip: d.effect || d.desc || '' }; }
         case 'relic': { const d = typeof RELICS !== 'undefined' && RELICS[k]; if (!d) return null; return { ic: Win55.i38('r38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '後悔寶物', rare: 1, tip: d.desc || '' }; }
       }
@@ -962,7 +962,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
         if (typeof t === 'string' && Win55.isLootLine(t)) W.lootLines.push(t); else keep.push(l);
       }
       const after = () => Win55.page(W, () => { Win55.cur = null; if (done) done(); });
-      Win55.block(Win55.WAIT, () => (keep.length ? say0.call(self, keep, after) : after()));
+      Win55.block(Win55.WAIT, () => (keep.length || (Saga52.pend && Saga52.pend.w === W) ? say0.call(self, keep, after) : after()));   // v245：只有接在後面的那一場（隱藏祕境的首領）也要演
       return;
     }
     return say0.apply(this, arguments);
@@ -3110,7 +3110,7 @@ const RP66 = {
     const msg = won ? `打到第 ${b ? b.round : S.rounds} 回合，擊退了${nm}。` : '這一場沒辦法照原樣重演，重播就停在這裡。';
     UI.modal(`<h2>重播結束</h2><p>${RP66.esc(msg)}</p>`, [
       { text: '再看一次', fn: () => { RP66.stop(false); RP66.play(id); } },
-      { text: '回到圖鑑', cls: 'primary', fn: () => RP66.stop(true) },
+      { text: '返回圖鑑', cls: 'primary', fn: () => RP66.stop(true) },
     ], { noClose: true, cls: 'rp66-end' });
   },
   stop(reopen = true) {
@@ -4937,10 +4937,10 @@ Object.assign(KILL72.T, {
       Explore.float(id, '-' + back, '#ff8080');
     },
     check(b, r, c) { return c.mq >= 3; },
+    pick(r) { return KILL72.alive(r).slice().sort((x, y) => (Explore.atk(y) || 0) - (Explore.atk(x) || 0))[0] || null; },
     release(b, r, c, strong) {
-      const up = KILL72.alive(r);
-      if (!up.length) return;
-      const t = up.slice().sort((x, y) => (Explore.atk(y) || 0) - (Explore.atk(x) || 0))[0];
+      const t = this.pick(r);
+      if (!t) return;
       KILL72.strike(b, { name: this.name, aoe: false, mul: 2.5, target: t, noGuard: true });
       if (strong && !(r.down && r.down[t])) { b.mst = b.mst || {}; const m = b.mst[t] = b.mst[t] || {}; m.seal = 2; KILL72.log(`${State.name(t)}的經脈被劍意封住，放不出招式！`, 'hurt'); }
     },

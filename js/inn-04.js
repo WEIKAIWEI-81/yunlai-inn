@@ -191,6 +191,7 @@ const V52Ev = {
     const g = all.length ? avg(all) : 1;
     for (const ak in per) V52Ev.weights[ak] = Math.round((per[ak].length ? avg(per[ak]) : g) * 100) / 100;
   },
+  DRY: ['r_lamp', 'r_moon', 'm_monkey'],   // v245：放河燈、撈月亮、雜耍班子，下雨下雪的晚上不出現
   installEx() {
     if (typeof EX_EVENTS === 'undefined' || typeof DUNGEONS === 'undefined') return;
     V52Ev.calcWeights();
@@ -201,7 +202,7 @@ const V52Ev = {
       const up = typeof Dish39 !== 'undefined' && Dish39.PREV && Dish39.PREV[at.floor];
       if (up) { at.lair = at.floor; at.floor = up; at.name = V52Ev.floorName(at.area, up) || ev.map; }
       V52Ev.floorMap[ev.key] = at;
-      EX_EVENTS['ne_' + ev.key] = { v52: ev.key, once: true, floors: [at.floor], weight: V52Ev.weights[at.area] || 1, make: (x) => V52Ev.makeEx(ev, x, at.name) };
+      EX_EVENTS['ne_' + ev.key] = { v52: ev.key, once: true, floors: [at.floor], weight: V52Ev.weights[at.area] || 1, cond: V52Ev.DRY.includes(ev.key) ? () => !/rain|snow/.test(World.wx(at.floor)) : undefined, make: (x) => V52Ev.makeEx(ev, x, at.name) };
     }
     if (V52Ev.miss.length && typeof console !== 'undefined') console.warn('v52events：對不上地圖的奇遇', V52Ev.miss);
   },
@@ -2223,7 +2224,7 @@ const Barter65 = {
     return `<div class="lcard visitor bt65-card lc67">
       <img class="pt" src="${portraitURL(BARTER65.look, 4)}" alt="">
       <div class="lc-name"><b class="lq-name">夜行貨郎</b></div>
-      <button class="btn sm ${left.length ? 'primary' : ''}" data-act="bt65open">${left.length ? '看貨' : '道別'}</button>
+      <button class="btn sm" data-act="bt65open">${left.length ? '看貨' : '道別'}</button>
       <div class="lc-info">
         <span class="lc-say">路過的貨郎，只換東西</span>
         <span class="lc-u bt65-has">${left.length ? `帶來的貨：${items}` : '東西都換完了'}</span>
@@ -2256,14 +2257,14 @@ const Barter65 = {
       const d = Barter65.def(o.k, o.id);
       return `<div class="shop-item bt65-offer">${Barter65.icon(o.k, o.id)}<div><b>${Barter65.kindName(o.k)}・${d.name}${o.n > 1 ? ` ×${o.n}` : ''}</b>${Barter65.badge(o.k, o.id)}
         <small>${Barter65.desc(o.k, o.id)}</small><small class="bt65-cost">要拿值 ${Barter65.money(Barter65.need(o))} 的東西來換</small></div>
-        <button class="btn sm primary" data-act="bt65pick" data-i="${i}">換這個</button></div>`;
+        <button class="btn sm" data-act="bt65pick" data-i="${i}">換這個</button></div>`;
     }).join('');
     const btns = [{ text: '離開' }];
     if (Barter65.canRefresh()) {
       const cost = Barter65.refreshCost();
-      btns.unshift({ text: `雇挑夫換一擔（${cost.toLocaleString()} 文・今晚還能 ${BARTER65.refresh.length - Barter65.refN()} 次）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
+      btns.push({ text: `雇挑夫換一擔（${cost.toLocaleString()} 文・今晚還能 ${BARTER65.refresh.length - Barter65.refN()} 次）`, keep: true, fn: () => Barter65.reroll(), disabled: (G.money || 0) < cost });
     }
-    UI.modal(`<h3>夜行貨郎</h3>${head}${rows ? `<div class="shop-list bt65-list">${rows}</div>` : ''}`, btns, { wide: true, cls: 'bt65-modal' });
+    UI.modal(`<h2>夜行貨郎</h2>${head}${rows ? `<div class="shop-list bt65-list">${rows}</div>` : ''}`, btns, { wide: true, cls: 'bt65-modal' });
   },
   desc(k, id) {
     const d = Barter65.def(k, id); if (!d) return '';

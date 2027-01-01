@@ -153,7 +153,7 @@ const STA_POTS48 = ['xingjun', 'jianbu', 'shenxing'];
   );
   if (typeof STAT39 !== 'undefined') {
     if (STAT39.heal) STAT39.heal.name = '生命';
-    STAT39.sta = { name: '體力', pal: { n: '#58c05a', k: '#1c3a1c' }, rows: (STAT39.move || STAT39.heal).rows };
+    STAT39.sta = { name: '體力', pal: { o: '#1c1420', h: '#a8e898', g: '#58c05a', G: '#2e8044', w: '#ffffff', W: '#c4d4e0', k: '#1c4c30' }, rows: ['.....oooooo...', '....ohggggGo..', '.oo.ohggggGo..', 'owwoohggggGo..', 'owwwwhggggGo..', '.owWWhggggGo..', '.owwwhggggGo..', '..owWhgggggoo.', '...ohgggggggGo', '...ohgggggggGo', '...ogggggggGGo', '...okkkkkkkkko', '...okkkokkkko.', '....ooo.oooo..'] };   // v246：綠靴子加一片翅膀，跟「腳力」的褐色靴子分得開
   }
   if (typeof Bag39 === 'undefined') return;
   const isSta = (k) => !!(POTIONS[k] && POTIONS[k].sta);

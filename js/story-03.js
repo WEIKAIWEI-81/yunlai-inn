@@ -309,6 +309,87 @@ const Rival29 = {
   recalled(id) { return !!(G && G.rivalRecalled && G.rivalRecalled[id]); },
 };
 
+// ---------- 第一輪的六月、十月：換成別人上門（作者 2027-01-01「血手廚魔跟慧明禪師只出現在二周目跟之後」） ----------
+// ・六月是船菜阮三娘、十月是雁門老校尉程鐵衣，強弱、獎勵和招式的種類跟原本那一格一樣，只換人、換台詞
+// ・跟四位替補一樣有強弱兩版（Duel31.cast 先看這裡的 cast）；這個月已經跟原本那位比過的舊存檔照原本的（G.first245 記著換過人的月份）
+const First245 = {
+  T: {
+    6: { name: '阮三娘', title: '荷塘船菜', look: { skin: '#e6b88e', hair: '#2b2230', style: ['bun', 'kerchief'], acc: '#e88aa8', cloth: '#4a8a78', clothS: '#346456', accent: '#f4dce0', pants: '#2e4a50' },
+      team: ['阮三娘', '撐船的大妞', '挖藕的二妞'],
+      intro: '我叫阮三娘。每年荷花一開，我的船就順著水下來做生意。今年船到了桃溪，客人全下船去吃你們的菜，吃飽了才回船上。這口氣，我可嚥不下去。',
+      winLine: '難怪他們不回船上吃飯。這張方子給你們。這道湯煮好了，碗底有幾條花紋都看得見。',
+      loseLine: '客人我帶走了。吃慣了水上的東西，他們還是會回來的。',
+      cast: {
+        low: { same: true,
+          pre: [
+            ['narr', '六月雨下得少，溪水淺了。一條賣船菜的烏篷船擱在桃溪的淺灘上，動也動不了。'],
+            ['narr', '船主阮三娘索性捲起褲腳上了岸，跟街坊打聽哪裡有灶可以借。街坊指了指雲來客棧。'],
+            ['narr', '她站在灶房門口看了一會兒，把手上的一束蓮蓬往桌上一放：「水要到明天才漲。反正閒著，我們來比一場。」'],
+            ['player', '灶可以借。可是比輸的人，要留下來洗鍋子喔。'],
+          ],
+          intro: '我叫阮三娘，在荷塘上賣了二十年的船菜。船上那口灶只有臉盆那麼大，你們這一口，我一進門就羨慕了。來，比比看。',
+          winLine: '輸給一間不靠水的客棧，大妞會笑我一整個夏天。……方子拿去，是我娘留下來的。鍋子我也會洗乾淨。',
+          loseLine: '灶大沒有用，要看鍋子裡的東西新不新鮮。明天水一漲我就走了，你們慢慢練。' },
+        high: { same: true,
+          pre: [
+            ['narr', '雲來客棧的名聲，順著水路一直傳下去。荷塘兩岸的船家靠了岸，第一件事就是問客棧怎麼走。'],
+            ['narr', '阮三娘今年沒有出去做生意。她在荷塘裡待了整整一個月，天還沒亮就起來收荷葉上的露水。'],
+            ['narr', '這一天，她挑著兩擔還帶著水氣的蓮蓬和蓮藕進門，身後跟著兩個曬得黑黑的姑娘：「今年第一批荷塘貨，本來要留給老客人的。今天全部拿來跟你們比。」'],
+          ],
+          intro: '我叫阮三娘。荷塘邊的人都說，水上吃飯找我，岸上吃飯找你們。今天就來分一分，哪一邊比較好吃。',
+          winLine: '岸上贏了。回去我得把船上那口灶重新砌過。方子收好，用的水要乾淨，別的都好說。',
+          loseLine: '還是水上的比較好吃。想學的話，明年荷花開的時候，到我船上來。' },
+      } },
+    10: { name: '程鐵衣', title: '雁門老校尉', look: { skin: '#d0a07a', hair: '#9a948c', style: ['topknot', 'beard'], acc: '#8a6a3a', cloth: '#5a6068', clothS: '#3e444c', accent: '#c8a050', pants: '#34302c' },
+      intro: '老夫程鐵衣，在雁門守了三十年的關，腿傷了才退下來。每年入冬以前，關上都要補一批人。聽說這間客棧的人夜裡敢往山裡走，來，讓老夫掂掂你們的斤兩。',
+      winLine: '好！這塊木牌你們拿著，雁門的門隨時給你們開。……放心，不是要你們去守關，是請你們去喝酒。方子和這口爐子也留下，風再大都點得著。',
+      loseLine: '這樣的身手，在雁門得先去餵馬。別灰心，老夫當年也是從餵馬開始的。',
+      fight: { aura: '#c8b890',
+        mi: { name: '三十年鐵甲', tip: '身上穿著一副跟了他三十年的鐵甲，刀劍拳腳很難打穿。甲帶被打鬆以後，過幾回合他會重新勒緊。',
+          brk: '，鐵甲的甲帶被打鬆了', re: '%s把甲帶重新勒緊，又是一身鐵甲！', st: (b) => (b.broken ? '甲帶鬆了！' : '鐵甲護身') },
+        talk: {
+          enc: ['先說好，哪裡受傷就喊出來。在關上，硬撐的人最先倒。', '別看老夫腿不好，站著不動就夠了。', '這副鐵甲比你們年紀還大，儘管敲！'],
+          hurt: ['這一下，夠格站城牆了。', '甲片響了一聲，不錯。', '再用力一點，老夫在關上挨的可是石頭！'], low: ['老夫這條腿，今天又開始痛了。……再來。', '（喘了一口氣，把背挺直了）', '關還沒破，人就不能退。'],
+          charge: ['擂鼓！全隊往前——', '擋在前面的，腳步站穩了！'], stun: ['守了三十年的門，今天倒是自己被關在門外了。'],
+          evade: ['退半步，不丟臉。', '這種箭，老夫一天要躲三百支。'], ko: ['躺著別動，大夫就在旁邊。', '拿個包袱給他墊著，地上涼。'], die: ['好，好。收兵！'],
+        } },
+      partners: {
+        xuegu: { name: '卜叔', title: '雁門老鼓手', look: { skin: '#d8a888', hair: '#c8c2b8', style: ['topknot', 'beard'], acc: '#8a5a2a', cloth: '#6a5a4a', clothS: '#4c4034', accent: '#d0a050', pants: '#2e2822' },
+          tip: '腰間掛著一面舊戰鼓。只要鼓聲不停，他們出手就一回合比一回合重。', enter: '卜叔：「咚、咚、咚——老校尉，這張鼓皮我昨天才換的！」', down: '卜叔的鼓槌斷了一支，抱著鼓坐到旁邊去了。' },
+        shiqi: { name: '宋三針', base31: '宋三針', title: '雁門軍醫', look: { skin: '#f0d0b0', hair: '#3a3038', style: ['bun'], acc: '#d8d8e0', cloth: '#a8b0a0', clothS: '#808a78', accent: '#e8e8dc', pants: '#4a4a44' },
+          tip: '誰的招式出得最勤，她就盯著誰。被她的針扎一下，丹田裡的真氣就少了一截。', enter: '宋三針：「別怕，扎三針就好。只是等一下會提不起勁。」', down: '宋三針把針一根一根收回布包：「……我得先替自己扎一針。」' } },
+      cast: {
+        low: { same: true,
+          pre: [
+            ['narr', '一輛舊馬車停在客棧門口，車上坐著三個老兵。領頭的程鐵衣在雁門守了三十年的關，今年退了下來，正要回老家。'],
+            ['narr', '他下車要水喝，看到後院有人在練拳，水也不喝了，站在旁邊看了好一會兒。'],
+            ['narr', '他把身上的鐵甲拍得匡噹響：「老夫退下來三個月，手腳都快生鏽了。各位陪老夫活動活動，茶錢加倍。」'],
+            ['player', '茶錢照舊就好。老人家，您的腿上有傷，真的要打嗎？'],
+          ],
+          intro: '腿是傷了，槍可沒有傷。老夫程鐵衣，請指教！',
+          winLine: '好！這一身汗，出得舒服。方子和爐子留給你們，老夫回老家，用不著燒這麼大的火了。',
+          loseLine: '底子不差，就是太急。在關上，急的人最先掛彩。',
+          talk: { enc: ['來，讓老夫的骨頭也響一響！', '先說好，打完要給老夫留碗熱茶。'], hurt: ['哈，這一下把鐵鏽都震掉了！'], low: ['三個月沒練，喘成這樣，像什麼話。'], charge: ['看槍！腳下別亂！'], stun: ['嘿，老夫自己站住不動，可不算你們贏。'], die: ['服了。……扶老夫一把，腿麻了。'] } },
+        high: { same: true,
+          pre: [
+            ['narr', '雲來客棧的名聲，連雁門關上的守軍都聽說了。他們輪休的時候圍著火堆聊天，聊的就是這裡的人怎麼打妖物。'],
+            ['narr', '退下來的老校尉程鐵衣不相信。他穿上收在箱子裡的鐵甲，帶著老鼓手和軍醫，騎了二十天的馬，趕到桃溪鎮來。'],
+            ['narr', '他在前院站定，先把每個人的手看了一遍，看到有繭的就點一下頭：「傳聞老夫聽多了。是真是假，打過才曉得。」'],
+          ],
+          intro: '雁門老校尉，程鐵衣。老夫要親眼看看，關上那些小子到底有沒有吹牛。',
+          winLine: '他們沒有吹牛。老夫回去，每個人請一碗酒。方子和爐子收下，都是關上用慣的好東西。',
+          loseLine: '那些小子果然在吹牛。……算了，能讓他們在關上笑一個晚上，也是功勞。',
+          talk: { enc: ['二十天的路，老夫可不是來喝茶的。', '老夫的槍，只跟站得住的人打。'], hurt: ['好！這才像傳聞裡的人！'], low: ['三十年了，沒幾個人能讓老夫退到這裡。'], charge: ['鼓再快一點！老夫要衝了！'], stun: ['好手法。雁門的絆馬索，也就是這樣了。'], die: ['好啊……那些小子，說的都是真的。'] } },
+      } },
+  },
+  on(m) {
+    const S = First245.T[m];
+    if (!S || typeof G === 'undefined' || !G || !G.duelResults || Rival29.n() >= 2) return false;
+    return G.duelResults[m] == null || !!(G.first245 && G.first245[m]);
+  },
+  cast(m) { return First245.on(m) ? First245.T[m].cast : null; },
+};
+
 // 替補對手：把 CHALLENGERS 的那一格換成「看情況」的
 (function () {
   for (const mk in RIVAL29_SUBS) {
@@ -316,15 +397,19 @@ const Rival29 = {
     const sub = Object.assign({}, orig, { name: S.name, title: S.title, look: S.look, intro: S.intro, winLine: S.winLine, loseLine: S.loseLine, _sub29: true });
     if (orig.fight) { sub.fight = Object.assign({}, orig.fight, S.fight || {}); if (S.fight && S.fight.mi) sub.fight.mi = Object.assign({}, orig.fight.mi, S.fight.mi); }
     S.ch = sub; S.orig = orig;
-    Object.defineProperty(CHALLENGERS, i, { configurable: true, enumerable: true, get() { return Rival29.subOn(m) ? sub : orig; }, set() { } });
+    // v245：第一輪的六月、十月是另外兩個人（First245）
+    const F = First245.T[m], first = F && Object.assign({}, orig, { name: F.name, title: F.title, look: F.look, intro: F.intro, winLine: F.winLine, loseLine: F.loseLine });
+    if (F && F.team) first.team = F.team;
+    if (F && orig.fight) first.fight = Object.assign({}, orig.fight, F.fight);
+    Object.defineProperty(CHALLENGERS, i, { configurable: true, enumerable: true, get() { return F && First245.on(m) ? first : Rival29.subOn(m) ? sub : orig; }, set() { } });
   }
   // 比武的同伴也跟著換
   if (typeof Arena !== 'undefined' && Arena.partners) {
     const p0 = Layers.below('Arena.partners', 'v29rivals', Arena);
     Layers.add('Arena.partners', 'v29rivals', function (m = Arena.m) {
       const out = p0.apply(this, arguments);
-      const S = RIVAL29_SUBS[m];
-      if (!S || !S.partners || !Rival29.subOn(m)) return out;
+      const S = First245.on(m) ? First245.T[m] : Rival29.subOn(m) ? RIVAL29_SUBS[m] : null;
+      if (!S || !S.partners) return out;
       return out.map(p => S.partners[p.key] ? Object.assign({}, p, S.partners[p.key]) : p);
     }, Arena);
   }
@@ -432,7 +517,7 @@ const SOLO_STORY = {};     // id → { title, backstory, n }（拿掉的專屬�
       if (!solo(id)) return show0.apply(this, arguments);
       if (!fin(id)) return;
       const S = SOLO_STORY[id], tx = (s) => U.esc(typeof Gender !== 'undefined' ? Gender.tx(s, 'narr') : s);
-      UI.modal(`<div class="mq-story"><img class="pt" src="${portraitURL(LOOKS[id], 6)}" alt=""><h2>${U.esc(State.name(id))}的身世</h2><div class="mq-sub">${U.esc(COMPANIONS[id].title)}・「${U.esc(S.title)}」</div>${S.backstory.map(p => `<p>${tx(p)}</p>`).join('')}</div>`, [{ text: '闔上', cls: 'primary' }], { cls: 'mq-modal' });
+      UI.modal(`<div class="mq-story"><img class="pt" src="${portraitURL(LOOKS[id], 6)}" alt=""><h2>${U.esc(State.name(id))}的身世</h2><div class="mq-sub">${U.esc(COMPANIONS[id].title)}・「${U.esc(S.title)}」</div>${S.backstory.map(p => `<p>${tx(p)}</p>`).join('')}</div>`, [{ text: '關閉' }], { cls: 'mq-modal' });
     }, MateQuest);
     Layers.add('MateQuest.btnHTML', 'v30bonds', function (id) {
       if (!solo(id)) return btn0.apply(this, arguments);

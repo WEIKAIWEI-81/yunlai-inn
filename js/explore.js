@@ -103,7 +103,9 @@ const Explore = {
   unlocked(id) {
     const a = DUNGEONS[id], m = State.month();
     if (a.town) return { ok: true };
+    if (a.hide245) return Hide245.isOpen(id) ? { ok: true } : { ok: false, why: '路還沒有打開' };   // v245：隱藏祕境（battle-12）
     if (a.secret) return Secrets.check('area', id);
+    const more = AreaMemo.lack(id); if (more) return { ok: false, why: more };   // v245：二周目起，荒山古墓也要看客棧等級和名聲
     if (id === 'tomb' && G.flags.ruinsHint) return { ok: true };
     if (a.month && m < a.month) return { ok: false, why: `${a.month} 月起開放${a.hint ? '（或聽到相關傳聞）' : ''}` };
     if (a.rep && G.rep < a.rep) return { ok: false, why: `需要名聲 ${a.rep}` };
@@ -122,7 +124,7 @@ const Explore = {
     if (Explore.timeLeft(r) <= 0) return { ok: false, why: '夜已深，該回去了', cost, next };
     if (f.gate && !G.dungeon.flags[f.gate]) return { ok: false, why: f.gateText || '前方的路被封住了', cost, next };
     const need = State.floorNeed ? State.floorNeed(next.lv) : next.lv - LV_STEP;   // v25：門檻集中在 State.floorNeed
-    if (Explore.avgLv(r) < need) return { ok: false, why: `等級不足：隊伍平均要到 Lv ${need}`, cost, next };
+    if (!r.area.hide245 && Explore.avgLv(r) < need) return { ok: false, why: `等級不足：隊伍平均要到 Lv ${need}`, cost, next };
     if (Explore.staLeft(r) <= cost) return { ok: false, why: '體力不足', cost, next };
     return { ok: true, cost, next };
   },
@@ -210,7 +212,7 @@ const Explore = {
       Explore.log(`首次抵達「${f.name}」！`, 'good');
       Explore.giveExp(n);
     }
-    if (!r.area.town && f.enemies.length && !Path109.first(r, fi)) {   // v192：第一次走到王前房間，先演「被擋住的入口」，不會遇到埋伏
+    if (!r.area.town && f.enemies.length && !Path109.first(r, fi) && !(r.area.hide245 && Hide245.quiet(r, fi))) {   // v192：第一次走到王前房間，先演「被擋住的入口」，不會遇到埋伏
       const amb = r.met244 === fi ? (r.met244 = null, 0) : Explore.encRate((f.ambush != null ? f.ambush : 0.25) * (Explore.fx('ambush') || 1), f, 'ambush');   // v100：encRate 讓引獸散調高；v244：剛跟住在這裡的人說完話，不會馬上被偷襲
       if (Math.random() < amb) {
         Explore.log('黑暗中有東西撲了過來，你們遭到埋伏！', 'bad');
@@ -220,6 +222,7 @@ const Explore = {
     Explore.scavenge(f, Explore.yieldNow());
     r.searched++;
     Explore.render();
+    if (r.area.hide245) Hide245.arrive(r, fi);   // v245：隱藏祕境第一次走進來、走到首領面前的劇情
   },
 
   explore() {
@@ -237,6 +240,8 @@ const Explore = {
     const spDef = sp && EX_EVENTS[sp];
     const spX = spDef && Explore.ctx();
     const spOK = spDef && Explore.evOK(spDef, spX) && !(spDef.once && G.dungeon.flags['ev_' + sp]);
+    const hid = Hide245.search(r, f);   // v245：找到隱藏祕境的路；在裡面走到要演劇情的地方
+    if (hid) { Explore.scavenge(f, 0.55 * y); r.searched++; return hid(); }
     const due = Explore.huntDue(f, true);
     if (due) {   // v215：找了這麼多次，這一次一定找到
       Explore.scavenge(f, 0.55 * y);
@@ -588,6 +593,8 @@ const Explore = {
   dangerLv(en, L) { return L; },
   // 一隻妖物這次的等級（傳入、傳回都是 { id, L }）。二周目以後、某些地區會再往上：v26world、v39bal 包這一個
   lvSpec(m) { return m; },
+  // v245：劇情裡直接開打的那一隻這次是幾級（寫在按鈕上，跟 event() 開打時算的一樣）
+  foeLv(id, L) { const m = Explore.lvSpec(L ? { id, L } : { id }); return m.L || ENEMIES[id].L; },
   // v100：遇到妖物的機會（埋伏、探索都經過這裡；v100pot.js 的引獸散會包它）
   encRate(p) { return p; },
   // 遇敵：讓玩家選擇戰鬥或逃走（逃走＝放棄這次探索的收穫，但留在原地）
@@ -661,7 +668,7 @@ const Explore = {
     Explore.log(d.arena ? `【踢館・比武】${d.name}擺開了架勢！` : d.boss ? `【頭目戰】${d.name} 出現了！${ad.length ? `身邊還跟著${ad.map(a => a.name).join('、')}！` : ''}` : `與${r.battle.name}（Lv ${L}）${ad.length ? `等 ${ad.length + 1} 隻妖物` : ''}交戰！`, d.boss ? 'boss' : 'fight');
     if (d.boss && ad.length) Explore.log(G.tactic === 'assault' ? '戰法是「猛攻」，大家不理小兵，直接打頭目。' : '大家先收拾頭目身邊的小兵。', 'dim');
     if (d.boss) Explore.shake = 0.5;
-    if (r.battle.mech && !(!d.arena && (VAR97.of(spec.id) || {}).mech === 'none')) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
+    if ((r.battle.mech || d.h245) && !(!d.arena && (VAR97.of(spec.id) || {}).mech === 'none')) { const MI = d.mechInfo || BOSS_MECH[d.mech]; Explore.log(`【${MI.name}】${MI.tip}`, 'boss'); }
     { const mw = [r.battle, ...ad].filter(x => Explore.mirror(x)).map(x => x.name); if (mw.length) Explore.log(`【鏡壁】${[...new Set(mw)].join('、')}身上有鏡壁，群體攻擊沒有作用。`, 'boss'); }   // v16
     if (d.boss) Explore.log(`${d.arena ? '比武' : '頭目戰'}中最多只能用 ${Explore.potCap(d)} 次藥品。目前戰法：「${Explore.tactic().name}」。`, 'dim');
     if (typeof Journal !== 'undefined' && !r.arena) Journal.onBattle(r.battle);
@@ -1227,7 +1234,7 @@ const Explore = {
   rookie() { return Cycle.n() === 1 && G.day < 10; },
   openAreas() {
     if (G.outedTonight || State.outSlots() < 1) return;
-    const list = Secrets.fold(EX_AREA_ORDER.map(id => {
+    const list = Secrets.fold(EX_AREA_ORDER.flatMap(id => [id, ...Hide245.under(id)]).map(id => {
       const a = DUNGEONS[id], u = Explore.unlocked(id);
       // 隱藏地圖：沒聽過傳聞前一律是「？？？」
       if (a.secret && !u.ok) return Secrets.lockedHTML('area', id, a.floors.length);
@@ -1237,9 +1244,9 @@ const Explore = {
       const evs = Explore.areaEvents(id), seen = evs.filter(k => (G.dungeon.seen || {})[k]).length;
       const ss = State.season(), m = State.month();
       const seasonal = evs.some(k => { const d = EX_EVENTS[k]; return d && !(G.dungeon.seen || {})[k] && ((d.seasons && d.seasons.includes(ss)) || (d.months && d.months.includes(m))); });
-      return `<button class="spot ${u.ok ? '' : 'locked'} ${a.secret ? 'secret' : ''}" data-act="ex" data-op="area" data-id="${id}" ${u.ok ? '' : 'disabled'}>
-        ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
-        <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・<span class="nb183">最深到達第 ${reach} 層 ${depth}</span>`}${u.ok ? '' : `・<span class="red">${u.why}</span>`}</div></div></button>`;
+      return `<button class="spot ${u.ok ? '' : 'locked'} ${a.secret || a.hide245 ? 'secret' : ''}" data-act="ex" data-op="area" data-id="${id}" ${u.ok ? '' : 'disabled'}>
+        ${iconImg(a.icon, 32)}<div><b>${a.name}</b>${a.secret ? '<span class="ex-chip sec">祕境</span>' : ''}${a.hide245 ? `<span class="ex-chip sec">${DUNGEONS[a.host].name}・隱藏祕境</span>` : ''}${seasonal ? `<span class="ex-chip">${SEASONS[ss]}季限定</span>` : ''}<span class="ex-evc">事件 ${seen}/${evs.length}</span><small>${a.desc}</small>
+        <div class="sub">收穫：${a.gain}${a.town ? '・無戰鬥' : `・共 ${n} 層${lvs}・<span class="nb183">${reach ? `最深到達第 ${reach} 層` : '還沒去過'} ${depth}</span>`}${u.ok ? '' : `・<span class="red">${UI.nu(u.why)}</span>`}</div></div></button>`;
     }));
     UI.modal(`<h2>今晚去哪裡？</h2><p class="hint">現在 ${State.hm(State.nightNow())}，最晚 ${State.hm(State.outEnd ? State.outEnd() : NIGHT_OUT_END)} 回來（還能行動 ${State.outSlots()} 次）。${Explore.rookie() ? '出門的人當晚只會回復一些體力。' : ''}</p><div class="spots">${list}</div>`, [{ text: '返回' }], { wide: true });
   },
@@ -1388,7 +1395,7 @@ const Explore = {
         <div class="ex-res"><span>此地資源</span><span class="ex-yield">${EX_YIELD.slice(0, 5).map((v, i, arr) => `<i class="${i < arr.filter(w => y >= w - 0.001).length ? 'on' : ''}"></i>`).join('')}</span><small>${Explore.yieldText(y)}</small></div>
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="explore" ${Explore.staLeft(r) > ec && tl > 0 ? '' : 'disabled'}><b>留在此地探索</b><small>30 分鐘・體力 -${ec}${tl > 0 ? '' : '・'}${tl > 0 ? '' : '<span class="red">夜已深，該回去了</span>'}</small></button>
-          ${nextBtn}
+          ${Hide245.btn(r, f)}${nextBtn}
           <button class="btn ex-btn ${tl > 0 ? '' : 'primary'}" data-act="ex" data-op="home"><b>返回客棧</b></button>
         </div>${Explore.qiPotHTML(r)}`;
     }
@@ -1478,11 +1485,14 @@ const Explore = {
   //   v173：q5 熔岩深淵的「地火」石柱（art-08 的 v156place）
   deco: {},
   // v235：桃溪村內、溪畔和露天的祕境跟著季節換樣子（春天開花、秋天轉黃、冬天積雪），畫法的第三個參數是季節，換季重畫
-  SEASONAL: { mk_gate: 1, market: 1, mk_dock: 1, river: 1, q1: 1, g1: 1, g2: 1, g3: 1, g4: 1, f1: 1, f2: 1, f3: 1, f4: 1, f5: 1, h1: 1, h2: 1, h2b: 1, h3: 1 },
+  SEASONAL: { mk_gate: 1, market: 1, mk_dock: 1, river: 1, q1: 1, g1: 1, g2: 1, g3: 1, g4: 1, f1: 1, f2: 1, f3: 1, f4: 1, f5: 1, h1: 1, h2: 1, h2b: 1, h3: 1, h4: 1, h4b: 1, h5: 1 },
   //   下雨、下雪的晚上看不到月亮和星星，天上是一片烏雲（BG43.wet）；下雨的地面看 WET_GROUND 有沒有積水反光。dry 是 true 就不管天氣（劇情場景、縮圖借去用的時候）
   WET_GROUND: { mk_gate: [126, 40], market: [128, 44], mk_dock: [142, 36], h1: [130, 34], h2: [134, 32], h2b: [132, 36], h3: [134, 34], q1: [134, 32] },
   // 樓層說明、找路時的形容裡寫到月亮星星的，下雨下雪的晚上換一種講法：[原本那一段, 下雨, 下雪]
   SKY_TEXT: {
+    mk_gate: [['石牌坊底下掛著兩盞燈，驛道從這裡進村。老榕樹下還有幾個睡不著的人在聊天。', '石牌坊底下掛著兩盞燈，雨水順著瓦簷往下滴。老榕樹下沒有人，賣茶的也把桌子收進棚子裡了。', '石牌坊底下掛著兩盞燈，燈罩上積了一層雪。老榕樹下沒有人，賣茶的也把桌子收進棚子裡了。']],
+    market: [['人擠著人，走幾步就是一個攤子。賣糖葫蘆的旁邊就是賣烤串的，香味全混在一起。', '攤子上都撐起了油布傘，燈光照在水窪裡，一晃一晃的。人比平常少，香味還是一樣濃。', '攤子上都撐起了油布傘，傘面壓得低低的。人比平常少，鍋子裡的白煙倒是比平常多。']],
+    mk_dock: [['夜裡打魚的船陸續靠岸，船頭的漁燈照著木棧道，到處是河水和魚的味道。', '船都靠了岸，船家坐在艙裡等雨停。漁燈照著濕答答的棧道，踩上去要小心。', '船都靠了岸，船篷上白白的一片。漁燈照著積雪的棧道，踩上去要小心。']],
     river: [['月亮在水面上碎成一片一片', '雨點在水面上打出一圈一圈的水紋', '雪花落到水面上，一下就不見了']],
     q1: [['月光下堆著不少好石料', '好石料全堆在雨裡，淋得發亮', '好石料都埋在雪底下，只露出一個一個的角']],
     g2: [['老樹遮住了月光', '老樹滴滴答答地滴著水', '老樹上壓滿了雪'], ['樹枝把月光全都遮住了', '雨水一直從樹枝上滴下來', '樹枝上壓滿了雪']],
@@ -1500,14 +1510,27 @@ const Explore = {
   bgFor(id, dry) {
     const ss = Explore.SEASONAL[id] ? Village141.season() : 0, wx = dry ? 'sunny' : World.wx(id), wet = wx === 'rain' ? 1 : wx === 'snow' ? 2 : 0, hit = Explore.bg[id];
     if (hit && (hit.ss || 0) === ss && (hit.wet || 0) === wet) return hit;
-    const c = PX.canvas(320, 180), g = c.getContext('2d'), B = window.BG43;
-    let res;
+    const c = PX.canvas(320, 180), g = c.getContext('2d'), B = window.BG43, keep = [B.fires, B.shot, B.flags, B.flagBg];
+    let res, more;
     try {
+      B.fires = []; B.shot = {}; B.flags = []; B.flagBg = null;
       if (wet) B.wet = { snow: wet === 2 };
       res = (FLOOR_ART[id] || FLOOR_ART.q1)(g, exRand(id), ss) || {};
       const q = wet === 1 && Explore.WET_GROUND[id]; if (q) B.flip(g, q[0], q[1], { a: 0.26, amp: 0.8, tint: '#2c3444', ta: 0.24, seed: 4 });
-    } finally { if (wet) B.wet = null; }
-    return (Explore.bg[id] = { c, L: res.L || [], fx: wet ? (res.fx || []).filter((k) => k !== 'fireflies') : res.fx || [], ss, wet });
+      more = B.layers(g);   // 會跳的火（fires）、會飄的旗（flags）、近景的形狀（near）
+    } finally { if (wet) B.wet = null; [B.fires, B.shot, B.flags, B.flagBg] = keep; }
+    for (const l of res.L || []) if (l.flame && more.fires.some((f) => Math.abs(f.x - l.x) < 6 && l.y < f.y + 3 && l.y > f.y - f.h * 1.5)) l.flame = false;   // 那裡已經有一朵會跳的火，燈火就不用再點一次
+    return (Explore.bg[id] = { c, L: res.L || [], fx: wet ? (res.fx || []).filter((k) => k !== 'fireflies') : res.fx || [], ss, wet, fires: more.fires, flags: more.flags, near: more.near });
+  },
+  flames(g, id, t) { const b = Explore.bg[id]; if (b && b.flags && b.flags.length) window.BG43.flagsLive(g, b.flags, t); if (b && b.fires && b.fires.length) window.BG43.flames(g, b.fires, t); },   // 火和旗子
+  // 天上飛的東西畫完以後，把屋簷、樹、山崖這些近的東西再蓋一次，看起來才是從它們後面過去。形狀是畫背景的時候記下的（art-04 的 P.far），
+  //   顏色從調過色的背景拿；劇情地點拿自己改過的那一張（nearSrc，art-10 的 place）
+  nearSrc: null, nearOf: new WeakMap(),
+  near(g, id, t) {
+    const b = Explore.bg[id], src = Explore.nearSrc || (b && b.c); if (!b || !b.near) return;
+    let c = Explore.nearOf.get(src);
+    if (!c || c.mask !== b.near) { c = PX.canvas(320, 180); c.mask = b.near; const q = c.getContext('2d'); q.drawImage(b.near, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(src, 0, 0); Explore.nearOf.set(src, c); }
+    g.drawImage(c, 0, 0); if (src === b.c) Explore.flames(g, id, t);
   },
   // 無影之地（jy5）：誰的腳下都沒有影子
   shadeless() { const f = Explore.run ? Explore.floorDef() : null; return !!f && f.id === 'jy5'; },
@@ -1584,6 +1607,7 @@ const Explore = {
     g.translate(sx, sy);
     g.drawImage(bg.c, 0, 0);
     const t = Explore.t;
+    Explore.flames(g, fid, t);
     Explore.cam.dx = 0; Explore.cam.walk = Explore.cam.pan = false; Explore.cam.L = null;
     { const dk = Explore.deco[fid]; if (dk) { try { dk(g, t); } catch (e) { Dbg.err(e, 'Explore.deco'); } } }
     // 光源（v180：走進王房的鏡頭推過去時，這一層的燈火先不畫）
@@ -1617,8 +1641,8 @@ const Explore = {
     g.globalAlpha = 1;
     // 夥伴
     r.party.forEach((id, i) => {
-      const spr = getCharSprite(LOOKS[id]);
-      let x = Explore.px(i), y = 166 - 36;
+      const spr = getCharSprite(LOOKS[id]), go = Explore.cam.who && Explore.cam.who[id];
+      let x = Explore.px(i) + (go ? go.dx : 0), y = 166 - 36 - (go ? go.up : 0);
       const bob = 0;   // v191：呼吸改由 Move191.man 動上半身，腳踩在原地
       const ln = Explore.anim.lunge, hu = Explore.anim.hurt;
       let fx32 = null;   // v32：每個人有自己的出手動作
@@ -1627,18 +1651,18 @@ const Explore = {
       const x0 = Explore.px(i), dg = Explore.anim.dodge, dgK = dg && dg.id === id ? 1 - dg.t / dg.d : -1;   // v44：閃避——往後一閃再回位
       if (dgK >= 0) { x -= Math.round(Math.sin(dgK * Math.PI) * 13); y -= Math.round(Math.sin(dgK * Math.PI) * 3); }
       { const wu = Explore.anim.windup; if (wu && wu.id === id) x -= Math.round(Math.sin(Math.min(1, 1 - wu.t / wu.d) * Math.PI / 2) * 5); }   // v25：出招前搖（往後蓄勢）
-      const walking = (!r.battle && Explore.fade > 0.2) || Explore.cam.walk;
+      const walking = (!r.battle && Explore.fade > 0.2) || Explore.cam.walk || !!(go && go.step != null), flip = (fx32 && fx32.flip) || (go && go.left);
       if (!LOOKS[id].noshade && !Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 3, 164, 18, 3); }
       if (r.battle && r.battle.actor === id) { g.fillStyle = '#ffe060'; g.fillRect(x + 10, y - 7 + Math.round(Math.sin(t * 6)), 4, 2); g.fillRect(x + 11, y - 5 + Math.round(Math.sin(t * 6)), 2, 2); }
       if (hu && hu.id === id && Math.floor(t * 20) % 2) g.globalAlpha = 0.5;
-      if (fx32 && fx32.flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
-      const wBeat = t * 7 + i * 0.7, wPh = walking ? Math.floor(wBeat) % 4 : 0;
+      if (flip) { g.save(); g.translate(x * 2 + 24, 0); g.scale(-1, 1); }
+      const wBeat = go && go.step != null ? go.step : t * 7 + i * 0.7, wPh = walking ? Math.floor(wBeat) % 4 : 0;
       const wImg = wPh === 1 ? spr.walk : wPh === 3 ? (spr.walk2 || spr.walk) : spr.idle;
       Move191.cur = { id, img: wImg, p: Move191.man(id, i, walking ? wBeat : -1) };   // v191：身體、頭髮、衣襬分段動
-      const sit = walking ? 0 : Camp206.sitK(r);   // v206：坐下來吃的時候，圍著爐子坐著
-      if (sit) Camp206.sit(g, wImg, x, y, sit, i, t); else g.drawImage(wImg, 0, 0, 12, 18, x, y + bob - (walking && wPh % 2 ? 1 : 0), 24, 36);
+      const sit = walking ? 0 : go ? go.sit : Camp206.sitK(r);   // v206：坐下來吃的時候，圍著爐子坐著
+      if (sit && go) Camp206.low(g, wImg, x, y, sit); else if (sit) Camp206.sit(g, wImg, x, y, sit, i, t); else g.drawImage(wImg, 0, 0, 12, 18, x, y + bob - (walking && wPh % 2 ? 1 : 0), 24, 36);
       Move191.cur = null;
-      if (fx32 && fx32.flip) g.restore();
+      if (flip) g.restore();
       // v44：殘影——閃避、衝上去出手時，身後留下幾個漸淡的影子
       if (dgK >= 0) { for (let j = 1; j <= 3; j++) { const kk = dgK - j * 0.14; if (kk <= 0) break; g.globalAlpha = 0.34 - j * 0.08; g.drawImage(spr.idle, 0, 0, 12, 18, x0 - Math.round(Math.sin(kk * Math.PI) * 13), 166 - 36 - Math.round(Math.sin(kk * Math.PI) * 3) + bob, 24, 36); } }
       else if (ln && ln.id === id && typeof Life32 !== 'undefined') { for (let j = 1; j <= 2; j++) { const kk = (1 - ln.t / 0.25) - j * 0.13; if (kk <= 0) break; const q = Life32.lunge(id, kk); g.globalAlpha = 0.3 - j * 0.1; g.drawImage(spr.idle, 0, 0, 12, 18, x0 + q.x, 166 - 36 + q.y + bob, 24, 36); } }
@@ -1664,7 +1688,7 @@ const Explore = {
       const bx0 = L57 ? L57.x : 240, x0 = bx0 - w / 2, y0 = (L57 ? L57.foot : 166) - hh;
       const root = !!(L57 && BOSS57.ROOT[id]), hop = !L57 || !!BOSS57.AIR[id];   // 底部固定的頭目、動作時會離地的
       let x = x0, y = y0;
-      const fly = ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr) && !(L57 && L57.ground);
+      const fly = Explore.hover(id) && !(L57 && L57.ground);
       if (fly) y -= 10 + Math.round(Math.sin(t * 3) * 3);
       x += Math.round((Explore.anim.enemyIn || 0) * 80);
       const xr = x;
@@ -1903,6 +1927,8 @@ const Explore = {
   // v57：小兵的大小（16 的倍數）。頭目變大後，頭目戰的小兵改成和一般妖物一樣大（原本是 2）
   // v58：一般妖物在戰場上的大小（畫面像素，偶數）。照造型定（SIZE58，見 v58mon.js），精英大一號，一般戰的同夥小一點
   foeW(id, elite) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return elite ? Math.round(f * 1.22 / 2) * 2 : f; },
+  // v246：這一隻是不是飄在半空。有腳、蹲在地上的造型（SIZE58.walk，寫在 art-10）就算歸在鬼怪、飛鳥那一類，也要踩在地上
+  hover(id) { const d = ENEMIES[id]; return !!d && ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr) && !(SIZE58.walk && SIZE58.walk[MonArt.formOf(id)]); },
   addW(id, boss) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return Math.round(f * (boss ? 1 : 0.9) / 2) * 2; },
   drawAdds(g, b, en, t) {
     const list = b ? b.adds : en ? (en.spec.adds || []).map((m, i) => ({ id: m.id, slot: i })) : (Explore.lastFoes && Explore.lastFoes.adds ? Explore.lastFoes.adds.filter(a => a.dieT > 0) : []);
@@ -1911,15 +1937,16 @@ const Explore = {
     for (const a of list) {
       if (a.hp != null && a.hp <= 0 && !(a.dieT > 0)) continue;
       if (a.fled) continue;
-      const d = ENEMIES[a.id]; if (!d || !ENEMY_SPR[d.spr]) continue;
+      const d = ENEMIES[a.id]; if (!d) continue;   // v246：不要看 ENEMY_SPR（舊的 16 格小圖）有沒有，那裡沒有猴、蛇、蠍、兔，採茶猴這幾隻當同夥時會整隻看不見
+      const cm = PXFX148.coming(a); if (cm <= 0) continue;   // 剛被頭目叫出來：等召喚的畫面（art-07）演到一半才現身
       const w = Explore.addW(a.id, boss), cx = Explore.addX(a), ft = Explore.addFoot(boss);
       let x = cx - w / 2, y = ft - w;
-      if (['bat', 'wisp', 'ghost', 'bird'].includes(d.spr)) y -= 10 + Math.round(Math.sin(t * 3 + a.slot) * 3);
+      if (Explore.hover(a.id)) y -= 10 + Math.round(Math.sin(t * 3 + a.slot) * 3);
       x += Math.round((Explore.anim.enemyIn || 0) * 80);
       if (a.lunge) x -= Math.round(Math.sin((1 - a.lunge / 0.3) * Math.PI) * 18);
       if (a.hit) x += Math.round(Math.sin(a.hit * 40) * 2);
       if (!Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cx - w * 0.35, ft, w * 0.7, 3); }
-      g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
+      g.globalAlpha = a.hp != null && a.hp <= 0 ? Math.max(0, a.dieT / EX_DIE_FADE) : cm * (a.hit && Math.floor(t * 30) % 2 ? 0.4 : 1);
       Move191.who = a;   // v191：正在畫哪一隻（同一種妖物各動各的）
       { const sp = Explore.enemySprite(a.id, w / 2), q = MonArt.padRect ? MonArt.padRect(sp, Math.round(x), Math.round(y), w, w) : [Math.round(x), Math.round(y), w, w]; g.drawImage(sp, 0, 0, sp.width, sp.height, q[0], q[1], q[2], q[3]); }
       g.globalAlpha = 1;
@@ -1989,7 +2016,8 @@ Object.assign(Explore, {
   // 戰鬥站位：第 i 個人貼圖的左邊 x（貼圖寬 24）。v59：整排往後退 20，跟妖物拉開一點距離（原本 46）
   PX0: 26,
   // cam：劇情的鏡頭（v195look，art-08 的 Nail212）。dx 整隊往左右移幾格、walk 正在走、pan 鏡頭正在轉、L 這一格的燈火（v212：鎮脈釘的另一頭有自己的燈，null 就用背景的）。每一格畫背景之前歸零
-  cam: { dx: 0, walk: false, pan: false, L: null },
+  //   who：自己走出隊伍的人（v246eqdown，art-11），{ 代號: { dx 離原位幾格、step 走到第幾步（null 站著）、sit 蹲多低（0～6）、left 面向左、up 踮高幾點 } }；沒有人走出去是 null
+  cam: { dx: 0, walk: false, pan: false, L: null, who: null },
   px(i) { return Explore.PX0 + i * 30 + Explore.cam.dx; },
   memPos(id) { const r = Explore.run, i = Math.max(0, r ? r.party.indexOf(id) : 0); return { x: Explore.px(i) + 12, y: 148 }; },
   foePos(tg) {
@@ -2077,7 +2105,7 @@ Object.assign(Explore, {
   fxHit: {},   // 沒有登記在 fxImp 的招式，幾成的時候打中（只給加強用，不影響傷害數字跳出來的時間）
   fxEdge(g, live, imps) {
     if (typeof document === 'undefined' || (Explore.run && Explore.run.fast)) return;
-    live = live.filter(([, e]) => !e.from || e.from.x > 150 || (e.to || []).some((t) => t.x > 150));   // 補血、護身的招照原本的畫，描邊會蓋到人臉
+    live = live.filter(([, e]) => !e.pix && (!e.from || e.from.x > 150 || (e.to || []).some((t) => t.x > 150)));   // 補血、護身的招照原本的畫，描邊會蓋到人臉；pix 是用小張像素圖畫的，圖裡已經有邊
     if (!live.length) return;
     const W = 320, H = 180;
     let C = Explore._fxC;
@@ -2115,7 +2143,7 @@ Object.assign(Explore, {
       const q = j * W + i, k = q * 4;
       if (B[q]) {
         // 白芯只加在細長的光束、火舌、刀光中間；大塊的東西（鐘、鏡子、月亮）留著原本的明暗
-        if (B[q] === 2 && B[q - 2] && B[q + 2] && B[q - W * 2] && B[q + W * 2] && !(i > 8 && i < W - 9 && j > 8 && j < H - 9 && B[q - 8] && B[q + 8] && B[q - W * 8] && B[q + W * 8])) { D[k] = D[k + 1] = D[k + 2] = 255; D[k + 3] = 140; }
+        if (B[q] === 2 && B[q - 2] && B[q + 2] && B[q - W * 2] && B[q + W * 2] && !(i > 8 && i < W - 9 && j > 8 && j < H - 9 && B[q - 8] && B[q + 8] && B[q - W * 8] && B[q + W * 8])) { const warm = s[k] >= s[k + 1] && s[k + 1] >= s[k + 2] * 0.9; D[k] = 255; D[k + 1] = warm ? 240 : 255; D[k + 2] = warm ? 150 : 255; D[k + 3] = 140; }   // v246：火、金這種暖色的芯是淺黃，原本補白會變成粉紅
         continue;
       }
       if (!(B[q - 1] || B[q + 1] || B[q - W] || B[q + W])) continue;

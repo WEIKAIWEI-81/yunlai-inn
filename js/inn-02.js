@@ -48,7 +48,7 @@ if (typeof Soul !== 'undefined') {
       const h = b0.apply(this, arguments);
       if (!/sk-up/.test(h)) return h;
       const L = Soul.lv(id, s.name), c = Soul.costOf(L), m = Soul.moneyOf(L), can = Soul.n() >= c && G.money >= m;
-      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : UI.why(Soul.n() >= c ? '銀兩不足' : G.money >= m ? '魄不足' : '魄和銀兩都不足') + ' '}title="花 $2 個魄、${m.toLocaleString()} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m.toLocaleString()} 文</button>`);
+      return h.replace(/ (disabled )?title="花 (\d+) 個魄，/, ` ${can ? '' : UI.lack({ money: m, po: c }) + ' '}title="花 $2 個魄、${m.toLocaleString()} 文，`).replace(/・(\d+) 魄<\/button>/, `・$1 魄＋${m.toLocaleString()} 文</button>`);
     };
   })(Soul.btn);
 }
@@ -239,7 +239,6 @@ const DUEL_CAST_COOK = {
 //  ・二周目起被別人頂替的月份（v29：蜜三刀、一粒、浪七娘、剔骨娘）不套用
 // ============================================================
 const DUEL_TIER = {
-  cook: { low: 0.82, high: 1.12 },                         // 料理對手實力
   fight: { low: { k: 0.9 }, high: { k: 1 } },   // 比武對手：體力與攻擊倍率（等級照 foe 算，不看領先或落後）
   foe: { top: 3, dL: 2 },                         // 比武對手的等級＝客棧裡等級最高的前三位平均，再加 2 級（2026-12-22 作者決定）。比武當天開場才定下來；聽到傳聞那天就定的話，等二十幾天後比武，我方早就高出一大截
   reward: { low: 0.6, high: 1.5 },                        // 贏了拿到的銀兩、名聲
@@ -252,7 +251,7 @@ const DUEL_TIER = {
 
 const Duel31 = {
   lock: null,
-  cast(m) { return (typeof DUEL_CAST_COOK !== 'undefined' && DUEL_CAST_COOK[m]) || (typeof DUEL_CAST_FIGHT !== 'undefined' && DUEL_CAST_FIGHT[m]) || null; },
+  cast(m) { return (typeof First245 !== 'undefined' && First245.cast(m)) || (typeof DUEL_CAST_COOK !== 'undefined' && DUEL_CAST_COOK[m]) || (typeof DUEL_CAST_FIGHT !== 'undefined' && DUEL_CAST_FIGHT[m]) || null; },
   isFight(m) { return typeof DUEL_CAST_FIGHT !== 'undefined' && !!DUEL_CAST_FIGHT[m]; },
   innScore(g) {
     g = g || G;
@@ -305,19 +304,19 @@ const Duel31 = {
   fix(m) {
     if (typeof G === 'undefined' || !G || !Duel31.cast(m)) return;
     G.duelWho31 = G.duelWho31 || {};
+    if (typeof First245 !== 'undefined' && First245.on(m)) (G.first245 || (G.first245 = {}))[m] = 1;   // v245：這一輪的這個月換過人，比完以後提到的也是同一位
     if (!G.duelWho31[m]) G.duelWho31[m] = Duel31.calc(m) || 'mid';
   },
   cache: {},
   make(m, t, base) {
     const v = (Duel31.cast(m) || {})[t]; if (!v || !base) return base;
-    const key = m + t + (base._sub29 ? 's' : '');
+    const key = m + t + (base._sub29 ? 's' : '') + base.name;
     const c = Duel31.cache[key];
     if (c && c._base === base) return c;
     const o = Object.assign({}, base, v.same ? {} : { name: v.name, title: v.title, look: v.look, team: v.team || null },
       { intro: v.intro, winLine: v.winLine, loseLine: v.loseLine, pre31: v.pre || [], _tier: t, _base: base });
     if (v.same) o.team = base.team;
     if (!o.team) delete o.team;
-    if (!Duel31.isFight(m)) o.power = Math.round(base.power * DUEL_TIER.cook[t]);
     if (base.reward) {
       const k = DUEL_TIER.reward[t];
       o.reward = Object.assign({}, base.reward, { money: Math.round((base.reward.money || 0) * k / 10) * 10, rep: Math.round((base.reward.rep || 0) * k) });
@@ -569,7 +568,7 @@ const Rumor32 = {
   // 第一次聽到：說到一半就忘了
   say(r) {
     const d = RECIPE[r.rid], kn = Rumor32.names(Rumor32.known(r));
-    if (Rumor32.full(r)) return `『${d.name}』要用${kn}，一樣都不能少。`;
+    if (Rumor32.full(r)) return Rumor32.ings(r.rid).length < 2 ? `『${d.name}』呀，有${kn}就做得出來。` : `『${d.name}』要用${kn}，一樣都不能少。`;
     return U.pick([
       `說到這個『${d.name}』的食材呀，有${kn}……咦？還有什麼來著？`,
       `『${d.name}』？我只記得要放${kn}，剩下的……想不起來了。`,
@@ -734,7 +733,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     if (!lack.length) { UI.toast('材料都有了'); return; }
     const no = lack.filter(k => G.market.prices[k] == null), can = lack.filter(k => G.market.prices[k] != null);
     const cost = can.reduce((s, k) => s + G.market.prices[k], 0);
-    if (can.length && G.money < cost) { UI.toast('銀兩不足！', 'bad'); return; }
+    if (can.length && G.money < cost) { UI.toast(`還差 ${U.n(Math.ceil(cost - G.money))} 文`, 'bad'); return; }
     for (const k of can) State.buy(k, 1);
     if (can.length) Act180.done('in_goods');
     if (no.length) UI.toast(`現在買不到${Rumor32.names(no)}！`, 'bad');
@@ -774,7 +773,7 @@ const Chat32 = {
     UI.spendAP();
     const first = !G.chattedToday[id];
     G.chattedToday[id] = true;
-    const tp = Chat32.pick(close ? id + ':close' : id, T);
+    const tp = Grief245.topic(id) || Hide245.topic(id) || Chat32.pick(close ? id + ':close' : id, T);   // v245：剛經過難過的事，當晚和隔天聊那件事；隱藏祕境的故事辦完以後，先聊一次那件事
     const lines = tp.say.map(l => l.slice());
     lines[lines.length - 1][2] = tp.opts.map(o => C(o.t, () => {
       // v166（作者 2026-12-20）：戀人、知己、家人的閒聊不再加減好感，選了只看對方怎麼回（沒有戀人版話題的戀人聊一般話題，也一樣不加減）
@@ -796,7 +795,10 @@ const Chat32 = {
     G.chatSeen = G.chatSeen || {};
     let seen = G.chatSeen[id] || [];
     const ok = (i) => { const c = T[i] && T[i].cond; return !c || !!c(); };
-    const avail = T.map((_, i) => i).filter(ok);
+    // v245：w＝說自己今天在店裡做了什麼的話題；今天沒有顧店的人（休息、公休、跟冒險隊出門）先不抽
+    const on = Tired115.worked()[id] === 1;
+    let avail = T.map((_, i) => i).filter(ok);
+    if (!on && avail.some(i => !T[i].w)) avail = avail.filter(i => !T[i].w);
     const pool = avail.length ? avail : T.map((_, i) => i);
     let left = pool.filter(i => !seen.includes(i));
     if (!left.length) { seen = seen.filter(i => !pool.includes(i)); left = pool; }

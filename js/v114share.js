@@ -145,17 +145,17 @@ const Share114 = {
     </div>`;
   },
   html(d) {
-    const E = Share114.esc, D = d.days || {};
+    const E = Share114.esc, D = d.days || {}, nu = (t) => UI.nu(Aff42.txt(String(t == null ? '' : t)));   // v246：和自己的手札一樣，數字和單位不拆成兩行（UI.nu 會跳脫）
     const li = (e) => {
       if (!e || typeof e !== 'object') return '';
       if (e.x) {
         const L = Array.isArray(e.l) ? e.l : [];
         const n = L.length || Share114.num(e.n);
         return L.length
-          ? `<li class="jx"><details><summary><i>${E(e.i)}</i>${E(e.t)} <small>（${L.length} 則，點開看經過）</small></summary><ul>${L.map(t => `<li>${E(t)}</li>`).join('')}</ul></details></li>`
-          : `<li class="jx"><i>${E(e.i)}</i>${E(e.t)}${n ? ` <small>（${n} 則經過沒有放進分享碼）</small>` : ''}</li>`;
+          ? `<li class="jx"><details><summary><i>${E(e.i)}</i>${nu(e.t)} <small>（${L.length} 則，點開看經過）</small></summary><ul>${L.map(t => `<li>${nu(t)}</li>`).join('')}</ul></details></li>`
+          : `<li class="jx"><i>${E(e.i)}</i>${nu(e.t)}${n ? ` <small>（${n} 則經過沒有放進分享碼）</small>` : ''}</li>`;
       }
-      return `<li><i>${E(e.i)}</i>${E(Share114.entryText(e))}</li>`;
+      return `<li><i>${E(e.i)}</i>${nu(Share114.entryText(e))}</li>`;
     };
     const DPM = typeof DAYS_PER_MONTH !== 'undefined' ? DAYS_PER_MONTH : 10;
     const keys = Object.keys(D).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
@@ -174,7 +174,7 @@ const Share114 = {
   },
   show(d) {
     Share114.viewing = d;
-    UI.modal(Share114.html(d), [{ text: '產生這份手札的分享圖', fn: () => Share114.imageUI(d) }, { text: '闔上', cls: 'primary' }], { wide: true, cls: 'sh114-modal' });
+    UI.modal(Share114.html(d), [{ text: '產生這份手札的分享圖', fn: () => Share114.imageUI(d) }, { text: '關閉' }], { wide: true, cls: 'sh114-modal' });
   },
 
   // ---------- 分享、匯入的視窗 ----------
@@ -189,20 +189,19 @@ const Share114 = {
       <textarea class="sh114-code" readonly rows="4">${Share114.esc(code)}</textarea>
       <p class="hint sh114-len">分享碼長度 ${len} 字${len > Share114.TRIM_AT ? '（太長了，夜探的詳細經過已經省略）' : ''}</p>
       <div class="sh114-btns"><button class="btn" data-act="sh114" data-k="code">複製分享碼</button><button class="btn" data-act="sh114" data-k="link">複製分享連結</button><button class="btn" data-act="sh114" data-k="img">產生分享圖</button></div>`,
-    [{ text: '返回手札', fn: () => Journal.open() }, { text: '闔上', cls: 'primary' }], { cls: 'sh114-modal' });
+    [{ text: '返回手札', fn: () => Journal.open() }, { text: '關閉' }], { cls: 'sh114-modal' });
   },
   openImport() {
     UI.modal(`<h2>看別人的手札</h2>
       <p class="hint">只是打開來看，不會影響你的存檔。</p>
       <textarea class="sh114-in" rows="4" placeholder="把分享碼或連結貼在這裡"></textarea>
-      <p class="sh114-why bad"></p>
-      <div class="sh114-btns"><button class="btn primary" data-act="sh114" data-k="read">打開</button></div>`,
-    [{ text: '返回手札', fn: () => Journal.open() }, { text: '闔上' }], { cls: 'sh114-modal' });
+      <p class="sh114-why bad"></p>`,
+    [{ text: '返回手札', fn: () => Journal.open() }, { text: '打開', cls: 'primary', keep: true, fn: Share114.read }], { cls: 'sh114-modal' });   // v246：「打開」跟別的視窗一樣放在右下角
   },
   read() {
     const ta = document.querySelector('#modal .sh114-in'), why = document.querySelector('#modal .sh114-why');
     const r = Share114.decode(ta ? ta.value : '');
-    if (!r.ok) { if (why) why.textContent = r.why; return; }
+    if (!r.ok) { if (why) why.textContent = r.why; if (ta) UI.again(ta, 'nope246'); return; }
     Share114.show(r.data);
   },
   copy(text, okMsg) {
@@ -285,7 +284,7 @@ const Share114 = {
     UI.modal(`<h2>分享圖</h2><p class="hint">電腦可以按下載，手機可以長按圖片存到相簿。</p>
       <img class="sh114-img" src="${url}" alt="經營手札分享圖">
       <div class="sh114-btns"><a class="btn" href="${url}" download="雲來客棧-經營手札.png">下載圖片</a></div>`,
-    [{ text: '闔上', cls: 'primary' }], { cls: 'sh114-modal' });
+    [{ text: '關閉' }], { cls: 'sh114-modal' });
   },
 
   // ---------- 開啟分享連結 ----------
@@ -298,7 +297,7 @@ const Share114 = {
     if (typeof UI === 'undefined' || !UI.modal) return;
     // 遊戲進行中貼的：正在等玩家選的視窗（營業事件、打烊結算）被蓋掉的話，那一天會走不下去
     if (live && Game.phase !== 'title' && (UI.dlg || document.querySelector('#modal.show, #overlay.show'))) return UI.toast('先把眼前的事情做完，再貼一次連結');
-    if (!r.ok) { UI.modal(`<h2>手札分享</h2><p>${Share114.esc(r.why)}</p>`, [{ text: '知道了', cls: 'primary' }]); return; }
+    if (!r.ok) { UI.modal(`<h2>手札分享</h2><p>${Share114.esc(r.why)}</p>`, [{ text: '知道了' }]); return; }
     Share114.show(r.data);
   },
 };

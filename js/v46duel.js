@@ -99,14 +99,20 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
   //  ・三道菜的卡片：選了犯忌口的菜，卡片換紅框、寫「犯忌口」；用到主題食材的換金框、寫「主題食材」
   //  ・選菜清單：上方再放一排小牌子；犯忌口的菜整張淡紅斜紋、左邊紅條，右上角蓋紅色「忌口」章，
   //    口味標籤裡那個口味劃掉；用到主題食材的菜金框、右上角金色「🥇 食材名」章（css/extra.css 的 v170 段）
-  isTaboo(rid) { const dm = this.dm, r = RECIPE[rid]; return !!(dm && dm.taboo && r && r.tags.includes(dm.taboo)); },
-  isFeat(rid) { const dm = this.dm, r = RECIPE[rid]; return !!(dm && dm.feat && r && r.ing && r.ing[dm.feat]); },
+  // v245：kit 是用在這道菜上的道具（口味、食材會變）
+  isTaboo(rid, kit) { const dm = this.dm, r = this.dishAs(RECIPE[rid], kit); return !!(dm && dm.taboo && r && r.tags.includes(dm.taboo)); },
+  isFeat(rid, kit) { const dm = this.dm, r = this.dishAs(RECIPE[rid], kit); return !!(dm && dm.feat && r && r.ing && r.ing[dm.feat]); },
   ruleBadges(mini) {
     const dm = this.dm, out = [];
-    if (dm.taboo) out.push(`<div class="r170 taboo${mini ? ' mini' : ''}"><span class="r170-ic">忌</span><span class="r170-t"><small>主審忌口</small><b>${UI.tagChip(dm.taboo)}</b></span>${mini ? '' : '<em>這個口味的菜，端上去會扣分</em>'}</div>`);
+    if (dm.taboo) out.push(`<div class="r170 taboo${mini ? ' mini' : ''}"><span class="r170-ic">忌</span><span class="r170-t"><small>主審忌口</small><b>${UI.tagChip(dm.taboo)}</b></span>${mini ? '' : '<em>端上去會扣分</em>'}</div>`);
     if (dm.feat && INGREDIENTS[dm.feat]) {
-      const used = this.slots.some(s => s.rid && this.isFeat(s.rid));
-      out.push(`<div class="r170 feat${used ? ' ok' : ''}${mini ? ' mini' : ''}"><span class="r170-ic">🥇</span><span class="r170-t"><small>主題食材</small><b>${iconImg(dm.feat, 22)}${U.esc(INGREDIENTS[dm.feat].name)}</b></span>${mini ? '' : `<em>${used ? '✓ 已經用上了' : '三道裡至少一道要用到'}</em>`}</div>`);
+      const used = this.slots.some(s => s.rid && this.isFeat(s.rid, s.kit));
+      out.push(`<div class="r170 feat${used ? ' ok' : ''}${mini ? ' mini' : ''}"><span class="r170-ic">🥇</span><span class="r170-t"><small>主題食材</small><b>${iconImg(dm.feat, 22)}${U.esc(INGREDIENTS[dm.feat].name)}</b></span>${mini ? '' : `<em>${used ? '✓ 已經用上了' : '至少一道要用到'}</em>`}</div>`);
+    }
+    const ex = dm.exam;
+    if (ex && ex.k !== 'knot') {   // v245：考題（主題食材跟忌口撞在一起的那一種，前面兩塊牌子就看得出來，不另外掛）
+      const s = this.slots[ex.i], ok = !!(s && (ex.k === 'hand' ? s.chef : s.rid)) && this.examOk(ex, this.dishAs(RECIPE[s.rid], s.kit), s.chef, dm);
+      out.push(`<div class="r170 exam${ok ? ' ok' : ''}${mini ? ' mini' : ''}"><span class="r170-ic">考</span><span class="r170-t"><small>考題</small><b>${U.esc(this.examText(ex, dm))}</b></span>${mini ? '' : `<em>${ok ? '✓ 做到了' : '還沒做到'}</em>`}</div>`);
     }
     return out.length ? `<div class="r170-row${mini ? ' mini' : ''}">${out.join('')}</div>` : '';
   },
@@ -117,22 +123,22 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
   kitLeft(k, i) { return this.kitN(k) - this.slots.filter((x, j) => j !== i && x.kit === k).length; },
   courseHead(i) {
     const C = DUEL_COURSE[i], dm = this.dm;
-    return `第 ${i + 1} 道・${C.name}${C.w !== 1 ? `<em class="dk-w">×${C.w}</em>` : ''}${dm.want ? `<span class="dp46-want">想吃 <b>${dm.want[i]}</b></span>` : ''}`;
+    return `第 ${i + 1} 道・${C.name}${C.w !== 1 ? `<em class="dk-w">×${C.w}</em>` : ''}${dm.want ? `<span class="dp46-want"><i>想吃</i><b>${dm.want[i]}</b></span>` : ''}`;
   },
   pickUI() {
     const dm = this.dm, J = this.judge(), intel = this.intel();
     const many = this.chefs().length >= 3;
     const cards = this.slots.map((s, i) => {
       const r = s.rid && RECIPE[s.rid], K = s.kit && DUEL_KIT[s.kit];
-      const oppTag = intel >= 2 ? (dm.sig === i ? '<em class="dk-sig">對手的招牌菜</em>' : dm.weak === i ? '<em class="dk-weak">對手的弱項</em>' : '') : '';
+      const oppTag = intel >= 2 ? (dm.sig === i ? '<em class="dk-sig">對手招牌</em>' : dm.weak === i ? '<em class="dk-weak">對手弱項</em>' : '') : '';
       const hit = r && dm.want && r.cat === dm.want[i];
-      const tb = r && this.isTaboo(s.rid), ft = r && this.isFeat(s.rid);   // v170
+      const tb = r && this.isTaboo(s.rid, s.kit), ft = r && this.isFeat(s.rid, s.kit);   // v170
       return `<div class="dp46-card ${r && s.chef ? 'full' : ''}${ft ? ' feat170' : ''}${tb ? ' taboo170' : ''}">
         <div class="dp46-ch">${this.courseHead(i)}${oppTag}</div>
         <div class="dp46-cells">
           <button class="dp46-cell dish ${r ? 'set' : ''}" data-act="dp46" data-k="open" data-v="dish" data-i="${i}"><small>菜</small>${r ? `<span class="dp46-v">${iconImg(s.rid, 28)}<b>${r.name}</b></span><span class="dp46-sub"><span class="tier">${'★'.repeat(r.tier)}</span><span class="chip ${hit ? 'hit' : ''}">${r.cat}</span>${tb ? '<em class="s170 taboo">犯忌口</em>' : ''}${ft ? '<em class="s170 feat">🥇 主題食材</em>' : ''}</span>` : '<i>選一道菜</i>'}</button>
           <button class="dp46-cell chef ${s.chef ? 'set' : ''}" data-act="dp46" data-k="open" data-v="chef" data-i="${i}"><small>掌勺</small>${s.chef ? `<span class="dp46-v"><img class="pt small" src="${portraitURL(LOOKS[s.chef], 2)}" alt=""><b>${U.esc(State.name(s.chef))}</b>${r && State.specMatch(s.chef, s.rid) ? '<span class="chip hit">拿手</span>' : ''}${this.shortTag(s.rid, s.chef, s.kit)}</span>` : '<i>選廚師</i>'}</button>
-          <button class="dp46-cell kit ${K ? 'set' : ''}" data-act="dp46" data-k="open" data-v="kit" data-i="${i}"><small>道具</small>${K ? `<span class="dp46-v">${K.icon}<b>${K.name}</b></span>` : '<i>不用</i>'}</button>
+          <button class="dp46-cell kit ${K ? 'set' : ''}" data-act="dp46" data-k="open" data-v="kit" data-i="${i}"><small>道具</small>${K ? `<span class="dp46-v">${this.kitIcon(s.kit)}<b>${K.name}</b>${K.sm ? `<span class="chip">${K.sm}</span>` : ''}</span>` : '<i>不用</i>'}</button>
         </div>
       </div>`;
     }).join('');
@@ -149,7 +155,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
       <div class="duel-opp">對手：${this.opp.map(o => `<span>${U.esc(o.chef)}</span>`).join('、')}${intel >= 2 ? '' : '<small>（招牌菜與弱項還沒打聽到）</small>'}</div>
       <div class="dp46-cards ${intel >= 2 ? 'tags' : ''}">${cards}</div>
       <p class="hint">三道菜的種類不要重複，熟練不到 ${DUEL_MASTERY.raw} 的菜算生疏。${many ? '每位廚師只能掌勺一道。' : '同一個人連續掌勺會累。'}</p>
-    </div>`, [{ text: ready ? '🍽 上菜！' : `還差 ${this.slots.filter(s => !s.rid || !s.chef).length} 道沒排好`, cls: 'primary', disabled: !ready, fn: () => { this.sheet = null; this.go(); } }], { noClose: true, wide: true, cls: again ? 'dp46-again' : '' });
+    </div>`, [{ text: ready ? '🍽 上菜！' : `還差 ${this.slots.filter(s => !s.rid || !s.chef).length} 道沒排好`, cls: 'primary', disabled: !ready, fn: () => { this.sheet = null; this.go(); } }], { noClose: true, wide: true, cls: 'dp46-wide' + (again ? ' dp46-again' : '') });
     const nb = document.querySelector('#modal .modal-body'); if (nb && top) nb.scrollTop = top;
     if (this.sheet) this.drawSheet();
   },
@@ -198,7 +204,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
       const have = DUEL_KIT_ORDER.filter(k => this.kitN(k) > 0);
       list = `<div class="dp46-list kits">
         <button class="dp46-kit ${s.kit ? '' : 'cur'}" data-act="dp46" data-k="kit" data-v=""><b>不用</b></button>
-        ${have.map(k => { const d = DUEL_KIT[k], left = this.kitLeft(k, i); return `<button class="dp46-kit ${s.kit === k ? 'cur' : ''}" data-act="dp46" data-k="kit" data-v="${k}" ${left > 0 ? '' : 'disabled'}><span class="dp46-ico">${d.icon}</span><b>${d.name}</b><small>${d.desc}</small><em>剩 ${Math.max(0, left)}</em></button>`; }).join('')}
+        ${have.map(k => { const d = DUEL_KIT[k], left = this.kitLeft(k, i), fit = this.kitFits(k, s.rid); return `<button class="dp46-kit ${s.kit === k ? 'cur' : ''}" data-act="dp46" data-k="kit" data-v="${k}" ${left > 0 && fit ? '' : 'disabled'}><span class="dp46-ico">${this.kitIcon(k, 24)}</span><b>${d.name}</b><small>${fit ? d.desc : `${d.desc}（${s.rid ? '這道菜' : '這一場'}用不上）`}</small><em>剩 ${Math.max(0, left)}</em></button>`; }).join('')}
         ${have.length ? '' : '<p class="hint">手上沒有臨場道具。行商來的時候有賣；每月的料理踢館贏了，評審也會送一件。</p>'}
       </div>`;
     }
@@ -226,6 +232,7 @@ if (typeof Duel !== 'undefined') Object.assign(Duel, {
       const j = this.slots.findIndex(x => x.rid === ds.v);
       if (j >= 0 && j !== sh.i) { if (s.rid) this.slots[j].rid = s.rid; else delete this.slots[j].rid; }   // 別道已經選了：兩道對調
       s.rid = ds.v;
+      for (const x of this.slots) if (x.kit && x.rid && !this.kitFits(x.kit, x.rid)) delete x.kit;   // v245：換了菜，道具用不上就收回來
       this.sheet = s.chef ? null : { i: sh.i, kind: 'chef', cat: '' };   // 還沒選廚師就接著選
       return this.pickUI();
     }

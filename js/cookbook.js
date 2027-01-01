@@ -102,7 +102,7 @@ const Cookbook = {
       case 'explore': return (r.cuisine === '仙膳' || r.xian ? '夜間探索：祕境深處的仙家奇遇、古食譜' : '夜間探索：古食譜殘頁、路上的奇遇') + '（二周目：書肆每月一卷古食譜殘卷）';
       case 'festival': { const [m, d] = s.fest.split('-'); return `${FESTIVALS[s.fest].name}（${m} 月 ${d} 日）當天，街坊會教你`; }
       case 'bond': return `${COMPANIONS[s.id] ? COMPANIONS[s.id].name : s.id}好感 ${[30, 60, 90][s.i] || 90} 的羈絆事件`;
-      case 'duel': return `${s.m} 月踢館贏過${s.who}`;
+      case 'duel': return `${s.m} 月踢館贏過${First245.on(s.m) ? First245.T[s.m].name : s.who}`;
       case 'story': return s.t;
     }
     return '';

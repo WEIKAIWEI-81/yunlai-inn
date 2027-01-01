@@ -92,7 +92,7 @@ for (const f of onDisk) {
     // 季節版：寫了 cold 的要有 -w；寫了 sea: 1 的還要有 -s、-u。分男女主角的圖兩張都要（名字-f-w.png、名字-m-w.png）
     const has = (x) => fs.existsSync(path.join(root, 'img', 'cg', x + '.png'));
     const need = (k, tail, what) => { for (const x of has(k + '-f') ? ['-f', '-m'] : ['']) if (!has(k + x + tail)) bad.push(`img/cg/ 裡沒有「${k}」${what}的那張圖（${k}${x}${tail}.png）`); };
-    const art = ['art-09.js', 'art-10.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8').replace(/\r/g, '')).join('\n');
+    const art = fs.readdirSync(path.join(root, 'js')).filter((f) => /^art-(09|[1-9]\d)\.js$/.test(f)).map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8').replace(/\r/g, '')).join('\n');
     for (const m of art.matchAll(/^  CG\.(\w+)\.cold = /gm)) need(m[1], '-w', '冬天');
     for (const m of art.matchAll(/^  CG\.(\w+) = \{(?:(?!^  CG\.)[\s\S])*?^    sea: 1,/gm)) { need(m[1], '-s', '春天'); need(m[1], '-u', '夏天'); need(m[1], '-w', '冬天'); }
   }

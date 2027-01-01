@@ -153,9 +153,9 @@ const Banquet = {
     const B = s.banquet; if (!B) return '';
     const why = [];
     if (B.reqs.some(r => !r.ok)) why.push(`菜單缺：${B.reqs.filter(r => !r.ok).map(r => r.text).join('、')}`);
-    if (B.served / B.parties < B.need.served) why.push(`只有 ${B.served}／${B.parties} 桌吃完（要 ${Math.round(B.need.served * 100)}%）`);
+    if (B.served / B.parties < B.need.served) why.push(`只有 ${B.served}/${B.parties} 桌吃完（要 ${Math.round(B.need.served * 100)}%）`);
     if (B.avg < B.need.stars) why.push(`平均 ${B.avg.toFixed(2)} 星（要 ${B.need.stars}）`);
-    return `<div class="rumor ${B.ok ? 'good' : 'bad'}">🏮 包場「${U.esc(B.name)}」${B.ok ? '圓滿成功' : B.near ? '只差一點點' : '失敗'}：${B.served}／${B.parties} 桌吃完、平均 ${B.avg.toFixed(2)} 星。酬金 ${U.n(B.pay)} 文、名聲 ${B.rep ? `${B.rep > 0 ? '+' : ''}${B.rep}` : '不變'}${why.length ? `<br><small>${why.join('；')}</small>` : ''}</div>`;
+    return `<div class="rumor ${B.ok ? 'good' : 'bad'}">🏮 包場「${U.esc(B.name)}」${B.ok ? '圓滿成功' : B.near ? '只差一點點' : '失敗'}：${B.served}/${B.parties} 桌吃完、平均 ${B.avg.toFixed(2)} 星。酬金 ${U.n(B.pay)} 文、名聲 ${B.rep ? `${B.rep > 0 ? '+' : ''}${B.rep}` : '不變'}${why.length ? `<br><small>${why.join('；')}</small>` : ''}</div>`;
   },
   // 接了包場的那一天剛好有人要來踢館：踢館的人改到隔天才來。回傳有沒有改
   dodge(m) {

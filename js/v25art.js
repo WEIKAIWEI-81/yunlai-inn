@@ -109,7 +109,7 @@ const MonArt = {
     return '#c8c8d0';
   },
   formOf(id) { const d = ENEMIES[id]; return (d && (MON_FORM[id] || d.spr)) || 'rat'; },
-  flying(id) { const f = MonArt.formOf(id); return ['bat', 'wisp', 'ghost', 'bird', 'jelly', 'shard', 'bell', 'mirror', 'phoenix', 'crane', 'swordwisp', 'ferry', 'cloud'].includes(f); },
+  flying(id) { const f = MonArt.formOf(id); return ['bat', 'wisp', 'ghost', 'bird', 'jelly', 'shard', 'bell', 'mirror', 'phoenix', 'crane', 'swordwisp', 'ferry', 'cloud', 'mechbird'].includes(f); },
   // 沒有新畫法的怪物用舊的小圖；MonArt.sprite 在 art-04（v43mon）
   old(id) { const d = ENEMIES[id]; return d && typeof ENEMY_SPR !== 'undefined' && ENEMY_SPR[d.spr] ? PX.fromRows(ENEMY_SPR[d.spr], d.pal) : PX.canvas(16, 16); },
   frame() { const t = typeof Explore !== 'undefined' && Explore.t ? Explore.t : 0; return Math.floor(t * 2.2) % 2; },
@@ -159,7 +159,7 @@ const MON_FORM = {
   zombieking: 'king', ferrylord: 'ferry', wuxiang: 'mirror', qianhui: 'mirror', bellsoul: 'bell',
   swordsoul: 'swordsman', yandemon: 'swordsman', skyblade: 'swordsman', shadowblade: 'swordsman',
   halberdsoul: 'general', wargeneral: 'general',
-  blackfox: 'ninetail', frostfox: 'ninetail',
+  blackfox: 'ninetail', frostfox: 'ninetail', cograt: 'cograt', mechbird: 'mechbird',
 };
 
 // ---------- 掛上去 ----------

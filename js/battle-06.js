@@ -660,6 +660,11 @@ const DISH_STORY39 = {
 if (typeof window !== 'undefined') Boot.onLoad(() => {
   if (typeof UI === 'undefined' || typeof Explore === 'undefined') return;
   const E = Explore;
+  // v245：頭目地盤上面那顆「獻上」。帶了好幾道又不知道牠愛吃什麼，就先問要擺哪一道
+  UI.onAct('offer245', function (a, ds) {
+    if (ds.rid) return Bag39.offer(ds.rid);
+    UI.modal('<h2>獻上哪一道？</h2>', [...Dish39.box(Explore.run).map((rid) => ({ text: Dish39.name(rid), fn: () => setTimeout(() => Bag39.offer(rid), 0) })), { text: '先不要' }]);
+  }, 'battle-06.js');
   // 地盤：拿掉探索進度、此地資源
   const rd0 = Layers.below('Explore.render', 'v39dish', E);
   Layers.add('Explore.render', 'v39dish', function () {
@@ -670,7 +675,10 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
         const P = document.querySelector('#panel .ex-panel');
         if (P) {
           ['.ex-nodes', '.ex-res'].forEach((s) => { const el = P.querySelector(s); if (el) el.remove(); });
-          const sm = P.querySelector('.ex-btn[data-op="explore"] small'); if (sm) sm.textContent = `30 分鐘・體力 -${E.exploreCost(f)}・這裡什麼也找不到`;
+          const go = P.querySelector('.ex-btn[data-op="explore"]'), sm = go && go.querySelector('small'); if (sm) sm.textContent = `30 分鐘・體力 -${E.exploreCost(f)}・這裡什麼也找不到`;
+          // v245（作者 2027-01-01）：帶了菜走到這裡，「獻上」原本要先點下面的隨身菜才看得到，放一顆在最上面
+          const box = Dish39.box(r), fav = Dish39.known(f.lair39) && box.find((rid) => Dish39.callable(rid));
+          if (go && box.length) { go.classList.remove('primary'); go.insertAdjacentHTML('beforebegin', `<button class="btn ex-btn primary" data-act="offer245" data-rid="${fav || (box.length === 1 ? box[0] : '')}"><b>🍲 獻上${fav || box.length === 1 ? `『${Dish39.name(fav || box[0])}』` : '一道隨身菜'}</b><small>把菜擺在地上，看看有誰會來</small></button>`); }
         }
       }
     } catch (e) { Dbg.err(e); }

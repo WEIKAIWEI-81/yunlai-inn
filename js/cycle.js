@@ -162,7 +162,7 @@ const Cycle = {
           comps, psk, met, bosses, stock,
           money: Math.round(G.money), tools: G.tools.filter(t => TOOLS[t] && !TOOLS[t].unique),
           potions: { ...(G.potions || {}) }, relics: { ...(G.relics || {}) }, curios: [...(G.curios || [])], warp: G.warp || 0, seeds: { ...(G.seeds || {}) }, po: G.po || 0, skLv: JSON.parse(JSON.stringify(G.skLv || {})),
-          rumors: Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && !MAP_RUMORS[k].omen && G.mapRumors[k] > 0),   // 各地的怪事（v240）下一輪重新聽
+          rumors: Object.keys(G.mapRumors || {}).filter(k => MAP_RUMORS[k] && !MAP_RUMORS[k].omen && !MAP_RUMORS[k].h245 && G.mapRumors[k] > 0),   // 各地的怪事（v240）、隱藏祕境（v245，每一輪開的不一樣）下一輪重新聽
           bestiary: JSON.parse(JSON.stringify(G.bestiary || {})),
         },
       };
@@ -215,14 +215,14 @@ const Cycle = {
     const p = (C.comps && C.comps.player) || C.player || {};
     const stockN = Object.values(C.stock || {}).reduce((s, n) => s + n, 0);
     const facts = {
-      skills: `技能 ${nSk} 個（少掌櫃與 ${nComp} 位夥伴）`,
-      growth: `少掌櫃 Lv ${p.lv || 1}；夥伴 ${nComp} 位的等級與能力`,
-      stock: `食材 ${stockN} 份`,
+      skills: `${nSk} 個（少掌櫃與 ${nComp} 位夥伴）`,
+      growth: `少掌櫃 Lv ${p.lv || 1}・夥伴 ${nComp} 位`,
+      stock: `${U.n(stockN)} 份`,
       money: `${(C.money || 0).toLocaleString()} 文`,
-      rumors: `傳聞 ${(C.rumors || []).length} 則`,
-      recipes: `菜譜 ${Object.keys(C.recipes || {}).length} 道`,
+      rumors: `${(C.rumors || []).length} 則`,
+      recipes: `${Object.keys(C.recipes || {}).length} 道`,
       items: `道具 ${(C.tools || []).length} 件・古玩 ${(C.curios || []).length} 件・後悔寶物 ${Object.values(C.relics || {}).reduce((s, n) => s + n, 0)} 個${C.warp ? `・縮地符 ${C.warp} 張` : ''}`,
-      bonds: `加入過的夥伴 ${(C.met || []).length} 位・打倒過的頭目 ${(C.bosses || []).length} 隻`,
+      bonds: `夥伴 ${(C.met || []).length} 位・頭目 ${(C.bosses || []).length} 隻`,
     };
     const rows = INHERIT.map(o => `<div class="ih-row on sum"><b>✓ ${o.name}</b><span class="ih-cost">${facts[o.id] || ''}</span><small>${o.desc}</small></div>`).join('');
     return `<h2>第 ${rec.cycle + 1} 周目・繼承</h2>
@@ -250,16 +250,7 @@ const Cycle = {
       if (!Cycle.ng() && d && (NG_RUMORS.includes(d.rumor) || d.ng)) return '';   // 作者 2026-12-21：二周目才開放的地方，一周目整張卡片不出現
       return h;
     }, Secrets);
-    // 上一輪打倒過頭目的傳說祕境：免名聲門檻；白天外出一定帶回地圖
-    for (const a in AREA_BOSS) {
-      const d = SECRETS.area[a]; if (!d) continue;
-      for (const c of d.conds) {
-        if (!/^名聲/.test(c.text)) continue;
-        const ok0 = c.ok, t0 = c.text;
-        c.ok = () => Cycle.beat(AREA_BOSS[a]) || ok0();
-        Object.defineProperty(c, 'text', { configurable: true, get: () => Cycle.beat(AREA_BOSS[a]) ? `${t0}（上一輪打倒過頭目：免）` : t0 });
-      }
-    }
+    // 上一輪打倒過頭目的祕境：白天外出一定帶回地圖（名聲和客棧等級的條件在 sys-01 的 AreaMemo.AGAIN，v245 起打倒過也要看）
     const exp0 = Layers.below('Secrets.onExpedition', 'cycle', Secrets);
     Layers.add('Secrets.onExpedition', 'cycle', function (who, loc, power) { return exp0.call(this, who, loc, MAP_AREA[loc.id] && Cycle.beat(AREA_BOSS[MAP_AREA[loc.id]]) ? Infinity : power); }, Secrets);
     // 夥伴（重新）加入：套上上一輪的等級、能力（好感在 story-06 的 Bond46.start：照上一輪從 30、60、90 開始）
@@ -365,13 +356,13 @@ const SIDE_FULL = {
   s5: () => !!(G.dungeon.flags.moExamDone || G.dungeon.flags.moExam === 'stay'),
 };
 const Collect = {
-  sides() { return QUESTS.filter(q => q.kind === 'side' && !q.heart); },
+  sides() { return QUESTS.filter(q => q.kind === 'side' && !q.heart && (!q.h245 || Hide245.story(q.h245))); },   // v245：隱藏祕境只算這一輪有專屬任務的
   sideDone(q) { if (!q.started()) return false; if (SIDE_FULL[q.id]) return SIDE_FULL[q.id](); if (q.full) return q.full(); return !!q.result(); },
   items() {
     const comp = Object.keys(COMPANIONS).filter(id => id !== 'player');
     const mains = QUESTS.filter(q => q.kind === 'main');
     const sides = Collect.sides();
-    const enemyIds = Object.keys(ENEMIES);
+    const enemyIds = Object.keys(ENEMIES).filter((id) => Hide245.foeOk(id));
     const B = G.bestiary || {};
     return [
       { key: 'comp', name: '夥伴', have: comp.filter(id => G.companions[id]).length, total: comp.length },

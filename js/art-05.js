@@ -4623,13 +4623,13 @@ const MSKI49 = {
     來日荊棘: ['m_sandthorn', 0, 'sand'], 砂丘崩塌: ['m_sandslide', 0, 'sand'], 歲月一刻: ['clock', 0, 'gold'], 光陰逆流: ['loop', 0, 'gold'],
     // —— v172（2026-12-21）：後來加的妖物、異種，招式原本沒有登記，單體一律是爪痕、群體一律是漩渦，這裡補上各自的圖案 ——
     菌絲纏咬: ['m_vine', 0, 'venom'], 迷魂孢子: ['m_miasma', 0, 'venom'], 呼喚蜥群: ['m_horde'], 屍牆: ['m_horde', 0, 'ghost'],
-    冰枝穿刺: ['m_sting', 0, 'ice'], 紅蓮焚脈: ['m_burstfire', 0, 'ember'], 熔晶崩擊: ['m_lavafist', 0, 'ember'], 引魂燈火: ['m_wisps', 0, 'ghost'],
-    忘川鎖魂: ['chain', 0, 'ghost'], 冰瓣飛旋: ['m_snow', 0, 'ice'], 凝霜鱗粉: ['m_mist', 0, 'ice'], 璇璣絲網: ['sk74_net', 0, 'brass'],
-    金翎飛刃: ['m_mechblade', 0, 'brass'], 天淵一劍: ['m_onesword', 0, 'steel'], 九劍穿雲: ['m_myriadswords', 0, 'steel'], 星河倒灌: ['m_xiawave', 0, 'star'],
+    冰枝穿刺: ['m_sting', 0, 'ice'], 紅蓮焚脈: ['m_burstfire', 0, 'ember'], 熔晶崩擊: ['m_lavafist', 0, 'heart'], 引魂燈火: ['m_wisps', 0, 'moon'],
+    忘川鎖魂: ['chain', 0, 'ghost'], 冰瓣飛旋: ['m_snow', 0, 'moon'], 凝霜鱗粉: ['m_mist', 0, 'ice'], 璇璣絲網: ['sk74_net', 0, 'brass'],
+    金翎飛刃: ['m_mechblade', 0, 'gold'], 天淵一劍: ['m_onesword', 0, 'steel'], 九劍穿雲: ['m_myriadswords', 0, 'steel'], 星河倒灌: ['m_xiawave', 0, 'star'],
     星環橫掃: ['m_gearsweep', 0, 'star'], 鬼甲斬: ['m_boneblade', 0, 'ghost'], 攝魂鼓聲: ['drum', 0, 'ghost'], 明珠映光: ['orb', 0, 'water'],
-    瓊花亂墜: ['sk74_petals', 0, 'ice'], 淵鱗絞殺: ['m_tentacle', 0, 'deep'], 碎礁巨鉗: ['m_pincer', 0, 'deep'], 照影換面: ['m_manymasks', 0, 'shade'],
+    瓊花亂墜: ['sk74_petals', 0, 'ice'], 淵鱗絞殺: ['m_tentacle', 0, 'deep'], 碎礁巨鉗: ['m_pincer', 0, 'deep'], 照影換面: ['m_manymasks', 0, 'ice'],
     裂鏡千刃: ['m_shard', 0, 'shade'], 熔礦重擊: ['m_zombiefist', 0, 'ember'], 冥火奔踏: ['m_hoof', 0, 'ghost'], 寒冰重拳: ['m_jadefist', 0, 'ice'],
-    齒藤纏絞: ['m_vine', 0, 'brass'], 墜星咒: ['m_starfall', 0, 'star'], 狼煙焚野: ['m_fireplume', 0, 'ember'], 霞火吐息: ['m_dragonbreath', 0, 'ember'],
+    齒藤纏絞: ['m_vine', 0, 'brass'], 墜星咒: ['m_starfall', 0, 'shade'], 狼煙焚野: ['m_fireplume', 0, 'blood'], 霞火吐息: ['m_dragonbreath', 0, 'xia'],
     珊瑚棘刺: ['m_sandthorn', 0, 'blood'], 撲影撕咬: ['m_bite', 0, 'shade'], 仰天長嚎: ['m_roar'], 一劍問心: ['m_onesword', 0, 'moon'],
     // —— 比武的對手（MSK42.HUMAN） ——
     醉拳連打: ['m_zombiefist', 0, 'ember'], 酒葫蘆橫掃: ['wave', 0, 'ember'], 一刀斷雪: ['m_onesword', 0, 'ice'], 酒葫蘆砸腳: ['m_slam'],
@@ -4640,6 +4640,7 @@ const MSKI49 = {
     月下一掌: ['m_jadefist', 0, 'moon'], 狐尾橫掃: ['m_firetail', 0, 'moon'], 月影一掌: ['m_jadefist', 0, 'shade'],
     蝶翅急刺: ['m_wing', 0, 'moon'], 鱗粉漫天: ['sparkle', 0, 'moon'], 蝶影急刺: ['m_wing', 0, 'shade'],
     彎刀急斬: ['saber'], 流沙捲地: ['m_sandwhirl'], 幻身一斬: ['m_shadowblade', 0, 'shade'],
+    槍桿直搗: ['m_spear'], 鐵槍橫掃: ['m_cleave'], 銀針封穴: ['m_spear', 0, 'moon'],
     血手一抓: ['m_rotclaw', 0, 'blood'], 剔骨刀橫掃: ['m_cleave', 0, 'blood'], 鼓槌重敲: ['drum', 0, 'blood'], 噬氣一指: ['m_voidfinger', 0, 'shade'],
     全力一擊: ['m_slam'], 快攻: ['saber'],
     // —— 表上沒有的妖物用的通用招式名 ——
@@ -4742,6 +4743,7 @@ const MSKI49 = {
 //  ・沿用全遊戲一致的 MonPix(16) 16×16 點陣風格（24×24 設計座標、#1c1420 自動描邊、左上受光／右下陰影）
 //  ・每道菜依實際菜色設計專屬器皿、主菜造型、配色與點綴，不再共用同一個 8×8 類別剪影
 //  ・客棧實景（出菜口、跑堂端菜）自動以 MonPix(10) 繪製不變形的小尺寸版本；點菜泡泡直接顯示 1:1 清晰圖示
+//  ・v246 起介面上的 16×16 菜圖改成一格一格點的（`ART`、`QUEST_ART`，器皿共用 `VES`、顏色共用 `INK`），新菜要在 `ART` 加一行、在 `SPECS` 加一份小圖的規格
 //  （載入順序：接在 v49ui.js 之後）
 // ============================================================
 
@@ -5604,8 +5606,8 @@ const DishIcon = (function () {
       // 清茶：淡青瓷杯＋翠綠清茶＋漂浮茶葉
       P.d(10.4, 9.2, 'G', 2.4, 1.1);
     }, fxSteam()],
-    mintea: ['tallCup', { v: '#d8f4ec', u: '#58b890', a: '#68d898' }, (P) => {
-      // 薄荷涼茶：高身冰青杯＋亮綠薄荷茶＋杯口鮮綠薄荷雙葉
+    mintea: ['tallCup', { v: '#dcf0c4', u: '#a8c458', a: '#c8da70' }, (P) => {
+      // 薄荷涼茶：高身琉璃杯＋淡黃綠的茶湯＋杯口鮮綠薄荷雙葉（跟大圖同色）
       P.e(15.8, 5, 3, 1.6, 'g').e(18.6, 7.2, 2.4, 1.6, 'g');
       P.d(8.6, 9.4, 'w', 1.4, 3.4);
     }],
@@ -6124,48 +6126,261 @@ const DishIcon = (function () {
   };
 
   // ============================================================
-  //  36 道支線「請吃一道菜」專屬規格（v32qdish.js）
+  //  16×16 的菜圖（v246）：一格一格點的。介面、點菜泡泡都用這裡的；上面的 FORMS、SPECS 只剩客棧裡 10×10 的小菜圖（出菜口、跑堂端的菜）在用，還有器皿的顏色和蒸氣、星芒
+  //  ・一道菜：[器皿, 顏色, 從第幾列開始畫, '一列/一列/…']。每列 16 格，一個字母一點，'.' 不畫；描邊由 MonPix 自動加，所以最外面一圈（第 0、15 格）盡量空著
+  //  ・器皿共用 VES，碗盤的角度、大小、光從左上來才會一致；顏色沒寫 v（本色）、u（花邊）就照 SPECS
+  //  ・字母：1 亮、2 本色、3 暗、4 最暗、5 花邊、8 花邊暗、6 湯面（s）、7 湯面暗、9 湯面亮，其他看 INK；一道菜自己的顏色寫在第二項，蓋過 INK
   // ============================================================
-  const QUEST_SPECS = {
-    'lian.1':     ['soupBowl', { v: '#7ca0b8', u: '#e0f0ff', a: '#f4f4ec', b: '#dce4d4' }, (P) => { addLotusPetal(P, 12, 9.8, 'a'); }, fxSteam()],
-    'lian.3':     ['feast',    { v: '#c49438', u: '#fff0a0', a: '#ffffff', b: '#f8e498' }, (P) => { addLotusPetal(P, 12, 9.2, 'a'); }, fxCombo(fxSteam(), fxGlint([[1, 2], [14, 1]], '#fff4a0', true))],
-    'mo.1':       ['clayPot',  { v: '#7a6858', u: '#b8a890', a: '#f8f6ee', b: '#f4f0e4' }, (P) => { P.e(12, 10.2, 6.2, 2.4, 'a'); }, fxSteam()],
-    'shan.2':     ['teacup',   { v: '#9c7858', u: '#6a482c', a: '#f0e0b0' }, null, fxSteam()],
-    'jiu.1':      ['winePot',  { v: '#e8d8b0', u: '#d8a438', a: '#f8dc68' }, (P) => { addOsmanthus(P, [[18.4, 15.6], [14.6, 7.6]]); }, fxSteam()],
-    'xuan.2':     ['riceBowl', { v: '#7c9874', u: '#dce8d0', a: '#f4f2e4', b: '#94b868' }, (P) => { P.e(12, 12.2, 7.2, 2.2, 'b', true).d(10, 9.6, 'G', 2, 1.4); }],
-    'jinling.1':  ['congee',   { v: '#b47858', u: '#70442c', a: '#f4e8d0' }, (P) => { P.e(12, 12.2, 4.6, 1.8, 'n', true); }, fxSteam(), { spoon: true }],
-    'shenyan.1':  ['noodle',   { v: '#a83424', u: '#f0c050', a: '#f8e8c0', b: '#d8381c' }, (P) => { addChili(P, [[8.4, 10.6], [13.4, 11.4]]); }, fxSteam()],
-    'aishan.2':   ['roastLeg', { v: '#946238', u: '#d09858', a: '#a84c20' }, (P) => { P.d(9, 11.4, 'y', 2, 1.6).d(12.6, 12.6, 'y', 1.8, 1.4); }, fxSteam()],
-    'baizhi.1':   ['soupBowl', { v: '#a86c48', u: '#e8c488', a: '#f0d898', b: '#d8a868' }, (P) => { addGinseng(P, 10.4, 9.8); addDates(P, [[15.2, 10.8]]); }, fxSteam()],
-    'baizhi.3':   ['teapotSet',{ v: '#68382c', u: '#d89844', a: '#b85028' }, (P) => { addLingzhi(P, 18.6, 11.4, 'R', 'y'); }, fxSteam()],
-    'moyu.2':     ['winePot',  { v: '#485068', u: '#98a4c0', a: '#ebe4cc' }, null, fxSteam()],
-    'aniu.3':     ['noodle',   { v: '#9e886c', u: '#d8ccb8', a: '#f4e6b4', b: '#e4d498' }, (P) => { P.e(8, 10.2, 2.8, 1.6, 'g'); }, fxSteam()],
-    'sunpo.1':    ['gaiwan',   { v: '#a8643c', u: '#f0c878', a: '#e0982c' }, null, fxSteam()],
-    'qiushui.1':  ['grillFish',{ v: '#6a482c', a: '#c88040', b: '#8c5428' }, (P) => { addScallion(P, [[11.6, 14]]); }, fxSteam()],
-    'laohuai.1':  ['teacup',   { v: '#c89854', u: '#f0d080', a: '#f4b838' }, (P) => { P.d(10.6, 9.2, 'w', 2.2, 1.2); }, fxSteam()],
-    'xiefu.1':    ['omelet',   { v: '#a89478', u: '#78644c', a: '#e8b440' }, (P) => { P.e(14.8, 13.4, 2.4, 1.8, 'N'); }],
-    'lubu.1':     ['naan',     { a: '#b86c34', b: '#944820' }, (P) => { P.e(12, 12.6, 3.2, 2.6, 'R', true); }],
-    'haire.1':    ['clayPot',  { v: '#486c88', u: '#a8d0ec', a: '#d4dce4', b: '#f4f4ec' }, (P) => { P.e(9, 9.8, 3.2, 2, 'a'); addTofuCubes(P, [[13.2, 9.6]]); }, fxSteam()],
-    'tiangu.1':   ['congee',   { v: '#c89048', u: '#f4d068', a: '#9c3638' }, (P) => { P.e(12, 11.4, 4.4, 1.8, 'y', true); }, null, { spoon: true }],
-    'hailao.1':   ['chiliBasin',{ v: '#4c3834', u: '#e04828', a: '#f4eae0', b: '#d42414' }, (P) => { P.e(9, 11, 3, 1.8, 'a').e(14.6, 11.4, 3, 1.8, 'a'); addChili(P, [[11.4, 9.6]]); }, fxSteam()],
-    'zhongwan.1': ['soupBowl', { v: '#e8e0d4', u: '#d08890', a: '#faf6ec', b: '#f4ecd8' }, (P) => { P.e(12, 10.6, 5.2, 2.4, 'a').d(11.4, 9.6, 'y', 1.6, 1.4); }],
-    'qing.4':     ['wineJar',  { v: '#6c8878', u: '#e04838', c: '#d83028' }],
-    'jiu.4':      ['goblet',   { v: '#d8e4f4', u: '#94b8e8', a: '#eef4ff' }, (P) => { addLotusPetal(P, 12, 6.4, 'w'); }, fxGlint([[14, 1]], '#e0ecff')],
-    'xuan.4':     ['soupBowl', { v: '#7a6858', u: '#b8a890', a: '#b84c28', b: '#d4b888' }, (P) => { addLingzhi(P, 12, 9.2, 'R', 'y'); }, fxSteam()],
-    'jinling.4':  ['skewer',   { a: '#f0a830', b: '#ffe070' }, (P) => {
-      // 金鈴糖人：竹籤上的琥珀金小糖人
-      P.e(15.6, 7.6, 3.2, 3.2, 'a').e(11.6, 12.2, 4, 3.4, 'a').d(14.6, 6.6, 'w', 1.4, 1.2);
-    }],
-    'shenyan.4':  ['winePot',  { v: '#c84234', u: '#f4c850', a: '#f4d878' }, null, fxSteam()],
-    'aishan.4':   ['ribs',     { v: '#84542c', u: '#c48848', a: '#a84820' }, (P) => { P.d(8, 12.6, 'y', 1.8, 1.5).d(14, 12.6, 'y', 1.8, 1.5); }, fxSteam()],
-    'baizhi.4':   ['tallPot',  { v: '#6c4034', u: '#d8a448', a: '#f0d898', b: '#7a4224' }, (P) => { addGinseng(P, 9.6, 7.2); addLingzhi(P, 14.6, 7.4, 'R', 'y'); }, fxSteam()],
-    'sunpo.3':    ['mooncake', { a: '#4a7a40', b: '#78ac64' }],
-    'lubu.3':     ['slicedMeat',{ v: '#583424', u: '#d8a040', a: '#8c281c', b: '#c45840' }, null, null, { board: true }],
-    'haire.3':    ['soupBowl', { v: '#386890', u: '#98d4f4', a: '#f08460', b: '#dcecf4' }, (P) => { P.e(9, 10.6, 3, 1.8, 'w'); addShrimp(P, 14.8, 10.6, 'a'); }, fxSteam()],
-    'tiangu.3':   ['clayPot',  { v: '#783430', u: '#c87868', a: '#8c262c', b: '#742028' }, (P) => { P.e(12, 10.8, 6.2, 2.2, 'a', true).d(9.6, 10.4, 'P', 1.8, 1.2); }, fxSteam()],
-    'zhongwan.3': ['teacup',   { v: '#c84438', u: '#f4c850', a: '#f0c848' }, (P) => { addOsmanthus(P, [[9.6, 9.4], [13.8, 9.6]]); }, fxSteam()],
-    'huiming.1':  ['porkSquare',{ v: '#749478', u: '#dce8d8', a: '#9e5428', b: '#c8783c' }, null, fxSteam(), { string: true }],
-    'xueshou.1':  ['congee',   { v: '#4c6c8c', u: '#c8dcf0', a: '#fbfbf8' }, (P) => { P.e(9.4, 11.2, 2.6, 1.6, 'W').e(14, 11.4, 2.4, 1.5, 'W'); }, fxSteam(), { spoon: true }],
+  const INK = {
+    w: '#fffaf0', W: '#e4dac6', X: '#bcae9a', c: '#fbe8b4', C: '#dcb870', y: '#ffd84a', Y: '#dc9a22', f: '#f8a040', F: '#c8621c',
+    r: '#ec4a32', R: '#ac261e', D: '#6e1618', n: '#c08048', N: '#8a4a24', K: '#542a16', k: '#2e1c1c', g: '#70c444', G: '#35803a',
+    l: '#bce86c', p: '#fab0a0', P: '#dc7068', b: '#a4dcf8', B: '#4c90d4', s: '#ccd2da', S: '#8c94a4', t: '#70d4b8', T: '#2e8a7c',
+    v: '#b890e8', V: '#7050b0', e: '#fff8c8', h: '#ffffff', q: '#6a4c38',
+  };
+  const VES = {
+    bowl: [4, '....11111111..../..116666666611../.16666666666662./.16666666666662./.21666666666623./.22111111111233./..222222222233../..555555555558../...2222222333.../....22223333..../.....444444.....'],   // 湯碗：看得到湯面
+    rice: [8, '.11111111111122./.22222222222233./.55555555555558./..222222222333../...2222223333.../....22233333..../.....444444.....'],   // 飯碗：飯堆高，碗口在前面
+    plate: [10, '....11111111..../..111666666111../.11166666666122./..322222222233../.....444444.....'],   // 圓盤
+    pot: [4, '.....111111...../...1166666611.../..166666666662../.41666666666624./.42166666666234./..221111111233../..222222222233../..555555555558../..222222222333../...2222223333.../....44444444....'],   // 砂鍋：兩邊有耳
+    crock: [4, '....11111111..../...1666666661.../...1166666611.../...2111111123.../..222222222233../.22222222222333./.25555555555583./.22222222222333./..222222222333../...2222223333.../....44444444....'],   // 燉盅：口小身子圓
+    steamer: [8, '..666666666666../.11111111111122./.22222222222223./.44444444444444./.22222222222223./.22222222222233./..444444444444..'],   // 蒸籠
+    stand: [8, '.11111111111122./.22222222222233./..555555555558../...3222222233.../......2233....../.....222233...../...4444444444...'],   // 仙膳的高腳盤
+    board: [11, '.11111111111112./.22222222222223./.33333333333334./..44........44..'],   // 木板
+    iron: [10, '....22222222..../..222666666222../.12266666666223./..322222222233../.....444444.....'],   // 黑鐵盤
+    pan: [3, '.11111111111112./.16666666666662./.16666666666662./.16666666666662./.16666666666662./.16666666666662./.16666666666662./.16666666666662./.33333333333334./.44444444444444./..4..........4..'],   // 烤魚的長鐵盤
+    cup: [5, '...1111111111.../..166666666661../..166666666662../..216666666623../..221111111233../..222222222233../..555555555558../...2222222333.../..112222333322../....44444444....'],   // 茶杯
+    flask: [1, '....11........../...1222........./....23........../....23........../...1223........./..122233......../..122223......../.1222233......../.5555558.1111.../.1222233166662../.2222333211123../.2222333222233../..22333..2233.../...444....44....'],   // 酒壺一只、酒杯一只
+    teapot: [2, '.......11......./.......23......./.....112223...../....55555558..1./..2211222223.12./.2..1222222233../.2.11222222223../.2.12222222223../.2.12222222233../..221222222233../....222222333.../.....222333...../.....444444.....'],   // 茶壺
+  };
+  const ART = {
+    // ---- 飯、麵、粥 ----
+    noodle: ['bowl', { s: '#d89a4c' }, 1, '............nN../...........nN.../...ggg....nN..../..glgGg..nNc..../..GgGgGccccCcc../.1GglGcCCCcccCC./.1cGGccccCCCccc./.21CCCcccccCC23.'],   // 陽春麵
+    friedrice: ['rice', { a: '#ffe488', A: '#e0b048' }, 2, '.....aaaa......./...aayyYaaga..../..aaayyYaaaaa.../..agaYYaayyYaA../..aaaaaaayyYaA../.1ayyYagaYYaaA2./.21AyYAaaAAgA23.'],   // 蛋炒飯
+    datecongee: ['bowl', { s: '#f6eedc' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..11rR666SS611../.16rrRR666rR662./.16RRRD66rrRR62./.21666666RRRD23.'],   // 紅棗粥
+    labacongee: ['bowl', { s: '#a85a48' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..11rR666SS611../.16rrRDyy66rR62./.16RRDyyYw6RD62./.2166w6YYwW6623.'],   // 臘八粥
+    dandan: ['bowl', { s: '#d8381c' }, 1, '............nN../...........nN.../.....nnn..nN..../....nnNnnnN...../..1nnNnnNnncr1../.1rNnNnnNnNCCr2./.1rcCNggNcccCr2./.21rccCgGCCrr23.'],   // 擔擔麵
+    wonton: ['bowl', { s: '#f4dc9c' }, 2, '......w.ww....../.....wWwwWw...../.....wppPwW...../..w.wqwwWWqw.w../.1wwWwqqqwwWwW2./.1wppPwgGwppPW2./.21wWWWg6gwWW23.'],   // 鮮蝦雲吞
+    yangzhou: ['rice', null, 2, '.....cppc......./...ccpPrpcgc..../..cgcPccPcccc.../..cccccyyYcppC../..crRcgyyYpPcC../.1cRRccYYcrccC2./.21CCgCcccCCC23.'],   // 煙水炒飯
+    jianbing: ['', { a: '#f8d078', A: '#d08c34', b: '#f4ecdc', B: '#ccbca4' }, 1, '.......ggcc...../.....ggcyGcgg.../....GgcyyrcGga../....aacccrcaaaA./...aaaaaaaaaaaA./...aNaaaNaaNaAA./...aaaNaaaaaaA../..baaaaaaNaaAA../..bbaNaaaaAAB.../..bbbbaaAABbB.../..bbbbbbbbbB..../..brbbbrbbBB..../..bbbbbbbBB...../...BBBBBBB......'],   // 煎餅
+    porkrice: ['rice', null, 1, '.....nnn......../...nnNnnnn....../..nnNnnNnnwww.../..NnnNnnNwyyYw../..wNNgNNwwYYww../..wwwGgwwwwwwW../.1wwwwwwwwwwWW2./.21WwwWWwwWWW23.'],   // 滷肉飯
+    crabcongee: ['bowl', { s: '#f8ecd0' }, 1, '..rr........rr../.rr..r....r..rr./.rr.rr1111rr.rR./..rrrR6666RrrR../..1RrrrrrrrrR1../.166RreyyerR662./.1gg6RRRRRR6gg2./.21666666666623.'],   // 海鮮蟹粥
+    beefnoodle: ['bowl', { s: '#b8743c' }, 1, '............nN../...........nN.../...nnnn...nN..../..nNppNn.nNn..../..NnnnNKnnnnNc../.1KNNNKnNppNKcc./.1glcccNnnnNwwW./.21GlcCCKNKwwW3.'],   // 牛肉拉麵
+    pilaf: ['plate', { u: '#f0c860', s: '#e8a838' }, 2, '.....nnnn......./....npnnnN....../....nnnnNNw...../...yNNnNNNyy..../..yyfNNNNyyfy.../..yyyyyfyyyyyY../.1yfyyyyyyfyyY1./.1yyyYyfYyyYYY2./.11YYYYYYYYYY22./.12266666666223.'],   // 手抓飯
+    goldeggrice: ['rice', { u: '#ffe880' }, 2, '.....eyyy......./....eyyyyYw...../..wwyyyfyYYww.../..wwyyffyYYwwW../..wwwYYYYYwwwW../.1wwwwwwwwwwWW2./.21WwwWWwwWWW23.'],   // 霞光金蛋飯
+    lampcongee: ['bowl', { s: '#f2f0e6' }, 1, '......yyy......./......yey......./.....1yeY1....../...11hhYYbb111../.1gwwhWbbwWb662./.166WWb66Wb6gg2./.166g6666666622.'],   // 守燈人的海粥
+    mirrornoodle: ['bowl', { s: '#e0c8f0' }, 1, '............nN../...........nN.../...www....nN..../..wwyyw..nNYy.../..wyyYwccccyyY../.1WwYYWCCCcYyyY./.1cWWWccCCCcYYc./.21CCCccccCCC23.'],   // 莫回頭麵
+    thunderrice: ['rice', { u: '#ff7030' }, 1, '......bb......../.....vbvvv....../...ccvvyyvVc..../..ccvvyyvvVcf.../..cfcVvyyvVccC../..cccfVVVVcfcC../.1ccfccccccccC2./.21CCcfCCcCCC23.'],   // 火鹽鳳卵飯
+    baiguocongee: ['bowl', { s: '#f8f4ea' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..116yy66SS611../.16yyyY66yy6662./.16YyY66yyyY662./.21666g66YY6623.'],   // 無相白果粥
+    suichurice: ['pot', { s: '#fff6e4' }, 1, '.....rr..nnn..../...rrprRnNcNn.../..rprRRqNcccN.../..rRRqrrqNcNqw../..wqqrprRqqqww../..wwrprRRqwwww../.41wrRRqwgwww24./.421qqwwwwww234.'],   // 歲除臘味飯
+    // ---- 湯羹 ----
+    tofusoup: ['bowl', { s: '#f4d478' }, 4, '....1eeyyy11..../..1yyewwwWey11../.1yeeywwwWegyy2./.1ywwWyWWXywww2./.21WWXeyggyWW23.'],   // 蛋花豆腐羹
+    radishsoup: ['bowl', { s: '#ecd29c' }, 2, '......nnn......./....wnnnNNw...../....WnNNNNW...../..1wwwqqqqwww1../.16wwwW66wwwwW2./.16WWWXgg6WWWX2./.216666666gg623.'],   // 蘿蔔排骨湯
+    homesoup: ['bowl', { s: '#ecd6a4' }, 1, '............sS../...........sS.../..........sS..../....nnn11sS1..../..1nNcNn6SSww1../.1nNcccNn6wwwW2./.16NNcNNq6WWWX2./.216ccCgg666623.'],   // 思鄉清湯
+    slowsoup: ['crock', { s: '#c87c3c' }, 1, '...cccqnnNw...../..cqcqcnnNNq..../..ccCccqNNNqrr../..cqcqcqwWqrrR../...ccc16qq6qRD../...116666666611./...2111111123...'],   // 老火靚湯
+    boiledsilk: ['bowl', { s: '#f8f0dc' }, 2, '......ppgr....../....wPrrpPww..../...WwWprrWwWw.../..wWwWwWwWwWwW../.1wWwWwWwWwWwW2./.1wWrWwWgWwWwW2./.21WwWwWwWwWr23.'],   // 大煮乾絲
+    muttonsoup: ['bowl', { s: '#f4ead4' }, 3, '.....nnnn......./....nPPnNwww..../..1nPwPNqwwwW1../.16NNNNqnnqWX62./.16gCcC6nPPnNg2./.216CcCgNNNN623.'],   // 當歸羊肉湯
+    eightsoup: ['bowl', { s: '#e8b45c' }, 2, '......nnn......./....gnNcNnyy..../...ggnNNNnyYy.../..1qccqqqyYyYq../.1wccCCqrqqqgg2./.1qcCCqrrRqgGq2./.2166y66RRy6623.'],   // 八寶珍湯
+    fishball: ['bowl', { s: '#e0cc84' }, 3, '......hww......./....11wwwW11..../..1166WwWX6611../.16hww6XX6hww62./.1hwwwW6g6wwwW2./.21wWWXglg6WWX3.'],   // 桃溪魚丸湯
+    fotiaoqiang: ['crock', { s: '#e89c30' }, 1, '...pqnyNNqyy..../..rrpqNNqeyyY.../..rRrqqqqyyYq.../..qrRqnNnqYqnn../...qq1nccNqnN.../...1166NN66611../...2111111123...'],   // 佛跳牆
+    yanduxian: ['pot', { s: '#f8f0dc' }, 1, '......yy......../.....eyYY......./...ppyYyYqcc..../..prrpYYqcCcC.../..rwrRqqcCccC.../..qRRqnnnqCcqe../.4eyq6wwwwqqeY4./.42Yyg6ppp6gY24.'],   // 醃篤鮮
+    bamboosoup: ['bowl', { s: '#e8f0b8' }, 2, '.....y....y...../....eyY..eyY..../...eyYyY.yYyY.../..1yYyYYnnnYyY../.16YYYqnNcNnYY2./.166g6nNccNNn62./.21666gNNcNN623.'],   // 筍菇清湯
+    chickensoup: ['pot', { s: '#f0c058' }, 1, '..........ww..../.........wWw..../.....yyyyW....../....yeyyYq11..../..nnnyyYYqnnn.../..nNcNYYqnNcNn../.4NcccNqNNcccN4./.42cNcggyNcNc24.'],   // 香菇雞湯
+    fishtofu: ['pot', { s: '#f4ecd8', a: '#a8c0d0', A: '#64809a', q: '#3c4c60' }, 2, '.....aaaA......./...waaaaqAA...../..waawaaaqAAwww./..aawkwaaqAqwwW./..aaawaaqAAqWWX./.41Waaaqqq6gww4./.426WWgg66wwW24.'],   // 魚頭豆腐煲
+    ginsengchicken: ['bowl', { s: '#f0c870', a: '#f8dc8c', A: '#cc9034', h: '#fff8dc', q: '#8c5820', c: '#f8ecd0', C: '#b88c54' }, 1, '...........wWw../....gg...aaW..../..ahaGaaqhaaa.../.ahhaaaaqaaaaA../.ahaaaaaqaaaAA../.aaaqccccCqAAA../.1AqccCccccCqA2./.16ccC6ccC6cCg2./.21rC66cC66rg23.'],   // 人參燉雞
+    goldcarpsoup: ['bowl', { s: '#f8ecc0' }, 2, '...........f..../....yyy...fF..../...yeyfy.qfF..../..ykyfyFYffF11../.1yyyYfyfFqwww2./.16YYFYFFqgwwW2./.216qFFF66gWX23.'],   // 金鯉羹
+    cloudfeast: ['bowl', { s: '#f8e8b4', B: '#b4cce8' }, 1, '......hh......../...rr.hbbh.ccc../..rffRhyyhcCcCc./..RRRRqhhqqCCCq./..1qnq6rR6gGgq1./..hh66hhh66hhh../.hhhhhhhhhhhhhh./.hhBhhhhBhhhBhh./.hBBBhhBBBhBBBh./..BB.BBB.BBB.B..'],   // 雲霧八珍
+    moondewsoup: ['bowl', { s: '#5878d4' }, 2, '......hh.h....../.....hbbhbh...../....1qhhhbq1..../..116yy6qqb611../.166yy666666b62./.16eyy6666y6h62./.216eyyyyy66623.'],   // 瑤池月露羹
+    xiafeast: ['stand', { a: '#ffb0b4', A: '#e8708c', h: '#ffe4dc', q: '#883454' }, 1, '..tttt..yy....../.teettT.fyff..../.TTTTTqgqqfyf.../..qtTqaGaaqfF.../..qtqahaqaAqf.../..llqaaaqaAfFq../.lgglqaaqAqglgG./.1GGgGqAAqGGgG2.'],   // 流霞仙宴
+    guibeisoup: ['bowl', { s: '#a8f0e8', q: '#143c44' }, 1, '....tTtTtTtT..../...TtTtTtTtTt.../..tTtTtTtTtTtT../..tTtTtTtTtTtT../..1TTtTwwTtTT1../.166qTwwwwTq662./.16h6qwhwwq6h62./.2166h6ww666623.'],   // 玄貝清湯
+    tidefeast: ['stand', { a: '#dce8f4', A: '#94b4d0', q: '#14405c' }, 1, '..rr....rr.tT.../.r..r..r..rTt.../.rr.rrrr.rrtT.T./..rrkrrkrRqTqtT./...rrrrrrRqtTt../.TtqRRRRRqqTtT../.TtTqwwqaaaqTqa./.1TtqwwqAaaAaA2.'],   // 歸墟潮宴
+    regretsoup: ['bowl', { s: '#d0b0f4' }, 2, '......hh......../....whhhhw..b.../...whbyybhwbBb../..1qwbyybwq6b1../.1bb6qwwqyyyYb2./.1bBb666yfyYyb2./.216b6vv6yYY623.'],   // 千悔忘憂羹
+    cloudearsoup: ['bowl', { s: '#e0ecfc' }, 2, '.....hh..hh...../....hbbhhbbh..../...hbhhbbhhbh.../..1qbbhqqhbbq1../.1wwwqqwwwqwww2./.1wwwW6wwwWwwW2./.21WWX6WWX6WX23.'],   // 雲耳豆腐羹
+    nichangsoup: ['stand', { a: '#ffd0e8', A: '#e090c0', s: '#ffe8f8' }, 1, '...pphbbhtt...../..pppahhattty.../.pPPaahhaaTTyy../.Paaeehhbbaayy../..aeeebbbbvvaY../.aaeebbhhbbvvaA./.1aaaaaaaaaaaA2.'],   // 霓裳羽衣羹
+    huangqichicken: ['pot', { s: '#f8e4a8' }, 1, '..........ww..../.........wWw..../...yy.yyyyW...../....eyyeyyYqy.../..rrqyyyyYYqey../..rRRqyyYYqrrey./.4qRDyyqqqrrR64./.426yyey66qRD24.'],   // 黃耆燉雞
+    shouwupork: ['crock', { s: '#7c3c34' }, 1, '.wWwwWw..rr...../..nnqnn.rrrR..../..nNqnNNqrRD..../..NNqNNKqqqkk.../..qKqKKqrrkKkk../...1166qRD6kk1../...2111111123...'],   // 首烏排骨湯
+    shiquan: ['crock', { s: '#b85c24' }, 1, '.....cc.yy....../..rr.cCqey.nn.../.rrRqcCcqyqnNn../.rRDcCqcCeqnNq../..qqqCqqCyyqrr../...11cC6c6y6R1../...2111111123...'],   // 十全大補湯
+    qixingsoup: ['bowl', { s: '#7ce0c0' }, 2, '.....RRRR......./....RrrfrRy...../....qRRRRq.y..../..1y66nN66Tyy1../.1TTT6nNTTT6y62./.1TtTy66TtTy662./.21TT66y6TT6623.'],   // 七星仙草羹
+    wangliansoup: ['bowl', { s: '#f0faf0' }, 1, '............bB../...........bB.../....www...bB..../...whwwW1bB1..../..1wwwwWWbB611../.1qwwcWWq6eeY62./.1eeYqqq6eeYYt2./.21YY6t66YY6623.'],   // 霜梨蓮子羹
+    lambpot: ['pot', { s: '#f8f4e6' }, 2, '......nnnn....../.....nPPnNq...../...wwqnPwPNqgg../..wwwwqNNNNwww../..wwwWqggqwwwwW./.41WWq6nnnnwWW4./.426g6nPPwPNq24.'],   // 清燉羊肉鍋
+    kaishui: ['bowl', { s: '#f8f0c0', a: '#f8fce0', A: '#d4e490', q: '#8caa54' }, 2, '.......aa......./....a.aAAa.a..../...aAaAaaAaAa.../..aaAaAaaAaAaa../.1aAaqAayAqaAa2./.1qAAaqyyqaAAq2./.216qAAaaAAq623.'],   // 開水白菜
+    minttofu: ['bowl', { s: '#d4f0d4' }, 2, '......gg.g....../.....gGgGgg...../....11gGgG11..../..1wwwqGg6www1../.16wwwW6gGwwwW2./.16WWWXwwwWWWX2./.21666gwwW6g623.'],   // 薄荷豆腐湯
+    huangqibeef: ['bowl', { s: '#d89c50' }, 2, '....yy....yy..../....eyynnnye..../..1nneynPPnNe1../..nPPnNqNNNNq1../.1NNNNNqnnnqyy2./.1qyeyq6nPPnNe2./.2166eyyqNNNq23.'],   // 黃耆牛肉湯
+    shahaimelon: ['', { a: '#ffb45c', A: '#e08428', h: '#ffe4a0', g: '#74b04c', G: '#3c7434', q: '#244c24', n: '#b86c3c', N: '#743c1c' }, 1, '......nnn......./....nnpnnNqg..../...qnnnNNqgGg.../..haqNNnnpnqaA../.haaqqnnnNNqaaA./.ghaaaqqqqqaaAG./.gGhhaaaaaaAAGG./.ggGghhaaAAGgGG./.hgGggGggGggGgG./.hgGggGggGggGgG./..ggGgGggGgGgG../..ggGggGgGgGGG../...gGgGgGgGGG.../.....GGGGGG.....'],   // 沙海蜜瓜盅
+    // ---- 炒菜 ----
+    greens: ['plate', { v: '#ece6d8', s: '#d8e4c0' }, 3, '......ggg......./..gg.glGgg.gg.../.glGgglGgGglGg../.gGlGggGgGgGlGg./.GgGgGgGGGgGgGG./..GGGwGwwGwGGG../...GwlwwlwlwG.../....wWlwwlWw..../.....wWWWWw.....'],   // 清炒時蔬
+    friedshrimp: ['plate', null, 1, '...rr..r.r..rr../...rR..rrr.rR.../...yfq.yyf.yf.../..yyfqeyyfqyyf../..eyfqyyyfqeyF../..yyfFqyyfqyyF../..yyfFqeyfqyfF../..eyfFqyyfFyyF../..yffFqyffFffF../..1FFq1FFF1FF1..'],   // 酥炸河蝦
+    mapo: ['bowl', { s: '#d8381c', q: '#7c1c10' }, 3, '....gg........../....1wwg1111..../..11wwWXrrwwn1../.16rqWXqrwwWX62./.1rwwrnrrqWXqr2./.1wwWXgrwwqrgr2./.21WXqrrWWXrr23.'],   // 麻辣豆腐
+    kungpao: ['plate', { a: '#f4c070', A: '#b8702c', s: '#8a3420' }, 4, '......aar......./....raaArrga..../...aaqArRgaaA.../..aaAqgaaqaAAr../.raAArgaaAqrRrg./.aaqrRqaAAgaaAr./.aAAqaaqrRqaAAA./.1AAraaAqRraAA2.'],   // 椒麻雞丁
+    spicychicken: ['plate', { a: '#f4c070', A: '#c07a30', s: '#8a2018', q: '#6e1618' }, 3, '.......rr......./.....rrRqr....../....rRqaarrr..../...rrqaaAqrRr.../..rRrqAAqrrqrr../.rrRqrrrqaaArRr./.rRqaaqRrqAAqrR./.RrqaAAqrrRqrrR./.1RrrqrrRqaaRR2.'],   // 辣子雞
+    twicepork: ['plate', null, 4, '.....nnnn......./....wwwwNgg...../...pPpwqgGgnnn../..gGqrrRqwwwwN../.gGnnnnqpPppwg../..wwwwNqrRqqgGg./.1pPppwgGgnnnn1./.11qqqgGwwwwN12.'],   // 回鍋肉
+    boiledfish: ['bowl', { s: '#d8280c' }, 3, '.....wwwR......./....wWwwwrR...../..1rwwWWqwwwr1../.1rRqqqqwwWwwr2./.1rwwwrRqWWqrR2./.21WWwkrgrrkr23.'],   // 水煮魚
+    couplesbeef: ['plate', { s: '#a81c14' }, 4, '.....nnnn......./....nnRNqccc..../...nRNNqcCcCC.../..nnNqnnnqcCCr../.rrqnnRNqnnnrrr./.rnnRNNqnRNNqrR./.rrNNNqggqNNrrR./.11rrwrgGrrwrr2.'],   // 夫妻肺片
+    chilipork: ['plate', null, 4, '......gg......../....nngGgrr...../...nnNqgGqrRg.../..gGqNnnqnnnqgG./.ggGqgGqnnNNqGg./.nnnqggGqNNgGqr./.1nNNqgqrrqggG1./.11NNgG6rRgGg12.'],   // 辣椒炒肉
+    chilibeef: ['iron', { s: '#4a2a22' }, 5, '.....nNr......../...nnNqrgnn...../..nNKqgrqnNNr.../.rnnNNqnnNqrRg../.gqrRqnnNKqnnNr./.nnNqgGqNKrqNNK./.1NNKrrqgnnNqg2.'],   // 小炒黃牛肉
+    donganchicken: ['plate', null, 4, '.....yyy.r....../....cccyqrg...../...yyqccCqyyy.../..ccyyqrrqcccy../.rcccCqgrRqccCg./.qqrrqyyyqgqCCr./.1gRqcccyyqrrg1./.11.cccccCq1112.'],   // 赤霞子雞
+    sweetfish: ['plate', { a: '#f8a848', A: '#dc6428', q: '#9c2c14', s: '#e0581c' }, 1, '............aa../...........aaA../...........aAqa./....aaaa..aAqAA./..aaaqaaqaaAqA../.aawaaqaaqaAq.../.awkwaqaaqaaA.../.aawarraarraaA../.AAarrwrrrwrAA../.1ArrrrrrrrrA11./.11rr6rrrr6rr12.'],   // 糖醋魚
+    tofubox: ['plate', { a: '#ffd878', A: '#c88028', h: '#fff4c8', c: '#fff6dc', C: '#e4cc98', q: '#8c5418', s: '#e08a30' }, 3, '......gg.G....../...aaaagqaaaa.../..ahaaAgqhaaaA../..aaaAAqaaaaAA../..ccccCqccccCC../.aaaaaqaaaaaaqa./.haaaAqhaaaaAqa./.aaaAAqaaaaAAqA./.ccccCqcccccCqC./.1ffffFffffFff1.'],   // 鍋塌豆腐
+    sweetsourpork: ['plate', { s: '#c8401c' }, 3, '......fff......./....ffyfFq....../...fyffFqrff..../...qFFqqfyffF.../..ffyfqfffFFqf../.fyffFqqFFqffyF./.fffFFqffyfqFFF./.qFFqqfyfffFqrr./.1rrrrqFFFFqrr1.'],   // 糖醋里脊
+    lizhipork: ['plate', { s: '#c8a050', q: '#5c1018' }, 3, '......rprr....../.....rrrprR...../.....prrrRR...../...qqqqRRqqqq.../...rprrqqrprR.../..rrrprRqrrrrR../..prrrrRqprrpR../.1rrprRRqrrrRR1./.11rRRRg6rRRR12.'],   // 荔枝肉
+    teashrimp: ['plate', null, 3, '....pppp......../...pwpPpP.ggg.../...pPqqqpqgGG.../..gpPq.qrqGqq.../.gGqqpqqqpppp.../.qpppPpqpwpPpPq./.pwpPqrqpPqqqPp./.pPq.qgGqpPq.qr./.1pPprqgGqPppr1.'],   // 茶香蝦仁
+    hairytofu: ['plate', { a: '#dca050', A: '#8c5020', h: '#f4c478', c: '#f4d8a0', C: '#d4a860', q: '#5c3014', s: '#c8402c' }, 3, '....hhhhhhh...../...aAaaAaaAa..../...aaAaaAaaAA.../...cccccccCCq.../..hhhhhqhhhhhh../.aAaaAaqAaaAaaA./.aaAaaAqaAaaAaA./.cccccCqcccccCC./.1rRrrgrrRrggr1.'],   // 虎皮毛豆腐
+    cuminbeef: ['plate', { s: '#b87c44' }, 4, '.....nnn......../...nnnNNqgg...../..nynNNqnnnnG.../..nnNNqnnyNNKq../.qqqqqqnNNNKqnn./.nnnnNqqqqqnnyN./.nyNNNqgnnnNNNK./.1NNKqgGnyNNKq1.'],   // 孜然牛肉
+    bigplate: ['plate', { s: '#d8441c' }, 3, '.....nnnn......./....nynnNNgg..../...qnnNNqgGgyy../..yyqqqqrrGyyYY./.yyyYqnnnnqyYYq./.yYYqnynnNNqqrr./.qqgGqnNNNqnnnN./.1gGgqqqqqnnNN1./.11cccCcccCcc12.'],   // 大盤雞
+    phoenixshrimp: ['plate', { s: '#7a1c18' }, 1, '.....y....y...../...y.fy..yf.y.../...fyffyyfffy.../..yffrrrrrffyy../..frkrfrfrrrff../.frrrrqqqfrfrrf./.rr.rqffqqfrfrr./..r.qyffyyqrfrR./...qfyeyfqrfrRq./.1.qrrqqrrfrRq1./.11.rrrrrrRR112.'],   // 火鳳爆蝦
+    dragongate: ['plate', { s: '#4c94d8', q: '#8a4414' }, 1, '.........yyyy.../.......yyeyyyy../......yfyyywky../.....yfyfyyyyyY./...yfyfYYqqFF.../..yfyFFq......../.FfFFq...hh...../.FFFq..hhbbh..../.FFq..hbBBbh.h../.F.qhhbB66Bbhbh./.1Fhb6B666B6bB1./.11hb666B666b12.'],   // 鯉躍龍門
+    starearstir: ['plate', { a: '#e4eaff', A: '#98a8e8', h: '#ffffff', q: '#2c3468', d: '#4454a8' }, 2, '.........hhb..../.....hhhhbhhhb../....hadaaqhbbhb./....adaadqbhhbb./..hhqaddaqqbbqq./.hadaqAAqhadaaA./.adaadqqqadaadA./.aaddaAqaaaddaA./.1daadAqadaadA1./.11AAAq6qAAAA12.'],   // 星藕炒雲耳
+    aiyeegg: ['plate', null, 5, '.....yyyy......./...yyygyyyyY..../..yyGyyyyGyyYY../.yygyyeyygyyyYY./.yyyyyyyGyyygYY./.YygyyGyyyyyYYF./.1YYyyyyygyYYF2./.11FYYYYYYFFF12.'],   // 艾葉煎蛋
+    yinyuegg: ['plate', null, 4, '.....yyyy......./...yykhhbyyy..../..yyyhbbBhyyyY../.yyYyyyyyyykhhb./.ykhhbyyyYhbbBh./.yhbbBhyyyyyyYY./.YyyyyYyykhhbYF./.1YYyyyyhbbBhF2.'],   // 銀魚炒蛋
+    malashrimp: ['plate', { s: '#8a1814', q: '#4a1014' }, 1, '.r..r.....r..r../..r..r...r..r.../...rrrr.rrrr..../..rkrprqrprkr.../.rrrrrqqgGqqRrR./.r.r.r.qqrqrprR./...qrrRqRrrq.r../.gqrprRqRprrqq../.rqrrRRqRRrrqrR./.1Rrrrqgqrrrqg1./.11rR.rgr.Rr612.'],   // 麻辣河蝦
+    zaofish: ['plate', { s: '#f0d078', q: '#9c6c2c' }, 3, '.......wwww...../.....wwwwwWW..../...gwwwWWWWqq.../..wwqqqqqqqkkg../.wwwwwqyywwqkkq./.wwwWWWqwwwwwqy./.qWWWWqwwwwWWWq./.1yqqqqwWWWWWq1./.11yykkyqqqqyy1.'],   // 糟溜魚片
+    mintshrimp: ['plate', { s: '#9cc8b4' }, 1, '.........gggG.../....ppppqgGgG.../..ppwwpPpqGgg.../.pwwpPppPpqGg.../.pppPqqqpPpq..../.pPpq.gg.qpPq.../.pPq.gGgG.pPq.r./.ppPqqGgqqpPqrr./.1pppPqqqPPqrRr./..1qpppPPPPrrR2./.11gGqqqqqqRr12.'],   // 薄荷炒蝦
+    fengchashrimp: ['plate', { s: '#a8d8b8', a: '#ffb8a0', A: '#e8785c', h: '#ffe4d4', q: '#8c3c30' }, 1, '...l......lg..../...lg..l.lgG.l../..llgG.lglgG.lg./..lgGGlgGlgGlgG./..hhaaagGlgGlgG./.haaAaaAqqqqqgq./.aaAqqaaAhhaaaq./.haAqrqqhaaAaaA./.aaaAqrRaaAqqaA./.1AaaaAqhaAqrqq./.11qAAAqqaaaArR.'],   // 藏鋒龍井蝦
+    guidengchicken: ['iron', { s: '#3c2c5c', a: '#f4c070', A: '#b8702c' }, 3, '......ggr......./...aaqrrrR....../..aaAqrtrRqgg.../..aAqqrhtRqrrr../.qqqaaqrRqrrtrR./.raaaAAqqqrthrR./.RqaAAqrRaqrrRq./.aaqqqaaaAqqqaa./.1AAvqaAAqvqAA2.'],   // 鬼燈辣子雞
+    // ---- 點心 ----
+    bun: ['steamer', { s: '#8a5a30' }, 1, '.......WW......./......wWwW....../.....wwwwwW...../.....wwwwwW...../...qWWqqqqWWq.../...wWwWqqwWwW.../..wwwwwWqwwwwW../..wwwwwWqwwwwW../.1wwwwWXqwwwWX2.'],   // 鮮肉包
+    vegbun: ['plate', null, 3, '.....GG........./....gGgg......../...wWgGWwq....../..wwwWWwwWqqqq../..wwwwwwwWqwwwW./..wwwwwwwWqgNgW./..wwwwwwWWqGgNG./.1wwwwWWXqwgGgX./.11WWWXX6qWWWX2.'],   // 香菇菜包
+    qingtuan: ['plate', { s: '#c8d8b0', q: '#1e5428' }, 3, '......gggg....../.....glgggG...../.....ggggGG...../...qqqqGGqqqq.../...ggggqqgggG.../..glgggGqglggG../..gggggGqggggG../.1ggggGGqgggGG1./.11gGGG66gGGG12.'],   // 艾草青團
+    qiaoguo: ['plate', { s: '#a8b8d8', a: '#ffc850', A: '#d08020', h: '#ffeca8', q: '#8c4c14' }, 2, '......hh......../....hhahhaa...../....haqaaqaA..../.....aahaaA...../....haqaaqaA..../....aaAqqAaA..../..hhaqqAAqhhaa../.haqahaqhaqahaA./.aahaaAqaahaaaA./.1haqaAqaqahaA1./.11AAAq6qAAAq12.'],   // 七夕巧果
+    hargow: ['steamer', { s: '#8a5a30' }, 2, '......WwWw....../.....wpPpPW...../....wppppppW..../...qqqqqqqqqq.../..WwWwWqWwWwWq../..pPpPpWqPpPpW../..wppppWqppppW../.1WwwwWXqwwwWX2.'],   // 水晶蝦餃
+    mooncake: ['', { a: '#e0a048', A: '#a86420', h: '#ffd890', n: '#b87428', q: '#6c3c14' }, 2, '.....hhhhhh...../...hhaanaaahh.../..haanaaaanaaa../.haanaannaanaaA./.haaanaaaanaaaA./.aaanaannaanaAA./.qaaaanaanaaaAq./.aqAaaaaaaaAqAA./.aAqqAAAAAAqqAA./.aaAaAaAaAaAaAA./..AqAqAqAqAqAA../....AAAAAAAA....'],   // 五仁月餅
+    crabbun: ['steamer', { s: '#5a1c18' }, 2, '......ffff....../.....WfyyfW...../....wXwWWwXw..../...wwXwwXwwXw.../..wwwwXwXwXwwW../..wwwwwwwwwwWW../.1wwwwwwwwwWWX2.'],   // 蟹黃湯包
+    zongzi: ['plate', { v: '#ece4d4', s: '#c8d4b0', a: '#58a848', A: '#2c6c34', h: '#90d468', e: '#f0dca0', q: '#1c4424' }, 1, '......haA......./......aaA......./.....hahaA....../.....aahaA....../....eeeeeee...../....haaeaaA...../...haahehaaA..../...ahaaeaahA..../..haahaehaaaA.../.1ahaaheaahaA11./.11AAAAeAAAAq12.'],   // 鹹肉粽
+    naan: ['', { a: '#e8b060', A: '#a86828', h: '#ffdc9c', n: '#8c4c1c' }, 2, '.....hhhhhh...../...hhaaaaaahh.../..haahAnnAhaaa../.haahwAaaAwhaaA./.haAAAnaanAAAaA./.haannawwannaaA./.haAAAnaanAAAaA./.aaahwAaaAwhaAA./.AaaahAnnAhaaAA./..AAaaaaaaaaAA../...AAAAAAAAAA.../.....AAAAAA.....'],   // 烤饢
+    peachcake: ['plate', { s: '#c0d8c0', a: '#ffb8bc', A: '#e87890', h: '#ffe8e0', q: '#a84860' }, 1, '.......g......../......aqaa....../.....ahqaaA...../.....aaqaaA...../.....gaaaGA...../...gqqgGqqqg..../..aaqaaqaaqaaa../.ahaqaaqahaqaaA./.aaaqaAqaaaqaAA./.1gaaaGqgaaaGA1./.11gGG66qgGGq12.'],   // 蜜桃酥
+    dragondumpling: ['steamer', { v: '#b87c40', s: '#6a3c1c', a: '#ffcc58', A: '#d88424', h: '#fff0b8', q: '#7c3c10' }, 1, '..f..........f../...f.hAhAh..f.../....haaaaaAf..../....afFafFA...../...qqqqqqqqqq.../..hAhAhAqhAhAhq./..aaaaaAqaaaaaA./..afFafAqfFafFA./.1aaaaAAqaaaAA2.'],   // 龍鬚仙蝦餃
+    kelpdumpling: ['plate', { s: '#3a6a74', a: '#5cc0a4', A: '#2c7a70', h: '#a8ecd4', q: '#12404a' }, 3, '.....hAhAh....../....haaaaaA...../....apPapPA...../....qqqqqqqq..../..hAhAhqhAhAhq../.haaaaaAqaaaaaA./.apPapPAqpPapPA./.1aaaaAAqaaaAA1./.11AAAA6qAAAA12.'],   // 龍涎海藻餃
+    pearlball: ['plate', { s: '#70b0d8', q: '#3c5c8c' }, 3, '......whwb....../.....whwwbW...../.....wwbwWW...../...qqqqWWqqqq.../...wwbwqqwbwW.../..whwwbWqwhwwW../..bwwbwWqwwbwW../.1wwbwWWqbwwWW1./.11wWWW66wWWW12.'],   // 海眼明珠丸
+    qionghuacake: ['plate', { s: '#d4cce8', a: '#fffaf0', A: '#d8ccdc', q: '#8478a0', y: '#ffc83c', Y: '#e09020' }, 1, '......aaa......./....aaqaqaa...../....aaayaaA...../.....ayYyA....../....aaayaaA...../..aaqqaAqqaaa.../.aqaqaqqaqaqaaA./.aaayaaqaaayaaA./.1ayYyAqqayYyA1./.11aAaA6qAaAA12.'],   // 瓊花蜜糕
+    longxusu: ['plate', { s: '#c07060', a: '#fffaf0', A: '#d8ccbc', q: '#8c6c60' }, 2, '.....haaaaa...../....haAaAaAa..../....aaAyrAaA..../....aAaAaAaA..../..haaaqqqhaaaa../.haAaAaqhaAaAaA./.aaAyrAqaaAyrAA./.aAaAaAqaAaAaAA./.1AAAAqqqAAAAq1.'],   // 龍鬚酥
+    honeycrepe: ['plate', { s: '#a8c8d8', a: '#f8dc90', A: '#d09c48', q: '#8c5418' }, 2, '......hhh......./.....yheY......./...yyyyyyyyy..../..yeyyyyYyyyyY../.aayyaaayyaayyA./.aaYaaaaYyaaYAA./.qAAAAAAyYAAAAq./.aaaayaaYaaaaaA./.1AAAYAAAAAAYA1.'],   // 蜂蜜薄餅
+    // ---- 茶酒 ----
+    tea: ['cup', { s: '#a8cc5c' }, 5, '...1111111111.../..169966gg6661../..16966gGg6672../..2166666gg623..'],   // 清茶
+    warmwine: ['flask', { s: '#f8ecc4' }, 7, '...rr...........'],   // 溫米酒
+    datetea: ['cup', { s: '#c84834' }, 5, '...1111111111.../..169DD6666661../..16DRRD66RD62../..216DD66RRR23..'],   // 紅棗茶
+    leicha: ['bowl', { s: '#98b848' }, 1, '............nNN./...........nNN../..........nNN.../....11111nNN..../..11llggnNNgg1../.1lgcggGNNcggG2./.1ggGgkgggGgGG2./.21gcgggkgcGG23.'],   // 蓬海擂茶
+    osmoolong: ['teapot', { s: '#e0a03c' }, 1, '..yy........yy../.yfy.......yfy../..yy........yy..'],   // 桂花烏龍
+    huangjiu: ['flask', { s: '#e8a030' }, 6, '....ee........../...eyye........./....ee..........'],   // 雲澤黃酒
+    nuerhong: ['', { v: '#c07c44', V: '#7c4420', h: '#e8b080' }, 1, '.......yy......./.....rrrrrr...../....rprrrrrR..../....rrrrrrRR..../.....yyyyyY.r.../....vvvvvvVrr.../...hvvvvvvvVr.../..hvvrrrrrvvVV../..hvrryyyrrvVV../..vvrryRyrrvVV../..vvrryyyrrvVV../..vvvrrrrrvVVV../...vvvvvvvVVV.../....vvvvVVVV....'],   // 女兒紅
+    peachwine: ['flask', { s: '#ffb0c4', a: '#e85c84' }, 5, '....a.........../...aya........../....a.....a...../.........aya..../..........a.....'],   // 桃花釀
+    moonwine: ['', { a: '#fff0a0', A: '#f0c040', v: '#f0c040', V: '#b87818', h: '#fff8d0', f: '#f08828' }, 1, '.......f......../.....ffeff....../.......f......../..hhhhhhhhhhA.../.haaaafaaaaaaV../.vhaafefaaaavV../.vvhhhhhhhhvvV../..vhvvvvvvvVV.../...vvvvvvvVV..../....vvvvVV....../......vV......../.....vvVV......./....hvvvvV....../...vvvvvVVV.....'],   // 月桂仙釀
+    springtea: ['teapot', { s: '#a8e8c0' }, 1, '...........lg.../..........lgg.../.........gGg..../..........G.....'],   // 靈泉仙茗
+    cloudmingtea: ['cup', { s: '#c8f0a8' }, 3, '......hh......../....hhhhhh.hh.../..1hhwhhwhhhhh../..16wgg66whh61../..169gGg666662../..2166g6669623..'],   // 雲頂仙茗
+    shuiyuetea: ['cup', { s: '#6c8cdc' }, 5, '...1111111111.../..166eee666b61../..16ee666bgG62../..21eee66gG623..'],   // 水月清露茶
+    huiguangwine: ['', { v: '#f0b04c', V: '#a86420', h: '#ffe8a8' }, 1, '.......nn......./......nnNN....../......hvvV....../.....hhvvvV...../......vvvV....../.....VVrrrr...../....hvvvrRvV..../...hhvvvrvRvV.../...hhvvyyvvVV.../...hvvyeeyvVV.../...vvvyeeyvVV.../...vvvvyyvVVV.../....vvvvvVVV..../.....VVVVVV.....'],   // 迴光果釀
+    mintea: ['', { h: '#eafff6', s: '#e6f0a4', a: '#c8da70', A: '#9cb448', i: '#ffffff', w: '#f4fcd0', v: '#b4ecd8', V: '#5cac98', g: '#4cc070', G: '#1c7c4c', c: '#a0d4e4' }, 1, '.........ggg..../........gGGGgg../.........gGgGGg./..hhhhhhhhGgGGh./.hssiisssssGssV./.hssicssiissssV./.hhsssssicsssVV./..hwaaaaaaaaAV../..hwaaiiaaaaAV../..hwaaicaagaAV../...hwaaaagGAV.../...haaaaaaAAV.../...hvvvvvvvVV.../....VVVVVVVV....'],   // 薄荷涼茶
+    jinyintea: ['cup', { s: '#f0cc54' }, 3, '.....ww..yy...../....wwWwyyYy..../...1qwWqgYYq11../..1699Gg6G9961../..1696wW6yY662../..216666666623..'],   // 金銀花蜜茶
+    changpuwine: ['', { v: '#6cac5c', V: '#3c7438', a: '#f4e8a0', h: '#b4e494' }, 1, '......g........./..g..gG........./..gG.gG........./...gGgG........./..hhgGGhh......./..haaaaaV......./..hvhhhvV......./..VVVVVVV......./..hvvvvvV..hhh../..hvvvvvV.haaaV./..VVVVVVV.hhhhV./..hvvvvvV.hvvvV./..hvvvvvV.vvvVV./...vvvVV...VVV..'],   // 菖蒲酒
+    // ---- 蒸燉 ----
+    eggcustard: ['bowl', { s: '#ffd858' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..11eeyyySSy11../.1eeyyynnyyyyY2./.1eyygnNNngyYY2./.21yyynnnyyYY23.'],   // 蒸水蛋
+    pepperchicken: ['bowl', { s: '#d8381c' }, 3, '.....gGg......../....ccccgcc...../..1ccwwcqwwcc1../.1rcwwCqccwwCr2./.1rqCCqwcqCCqg2./.21rrwrqrrwrr23.'],   // 口水雞
+    braised: ['bowl', { s: '#7c2c14', a: '#c05c28', A: '#8a3616', c: '#f4cc98', d: '#a04424', q: '#4a1c10' }, 1, '.....aaaaa....../....aeaaAAA...../....aaaAAAA...../....cccccCq...../..aaadddqaaaa.../.1aeaaAqaeaaAA1./.1aaAAAqaaAAAA2./.1ccccCqcccccC2./.21dddgqgdddd23.'],   // 紅燒肉
+    fishhead: ['plate', { a: '#a8c0d0', A: '#64809a', q: '#3c4c60' }, 2, '.....rrgrr....../...rrRrrrrgrr.../..rrrrgrRrrrrr../.aarRrrrrrRraaA./.aaaqrrgrrqaaaA./.awkwaqrrqawkwA./.aawaaaqqaaawaA./.waaaaqaAqaaaAA./.1wwaqAaaAqaAA1./.11wwwqqqqwAA12.'],   // 剁椒魚頭
+    laweimix: ['steamer', { s: '#8a5a30' }, 3, '....rr....nn..../...rprR..nwnN.../..rrprRRqnwNwn../..rprRRrqwnNwN../..rrRRrpqnwNnN../.1RRRrprqNwNNN2.'],   // 臘味合蒸
+    steamfish: ['plate', { a: '#a8c0d0', A: '#64809a', q: '#3c4c60' }, 3, '......g..r...a../....gGgrGg..aA../..aaagaGaraaAA../.aawaaaaaAaaAA../.awkwaaaAaaAqAA./.aawaqaaAaaAq.A./.waaaqaaAaAAq.../.1wwwwwwaaAAq.1./.11.wwwwwwA6112.'],   // 清蒸鮮魚
+    lotusleaf: ['plate', { v: '#c89858', a: '#54a848', A: '#286c34', s: '#3a7c3c' }, 2, '.....wnnw......./....wnNNnwww..../...wwwNNwyyYw.../..wWwwwwwyYYwW../.awwnNwwwwwwWWa./.AawNNwwwnnwWaA./.aAawwwwwNNWaAa./.aaAaaWWWWaaAaA./..aAaaAaaAaaAA../.1.AAaaAAaaAA.1.'],   // 荷葉糯米雞
+    saltduck: ['plate', { a: '#fff0c8', A: '#d8bc88', b: '#f8d8c8', d: '#dca898', q: '#8c5c4c' }, 4, '.....aaaaaa...../...aaaqaaaqaA.../..abbqabbqabbA../.abbdqbbdqbbdqA./.abddqbddqbddqA./.bbdqbbdqbbdqbA./.1ddqbddqbddqd1./.11gGqqqqqqgG12.'],   // 鹽水鴨
+    lionhead: ['bowl', { s: '#f4e4b8' }, 1, '.....nnnnn....../...nnynnnnN...../..nynnnNnnnN..../..nnnNnnnyNNgg../.gnnnnnNnnNNGgg./.gGnNnnnnNNNGGg./.lgGNNNNNNNqgGl./.21gGqqqqqgGl23.'],   // 清燉獅子頭
+    dezhouchicken: ['plate', { a: '#dc8c3c', A: '#9a5420', h: '#ffdc94', q: '#54280c' }, 1, '............w.../...........wWww./....aaaa..aawW../..aahhaaqahaaw../.aahhaaqahhaaA../.ahhaaaqahaaaAA./.ahaaaaqaaaaaAA./.aaqaaaaqaaaAAA./.aaaqqaaaqAAAAA./.1AaaaqqqqAAAA1./.11AAAAAAAAAA12./.111gGgqqgGg112.'],   // 鼎嶽扒雞
+    braisedbeef: ['board', { a: '#9c5434', A: '#5c2818', c: '#d89c70', q: '#2c100c' }, 3, '....aaaa......../..aaccaaaaa...../..aacaaqacaaa.../.aaaacqaaccaqAA./.aacaaqacaaqcaA./.acaaAqaaacqaaA./.aaaAAqacaaqacA./.AaAAqAaaAqAaAA./..AAAqqAAAqqAAq.'],   // 醬牛肉
+    hundredtofu: ['plate', null, 3, '......pPp......./.....pPyPp....../.....wpPpW....../..pPpwwwwWpPp.../.pPyPpqqqpPyPp../.wpPpWqqqwpPpW../.wwwwWg.gwwwwW../.1WWWX1.1wWWWX1./.11g66g66g66g12.'],   // 百花豆腐
+    redwinechicken: ['bowl', { s: '#b82c28' }, 2, '.....rrrr......./....rprrrRrr..../....rrrRRqprr.../..1qRRRRqrrrRq../.1rrrqqqrrRRRq2./.1rprrRqqRRqgg2./.21RRRRq66qRR23.'],   // 紅糟雞
+    drunkchicken: ['plate', { a: '#ffe08c', A: '#d8a848', b: '#fff4dc', d: '#e0c8a0', q: '#8a5c28', s: '#f0b848' }, 3, '......rr......../....aaarraaa..../..aaqaaaqaaaqA../.abbqabbqabbqAA./.abbqbbbqbbbqbA./.bbdqbbdqbbdqbA./.bddqbddqbddqdA./.1ddqyydqyddqd1./.11yyyrrygGyyy2.'],   // 醉雞
+    westlakefish: ['plate', { a: '#9a6a48', A: '#5c3420', q: '#341c14', s: '#7c3c1c' }, 3, '.............a../.....e.g....aA../..aaaaeeaaaaAA../.aawaaaeaAaaAA../.awkwaaaAegAqAA./.aawaqnnAaaAq.A./.Aaaqnnnnnann.../.1nnnnennnennn1./.11nnnnnnnnn112.'],   // 雲澤醋魚
+    dongpo: ['plate', { a: '#b04c28', A: '#7c2c14', h: '#e89060', c: '#f4cc98', C: '#d09c64', d: '#943c20', e: '#f4ecc8', E: '#c8b88c', q: '#3c1408' }, 1, '...aaaaeeaaaA.../..ahhaaeeaaaAA../..ahaaaeeaaaAA../..eeeeeeeeeeEE../..aaaaaeeaaaAA../..ccccceEcccCC../..ddddceEddddq../..ccccceEcccCC../..dddddeEddddq../.1qddddeEdddqq1./.11gGqqqqqqgG12.'],   // 醉墨燜肉
+    bamboopork: ['plate', { a: '#b85c30', A: '#74300f', h: '#e89c68', c: '#f4cc98', q: '#3c1808', s: '#8c4818' }, 2, '.......y......../......eyY..aaa../.....eyYyqahaaA./..aaaqyYyYqaaAA./.ahaaAqyYYqcccC./.aaaAAqqqqqAAAA./.ccccCqyyqyqqqq./.AAAAqeyYYeyYqq./.qqqqyyYyYqyYYq./.1gqqyYYYqqqqg1.'],   // 春筍燒肉
+    hambamboo: ['pot', { s: '#f8ecc4' }, 1, '.......yy......./......eyYY....../...pp.yYyYqpp.../..prrpYyYYprrp../..rwrRqYYqrwrR../..rrRRqeyqrrRR../.4qRRqeyYYqRRq4./.426q6yYyYY6q24.'],   // 火腿燉鮮筍
+    yipinguo: ['pot', { s: '#d8963c' }, 1, '....nynnNNgg..../....nnnNNNgGg.../..ppqNNNNqqyyy../.prrpqqqqqyYyYy./.rwrRqwwwqYyYYq./.rrRRqwwWqqqqrr./.4qqqyqWWWqnnR4./.42yYYq66qnNN24.'],   // 蒼嶺一品鍋
+    lingzhichicken: ['pot', { s: '#e0a848' }, 1, '....rrrr......../...rffrrR.rrr.../..rrrrrRRrffrR../..RRRRRqqRRRRR../..qnNqyyyyqnNq../..6nNyeyyyYnN6../.416qyyyyYYq624./.426rrqYYq6rr24.'],   // 靈芝燉雞
+    springtofu: ['bowl', { s: '#8cdcf8', a: '#f8fdff', A: '#c0dcf0' }, 2, '.......gG......./.....aagGaa...../....aaaaaaaA..../..1aaaaaaaaAA1../.1baaaaaaaAAAb2./.1hbAAAAAAAAbh2./.21bhhbbbbhhb23.'],   // 靈泉豆腐
+    hundredbirds: ['stand', { a: '#e08830', A: '#a0521c', h: '#ffd890', q: '#5c2810' }, 1, '.rrr...r.y.yry../.aaa...y.r.r.y../.ykaA..r.yrry.../..aaA..rryyrr.../..aaaAaaarrA..../..ahhahhaaaaA.../..ahaahaaqaAAA../.1aaaaaaqaaAAA2.'],   // 百鳥朝鳳
+    jadeshroomstew: ['pot', { s: '#f4f0cc', q: '#2c6454' }, 1, '.....tttt......./...ttteettTq..../..tteetttTTTcc../..TTTTTTTTqcCc../..qqqqtTqqcCcC../..yyyqtTqyycCqc./.4yeyyqqyeyyYq4./.426YYYrr6YYY24.'],   // 玉髓仙芝燉
+    icecodsteam: ['plate', { a: '#f4fbff', A: '#9cc4e4', q: '#34608c', s: '#8cc8ec', B: '#6890b8', h: '#ffffff' }, 1, '............b.../.....hhhh..bhb../...hhaAaaah.b.../..haaaAaaaAaqg../.haAaaaAaaaAqGg./.aaaAaaaAaaaAqG./.aAaaAaaaAaaaAq./.aaAaaAaaaAaaaA./.BAaAaaAaaaAaAA./.1BBAAAaAAaaAAg./.1gBbBBBAAAAAgG./.11gbbBBBBBBq12.'],   // 冰鱈清蒸
+    samsarafeast: ['stand', { a: '#ffb0c0', A: '#e06c8c', h: '#ffe4e0', q: '#584080' }, 1, '.....yyyyyY...../...yyvwwvvVgY.../..yqvwwwwvqgGY../.tTtqvwwvqaaqgG./.TtTtqqqahaaaqg./.wwwTtTqaaaaAqg./.TwwTtTqaaaAAqG./.1TTTTqqqAAAqG2.'],   // 輪迴宴
+    thundercustard: ['bowl', { s: '#ffd858' }, 2, '......ppp......./.....ppPPp....../....11p..P11..../..11yyyrryyy11../.1eyyyvvyyyyYY2./.1eyyyyvvyyyYY2./.21yyyyvyyyYY23.'],   // 鳳卵雷蒸蛋
+    wushifeast: ['stand', { a: '#f4f8ff', A: '#b8c8e8', q: '#4c4c84' }, 1, '.......yy......./....aaqyyyyaa.../..aaaaaqqyyqaa../.aaavvaaqyqvvaA./.aavvyvaqqvyvVA./.AavyyvVafqvyVA./..AqvvVfrfrqVA../.1AAAAqrRRrqAA2.'],   // 九霄雷宴
+    dangguiduck: ['bowl', { s: '#6a3a1c' }, 1, '..........wWw.../.....nnnnwW...../....nynnnNq...../...nynnnNNNcc.../..1nnnnNNKqCcc../.1rrnNNNKKqcCcC./.1rR6KKKyy66CC2./.21676yy6766623.'],   // 當歸鴨
+    tianmafish: ['pot', { s: '#f0e6cc', a: '#a8c0d0', A: '#64809a', q: '#3c4c60' }, 2, '.....aaaA......./...waaaaqAAnnn../..waawaaaqnNcNn./..aawkwaaqNcccN./..aaawaaqqqNcNq./.41Waaaqq6CccC4./.426cCCc6gCCC24.'],   // 天麻燉魚頭
+    kaixuanchicken: ['plate', { a: '#f8cc70', A: '#b87828', b: '#fff0d0', d: '#e0b880', q: '#6c3814', s: '#c87828' }, 1, '.....r..f......./....rfrfyfr...../...rfyfrfyfr..../...RrfrRrfrRq.../..aaqRRqqRRqaA../.abbqabbqabbqAA./.abbqbbbqbbbqbA./.bbdqbbdqbbdqbA./.bddqbddqbddqdA./.1ddqnndqnddqn1./.11nnnynnnyNnn2.'],   // 焰耳醉雞
+    tieshenstew: ['pot', { v: '#8a6044', u: '#e0c090', s: '#9c5a2c', a: '#5c6080', A: '#2c3046', h: '#a8b0d0', q: '#14141f' }, 1, '..........wwW.../...h.h.h.qwWW.../..aaaaaaaAqWtq../.hahahaaAaAqWWq./.aaaAaAaAaAqqt../.qAAAAAAAAqh.hq./.4rwwWqhahaaaaA./.42rWqaaaAaAaA4.'],   // 玉筍燒海參
+    beefradish: ['pot', { s: '#b0581c' }, 2, '.....nnnn......./....neNNNNyyy.../....nNNNKKeyyY../..yyqNNKKqyyYY../..eyyYqqqnnnnq../.4yyYYq6neNNNK4./.426g666qNNKK24.'],   // 蘿蔔燉牛腩
+    crabdou: ['plate', null, 2, '......yyY......./....wwyYYww...../...wwwwwwwwW..../.r.wWwwWwwwW.r../.rrqWWWWWWWqrr../.rrrrrrrrrrrrr../..rpprrrrrrRR.../.rrrrrrrrrRRRr../.r.rRRRRRRRR.r..'],   // 芙蓉蟹斗
+    babaoduck: ['plate', { a: '#dc7c34', A: '#944418', h: '#ffd498', q: '#54200c', s: '#c89050' }, 1, '.....ahaaaA...../.....haaaAA...../......aaAA..y.../.....rrrrrryr.../....ahaaaaaAq.../...ahhaaaaaaA.../..ahhaaaaqwwwA../..ahaaaaqwrwgwA./..aaaaaaqwwnwwq./.1AaaaaAqrwwgwr./.11AAAAAqwnwrwq./.11ggAAqqqqqqg2.'],   // 八寶葫蘆鴨
+    yunrongtofu: ['plate', { s: '#88aee0', q: '#3c5c94', a: '#d8ecff' }, 1, '.....ab.aab...../....ahhahhhb..../.....pnppPP...../.....wwwwwW...../.....wwwwWX...../..ahahbqaahhab../..hahhbqhhahhb../..pnppPqppnpPP../..wwwwWqwwwwWW../.1wwwWXqwwwWWX1.'],   // 雲茸釀豆腐
+    // ---- 燒烤 ----
+    mushroomskewer: ['', { a: '#c88c54', A: '#8a5228', q: '#4a2814' }, 1, '..........aaaN../.........acAaaa./.........aAcAaA./.........qaacAA./......aaaqAAAA../.....acAaaqAA.../.....aAcAaA...../.....qaacAA...../..aaaqAAAA....../.acAaaqAA......./.aAcAaA........./.aaacAA........./..AAAA........../.N..............'],   // 烤香菇串
+    grillfish: ['pan', { v: '#4a444e', s: '#c8381c', a: '#e8a468', A: '#a8602c', q: '#5c2414' }, 3, '.11111111111112./.16grrg66rgr662./.16aaaaaq66aaA2./.1awkaAaAaaAA62./.1aaaaAaAaAA662./.16AAAAAq66AAA2./.1r6qq6rr6qq662./.16gr6grg6rg6r2.'],   // 烈陽烤魚
+    charsiu: ['board', { a: '#f0705c', A: '#b83828', q: '#4c1414' }, 2, '.....AAA......../....AaaaA......./...AaeaaqAA...../..qAaaaAqaaA..../..AqAaaAqeaaA.../.AaqAaAqaaaAqA../.AaeqAAqaaAqaaA./.AaaaqqAaAqaeaA./.qAaaAqqAqAaaaA./..qAAAAqqqqAAAq.'],   // 蜜汁叉燒
+    roastduck: ['plate', { a: '#d8743c', A: '#8c3818', h: '#ffd8a0', q: '#4a1c10' }, 1, '...aa.........../..aaaa........../.yyaka........../...aaA........../...aA.........../...aaA.aaaa...../...aaaahhaaaaaA./..aaahhaaaqaaAA./..aahaaaaqaaAAA./.1aaaaaqqaaAAA1./.11AAAAAAAAAA12./.111gGqqqqqgG12.'],   // 脆皮燒鴨
+    honeywings: ['plate', { a: '#f0a43c', A: '#b06018', h: '#ffe4a0', q: '#5c2c0c' }, 2, '...aa......aa.../..ahaA....ahaA../..aNaA...aaNaA../.ahaA...ahaaA.../.ahaAq.qahNAq.../.aaaNaqqaaaaaA../.qAahaaAqAahNaA./..qAaNaaAqAaaaA./.1qqAAAAqqqAAA1./.11gGqqqGgqqgG2.'],   // 蜜汁烤雞翅
+    beggarchicken: ['', { a: '#f0b050', A: '#b46c20', h: '#ffe4a0', b: '#b88c60', B: '#7c5434', q: '#4c2c18' }, 2, '...bbb....bbb.../..bbBBb..bbBBb../.bBBBq.aa.qBBBB./.bBBqaahhaaqqBB./.bBqgahaaaaAgqB./.BqggaaaaaaAggq./.qgGgaaaaaAAgGg./.bgGGgAAAAAgGGb./.bbBGGggGgGGBbB./.bBBBbbBBbbBBBB./..BBbbBBBbBBBB../...BBBBBBBBBB...'],   // 叫化雞
+    lambskewer: ['', { a: '#d88c54', A: '#9a4c28', q: '#4a2014' }, 1, '...........aaAn./..........ayAAq./.........wcAaAq./.........cCqAq../.......aaAWq..../......ayAAq...../.....wcAyAq...../.....cCqAq....../...aaAWq......../..ayAAq........./..aAyAq........./..AAAq........../.nqqq.........../.n..............'],   // 孜然羊肉串
+    roastleg: ['board', { a: '#c87838', A: '#8a4820', h: '#f0b878', q: '#4a200c' }, 1, '............ww../............wWw./...........wWw../....aaaa..wW..../..aahhaaaaAW..../.ahhaarnaaAA..../.ahaaaaagaAA..../.aaraaaanaAA..../.aaaangaaAAq..../..AAAAAAAAq.....'],   // 烤全羊腿
+    beefribs: ['plate', { a: '#a8582c', A: '#6c3018', h: '#dc9058', q: '#3a160c', s: '#c83c1c' }, 1, '..w...w..w...w../.wWw.wW..wW.wWw./..wW.wW..wW.wW../..wWqwWqqwWqwW../..ahhaahhaahha../.ahaaqahaqahaaA./.aayaqaaaqayaAA./.aaaaqayaqaaaAA./.AaaAqAaAqAaAAA./.1AAAqAAAqAAAA1./.11rf6fr6rf6r12.'],   // 炭烤牛肋
+    phoenixlamb: ['board', { a: '#e85428', A: '#982814', h: '#ffb060', q: '#4a100c' }, 1, '...yfy..y...ww../...fyf.yfy..wWw./..yffyyfyfywWw../..ffaaaaffwW..../..aahhaaaaAWy.../.ahhaaraaaAAfy../.ahaaaaaagAAff../.aaraayaaaAAf.../.aaaaaaaaAAq..../..AAAAAAAAq.....'],   // 火鳳烤羊
+    emberlamb: ['plate', { a: '#c04c28', A: '#7c2418', h: '#f0945c', q: '#3c100c', s: '#f07828', c: '#ffd8a0' }, 1, '.....yfy...w..../..w..fyf..wWw.../.wWw..f...wW.w../..wWq....wWqwWw./...wWqaaawWqwW../..haawWaaaqawW../.haccaaaaqhaaaA./.haccaaaAqaccaA./.aaaaaaAqaaccaA./.1qAAAAqqaaaAAq./.11fyffyyfAAff2.'],   // 火鹽烤羊排
+    mintlamb: ['plate', { a: '#b86438', A: '#7c3a1c', h: '#e8a878', q: '#3c180c', s: '#b8dca8', c: '#f4d8b0' }, 1, '...w....w....w../..wWw..wWw..wWw./..wW...wW...wW../.qwWq.qwWq.qwWq./.haaaqhaaaqhaaA./.hacaqaacaqacaA./.accaqaccaqccaA./.aaaAqaaaAqaaAA./.qAAqgqAAqgqAAq./.1gGgGgGggGgGg1./.11GggGgGgGgG12.'],   // 薄荷烤羊排
+    dengying: ['plate', { s: '#8a2018' }, 3, '...ff..ff..ff.../..fyyfqyyfqyyf../..fyyrqyyrqyyr../.rfyyrqyyrqyyrR./.rryyrqyyrqyyrR./.rrfrRqrrRqrrRR./..rrRwqrRqwrRR../.1.RRqwRRqRRw11.'],   // 燈影牛肉
+    dongcangduck: ['plate', { a: '#f0a030', A: '#a85c14', h: '#fff0b0', q: '#5c2c0c' }, 1, '...aa.........../..aaaa........../.yyaka........../...aaA...hh...../...aA..hhwwh..../...aaAahwhhwhh../...aaahwhaahwhA./..aahhwaaqaaaAA./..aahaaaaqaaAAA./.1aaaaaqqaaAAA1./.11AAAAAAAAAA12./.111gGqyyyqgG12.'],   // 冬藏蜜釀鴨
+    // ---- 甜品 ----
+    ricecake: ['plate', { s: '#a8c4dc', q: '#8c7c74' }, 2, '.....hhhhhh...../.....wwrrwW...../.....wwwwwW...../.....WWWWWX...../..hhhhhqqhhhhh../..wrrwwWqwwrrW../..wwwwwWqwwwwW../..wwwwwWqwwwwW../.1WWWWWXqWWWWX1.'],   // 甜米糕
+    chongyangcake: ['plate', { v: '#b86c40', s: '#7c3c24', q: '#8c3c20' }, 1, '.......rr......./.......rrrr...../.......n......../...yrryqyrryy.../..yyRRyyyRRyyY../..cccccccccccC../..RRRRRRRRRRRD../..cccccccccccC../..RRRRRRRRRRRD../..CCCCCCCCCCCC..'],   // 重陽花糕
+    redbeansoup: ['bowl', { s: '#a03c34' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..11r6R66SSR11../.1667rR66r666R2./.1rR6776rR6rR62./.2167rR676R6623.'],   // 紅豆沙
+    honeysesame: ['plate', { s: '#8a2c20', q: '#8a4a10' }, 3, '......yywy....../.....yeyyyY...../.....wyyyYY...../...qqqqYYqqqq.../...ywyyqqyywY.../..yeyyyYqyeyyY../..yyywyYqywyyY../.1ywyyYYqyyyYY1./.11yYYY66yYwY12.'],   // 蜜汁煎堆
+    sugarlotus: ['plate', { s: '#a8482c', a: '#dc7c50', A: '#98442c', h: '#ffbc90', q: '#5c2014' }, 1, '....hhhh......../...haaaaA.hh..../..haqaaqaAqaA.h./.haqwaaqwaAqaAa./.haawqaawaAaAqa./.haaaqwaaaAaAqa./.haqaawaqaAaAqA./.haqwaaqwaAaAqA./..haawaawAqaAqA./.1qaaaaaAqqAqAq./.11qAAAAyyqqyy1.'],   // 糯米糖藕
+    osmcake: ['plate', { s: '#a8d0bc', a: '#ffeca0', A: '#e8b850', h: '#fffbe0', q: '#a8702c' }, 3, '.....hhhhhhh..../....haafaaaaA.../....aaaaaafaA.../....AAAAAAAAq.../..hhhhhqhhhhhh../.haafaaqaaafaaA./.aaaaafqafaaaaA./.1AAAAAqAAAAAA1.'],   // 桂花糕
+    tangyuan: ['bowl', { s: '#f8e4b0', q: '#8a6a50' }, 2, '......www......./.....whwwW....../.....wwwWW....../..1wwqWWWqwww1../.1whwwqqqwkkkW2./.1wwwWW66wkkWW2./.21WWW6666Wkk23.'],   // 雲澤湯圓
+    lotussoup: ['', { a: '#e8f6ff', A: '#a8d0f0', v: '#8cc0ec', V: '#4c84c0', h: '#ffffff' }, 1, '......hh......../....h.hh.h....../...hahhhhah...../...ahhyyhha...../.aahahyyhahaaa../.haAAaaaaAAaaA../.vhaaaaaaaaavV../..vhvvvvvvvvV.../...vvvvvvvVV..../....vvvvVV....../......vV......../......vV......../....hvvvvV....../...vvvvvVVV.....'],   // 雪蓮甜羹
+    honeypeach: ['plate', { a: '#fca8ac', A: '#e0687c', h: '#ffdcd4', q: '#8c3048', s: '#e8b040' }, 1, '.......n......../...ggg.nggg...../....gGgngGg...../....yyyyyyy...../...yeyyyyyyY..../..hyyayYaayYa.../..haYaaaqaaYaA../..aaaaaaqaaaAA../..aaaaaaqaaAAA../..aaaaaqaaAAAA../.1qAaaaaaAAAq11./.11yyAAAAAyyy12.'],   // 蜜露蟠桃
+    lotuscongee: ['bowl', { s: '#f4eaf4' }, 2, '......hh......../....h.hh.h....../....bhhhhb....../..1hhbhyhbhh11../.16bhbyybhb6662./.1rR6bbbb66rR62./.21RD6rR66RD623.'],   // 雪蓮八寶粥
+    starriver: ['bowl', { s: '#3c4cb0' }, 2, '......y........./.....yey...h..../....11y1111...../..1166v6h66y11../.166vbbv66hyh62./.1hvbhhbbv6y662./.216vvbbhbvv623.'],   // 星落銀河
+    peachfeast: ['stand', { a: '#ffb0b4', A: '#e8708c', h: '#ffe4dc', q: '#a03c5c', s: '#ffd0a0' }, 1, '.....gGgG......./.....aaqaA....../....ahaqaaA...../....aaaqaAA...../..gGqaaAAqGg..../..aaqqqqaaqaA.../.ahaqaAqhaqaaA../.1aaqAAqaaqAAA2.'],   // 蟠桃仙宴
+    xiapeachjelly: ['stand', { a: '#ff9cb0', A: '#dc5c84', h: '#ffe0e8' }, 1, '......gG......../.....aaaaa....../....ahhaaaA...../...ahhyyaaaA..../...ahayyyaaA..../...aaaayyaAA..../..aaaaaaaaaAA.../.1AaAaAaAaAAAA2.'],   // 流霞蟠桃凍
+    jinghuacake: ['plate', { s: '#98a4d8', a: '#c0c8ff', A: '#7c88d8', h: '#f0f2ff', q: '#3c4484' }, 2, '.....hh..hh...../....haaqqaah..../..hhqaaaaaaqhh../.haaaqaAAaqaaaA./.haaaaAyyAaaaaA./.qaaaAyeeyAaaAq./.haaaaAyyAaaaaA./.aaaaqaAAaqaaAA./.1AAqaaaaaaqAA1./.116qAAqqAAq612.'],   // 鏡花酥
+    starrootcake: ['plate', { s: '#a8b0ec', a: '#7c84dc', A: '#484c9c', h: '#c0ccff', q: '#242858' }, 2, '.....hhhhhhh..../....haaayaaaA.../....aaayeyaaA.../....aaaayaaaA.../....AAAAAAAAq.../..hhhhhqhhhhhh../.hayaaaqaaahaaA./.ayeyahqayaaaaA./.aayaaaqaaaayaA./.1AAAAAqAAAAAA1.'],   // 星藕桂花糕
+    gancaobean: ['bowl', { s: '#8c3830' }, 1, '....yy........../....yyyy......../......YYyy....../....111qYYyy..../..11rR66qqYY11../.16rRRr66rR6q62./.166RR6rRRr6rR2./.2166rR6RR66R23.'],   // 甘草紅豆湯
+    layercake: ['plate', { s: '#bcdccc', a: '#fff8e4', A: '#e8d4ac', b: '#f0a848', B: '#c07424' }, 1, '....hhhhhhhh..../...hrhhhhrhhw.../..hhhhyhhhhwww../..aaaaaaaaaaAA../..bbbbbbbbbbBB../..aaaaaaaaaaAA../..bbbbbbbbbbBB../..aaaaaaaaaaAA../..bbbbbbbbbbBB../.1AAAAAAAAAAAA1.'],   // 酒釀千層糕
+    qikonglotus: ['plate', { s: '#c8503c', a: '#e88c70', A: '#a84c3c', r: '#ffc4a8', q: '#7c2c28' }, 1, '.....rrrrrr...../...rraaaaaaAA.../..raaqqaaqqaaA../..raawwaawwaaA../.raaawwaawwaaaA./.raqqaaqqaaqqaA./.raqwwaqwwaqwwA./.aaawwaawwaawwA./.aaaaqqaaqqaaAA./..aaaqwwaqwwAA../.1qAaawwaawwAq1./.11yyAAAAAAyy12.'],   // 七孔糯米藕
+    yueguiyuanzi: ['bowl', { s: '#f8ecc4' }, 1, '.....yy..y....../....yeyyyey...../.....yygGy....../....www1www1..../..1whwWwhwWww1../.1wwqWWqWWwhwW2./.1whwyqwwwqWWy2./.21WWWyqWWWyy23.'],   // 月桂酒釀圓子
+  };
+  // 36＋1 道支線「請吃一道菜」（v32qdish.js），第五項是蒸氣或星芒
+  const QUEST_ART = {
+    'lian.1': ['bowl', { v: '#7ca0b8', u: '#e0f0ff', s: '#dcecf0' }, 2, '......h.h.h...../....h.hWhWh.h.../...WhWhWhWhWhW../..1WhWhWhWhWhW../.1hWhWhrrWhWhW2./.16WhWhWhWhWh62./.216W6hWhWh6623.', fxSteam()],   // 千絲豆腐
+    'lian.4': ['stand', { v: '#c49438', u: '#fff0a0', a: '#fffaf0', A: '#d0c4ac' }, 1, '......a.a.a...../....a.aAaAa.a.../...AaAaAaAaAaA../..aAaAaAaAaAaA../..aAaAayyAaAaA../.aAaAaAyyaAaAaA./.aAaAaAaAaAaAaA./.1AaAaAaAaAaAA2.', fxCombo(fxSteam(), fxGlint([[1, 2], [14, 1]], '#fff4a0', true))],   // 林家千絲羹
+    'mo.1': ['pot', { v: '#7a6858', u: '#b8a890', s: '#fdf8ec' }, 1, '............nN../...........nN.../..........nN..../.....111.nN1..../...116666NN611../..166w66nNNN62../.416w666NNNN624./.42166W66NN6234.', fxSteam()],   // 開倉粥
+    'shan.2': ['', { v: '#a88058', V: '#6a482c', h: '#dcb488', s: '#fff0bc', S: '#e8c878' }, 2, '.......hhhhhhh../......hSSSSSSSv./......hssssssSv./......vhssssSvV./......qvhhhhhVV./..hhhhhhqvvvvVV./.hSSSSSSvqvvVV../.hsssssSvqVVV.../.vhsssSvV......./.vvhhhhVV......./..vvvvVV......../...VVVV.........', fxSteam()],   // 平安酒
+    'jiu.1': ['flask', { v: '#e8d8b0', u: '#d8a438', s: '#f8dc68' }, 1, '.........yy...../........yfy.yy../.........yyyfy../...........yy.../................/....yy........../...yffy........./....yy..........', fxSteam()],   // 月桂溫酒
+    'xuan.2': ['bowl', { v: '#7c9874', u: '#dce8d0', s: '#b8cc78' }, 2, '.....wwwww....../....wwwwwwW...../...wwwgwwwwW..../..1wwwGwwwwW11../.16wwwwwwwWW662./.1696WWWWWW6g62./.2166gG666gG623.'],   // 清茶泡飯
+    'jinling.1': ['bowl', { v: '#b47858', u: '#70442c', s: '#f8ecd4' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..116666nSSn11../.166w6nnNNnn662./.16666nNFNNn6w2./.216w66nnnn6623.', fxSteam()],   // 焦底糖粥
+    'shenyan.1': ['bowl', { v: '#a83424', u: '#f0c050', s: '#d8381c' }, 1, '............nN../...........nN.../....rr....nN..../...rRrrg.nNr..../..1rrRRrcccCcr../.1cCCrrcCCCccCr./.1rcccCCcccCCc2./.21rCcccCCccr23.', fxSteam()],   // 辣子擀麵
+    'aishan.2': ['board', { v: '#946238', u: '#d09858', a: '#b8682c', A: '#74381a', h: '#e8a468', q: '#4a200c', y: '#f0c860' }, 1, '..ww............/.wWw............/..wWw.........../....Ww..aaaa..../....WAaaaahhaa../....AAaayaahhaa./....AAayaaaaaha./....AAaaaayaaaa./....qAAaayaaaaA./.....qAAAAAAAA..', fxSteam()],   // 沙海羊腿
+    'baizhi.1': ['bowl', { v: '#a86c48', u: '#e8c488', s: '#e8b868' }, 1, '....gg........../.....gccc......./.....cccCC....../....1ccCcCc1..../..1rrqcC6cCc61../.1rpRR6cC66cC62./.1rRRDq66crrc62./.21RD6666rRRD23.', fxSteam()],   // 參棗湯
+    'baizhi.3': ['teapot', { v: '#68382c', u: '#d89844', s: '#b85028' }, 1, '..rrr.........../.rfyrR........../.RRRRR........../...n............', fxSteam()],   // 靈芝夜茶
+    'moyu.2': ['flask', { v: '#485068', u: '#98a4c0', s: '#ebe4cc', e: '#fff0b0' }, 1, '..........ee..../.........ee...../.........ee...../.........eee..../..........ee....', fxSteam()],   // 守夜溫酒
+    'aniu.4': ['bowl', { v: '#9e886c', u: '#d8ccb8', s: '#e0b878' }, 1, '............nN../...........nN.../..........nN..../....cccc.nN...../..ccCCCcccCcc.../.1cCcccCCCccCc2./.1ccCCgGccCCcC2./.21CcccgGCccC23.', fxSteam()],   // 兩文陽春麵
+    'sunpo.1': ['', { v: '#c8845c', V: '#7c4828', h: '#f0b890', a: '#f0c878', q: '#4a2814', s: '#d88c2c' }, 1, '......hhvV....../.......vV......./....hhhvvvvV..../...hhvvvvvvvV.../..hvvvvvvvvvVV../..qqqqqqqqqqqq../..hhvvvvvvvvVV../..hvvvvvvvvvVV../..hvaaaaaaaaVV../...vvvvvvvvVV.../....vvvvvVVV..../.hhhhhvvvvvvvVV./..VVVVVVVVVVVV..', fxSteam()],   // 聽雨軒焙茶
+    'qiushui.1': ['', { a: '#d89858', A: '#8c5028', h: '#f0c48c', q: '#54280e', n: '#c8a070', N: '#8a6a40' }, 1, '............nN../......hh..aaN.../.....hahaaaaA.../....haqaahaaaA../...haqaahakaaA../...aqaahqaaaaA../..aqaaaqaaqaA.../..aaaaqaaaqA..../.a.aaqaaaAA...../.aaaaaaaAA....../.aaNaAAA......../..AAa.........../.nAaA.........../.N.AA...........', fxSteam()],   // 船頭烤魚
+    'laohuai.2': ['cup', { v: '#c89854', u: '#f0d080', s: '#f8c440' }, 1, '...........nN.../..........nN..../.........yyY..../........YyYy..../...11111yYyY1.../..169966YyYy61../..16966666y662../..216666666623..', fxSteam()],   // 溫蜜水
+    'xiefu.1': ['plate', { v: '#a89478', u: '#78644c', a: '#f8cc58', A: '#cc8424', h: '#fff0a8', q: '#54280e' }, 4, '.....aaaaa....../...hhaaaNaaa..../..hhaaNKNaaaaA../..haaaaNNaaaaAA./.aaagaaaaaagaaA./.aaaaaaaaaaaNNA./.1AaaaagaaaNKKq./.11AAAAAAAANN12.'],   // 無譜蛋餅
+    'lubu.1': ['', { a: '#d89850', A: '#8c5420', h: '#f8cc8c', r: '#a83c28', R: '#6c1c18', q: '#542c10' }, 3, '.....hhhhhh...../...hhaaNaaahh.../..haaNaaaNaaaaq./.haaaaaNaaaaqrr./.haNaaaaaaqrrRr./.aaaaNaaqrrRrrR./.aaaaaaqrRrrRRA./.AaaaaAqrrRRAAA./.AAAAAAqAAAAAA../..AAAAAAAAAAA...'],   // 行軍肉餅
+    'haire.1': ['pot', { v: '#486c88', u: '#a8d0ec', s: '#fdf8ea', a: '#a8c0d0', A: '#64809a', q: '#3c4c60' }, 1, '..........aa..../..........aAA.../.....aaaa.aAA.../...aaaaaaaaAA.../..aakaqaaaAAq.../..aaaaqaaAAqww6./.41waaaaAAqwwW4./.426ww66gg6WWX4.', fxSteam()],   // 岸上魚湯
+    'tiangu.1': ['bowl', { v: '#c89048', u: '#f4d068', s: '#98343c' }, 1, '.........yy...../........yY....../.........yy...../....11111yY1..../..11rR6yyyYr11../.16rRyyYYyyYR62./.1rR6yYrRYyrR62./.216rR6YYyrR623.'],   // 蜜熬紅豆
+    'hailao.1': ['pot', { v: '#4c3834', u: '#e04828', s: '#d42414', a: '#a8c0d0', A: '#64809a', q: '#3c4c60' }, 1, '............g.../....aaaa...gr.../..aaaaaaqA.rRr../..aawaaaaqA.rR../..awkwaaaqA1rR../..aawaaaqAA6Rr2./.41aaaaqqA6rr24./.426rrAqgg6r234.', fxSteam()],   // 七碗湯
+    'zhongwan.1': ['bowl', { v: '#e8e0d4', u: '#d08890', s: '#f8f0dc' }, 1, '............sS../...........sS.../.....yy...sS..../....1yfy1sS1..../..11wwyywSSw11../.1wWwwWwwwWww62./.16wwWwrwwwWww2./.21wWwwWwWww623.'],   // 三日酒釀
+    'qing.4': ['', { v: '#88a894', V: '#4a6454', h: '#c4dcc8', r: '#e84838', R: '#9c241c' }, 1, '......rrrr....../.....rprrrR...../.....rrrrRR...../....rrrrrrRR.r../....vvvvvvvVrrr./...hvvvvvvvVVr../..hvvvvvvvvvVr../..rrrrrrrrrrrR../..hvvvwwwwvvVV../..vvvvwRRwvvVV../..vvvvwwwwvvVV../..rrrrrrrrrrRR../...vvvvvvvVVV.../....VVVVVVVV....'],   // 山門年酒
+    'jiu.4': ['flask', { v: '#d8e4f4', u: '#94b8e8', s: '#e8f4ff' }, 1, '..........h...../........hbhbh.../........bhyhb.../.........bhb..../................/....hh........../...hyyh........./....hh..........', fxGlint([[14, 1]], '#e0ecff')],   // 雪蓮月酒
+    'xuan.4': ['bowl', { v: '#7a6858', u: '#b8a890', s: '#d8a868' }, 1, '......rrrr....../....rrffyrrR..../...rffrrryrrR.../...RRRRRRRRRR.../..11qqqnNqqq11../.16w66nnN66wW62./.1wwW66nN6WWX62./.216X6g66gg6623.', fxSteam()],   // 靈芝齋湯
+    'jinling.4': ['', { a: '#ffbc3c', A: '#c87c14', h: '#fff0a8', q: '#8c5008', n: '#d8b078', N: '#8c6838' }, 1, '....hh...hh...../...haA..haA...../...haaaaaaA...../..haaaaaaaaA..../..haqaaaqaaA..../..haaaqaaaaA..../..qaaaaaaaAA..../...hhaaaaAA...../..haahaaaaaA..../..haahhaaaAA..../...aaaaaaAA...../...qAAnNAAq...../......nN......../......nN........'],   // 金鈴糖人
+    'shenyan.4': ['flask', { v: '#c84234', u: '#f4c850', s: '#f8ecc4' }, 6, '....yy........../...yffy........./....yy..........', fxSteam()],   // 團圓酒
+    'aishan.4': ['', { a: '#c0703c', A: '#7c3c1c', h: '#eca870', n: '#b08858', N: '#6c4828', k: '#3a2420' }, 2, '.....hhhhhh...../...hhaaaaaaaA.../..haaNaayaNaaA../.nhayNaaaNyaaAn./.nNaNaaaNaaNAAN./..aaNayaNaaNAA../...AANAANAAAA.../.....AAAAAA...../...y...y...y..../.y.fy.yfy.yf.y../.fyffyffyffyfy../.ffrffrffrffrf../.NkNNkNNkNNkNN..', fxSteam()],   // 送行烤羊
+    'baizhi.4': ['crock', { v: '#6c4034', u: '#d8a448', s: '#c87c3c' }, 1, '...gcc...rrrr.../...ccCqrrffyrR../..cCcCqrfrrrrR../..qcCcCqRRRRRq../...1cCqC6nN61.../...116C66nN11.../...2111111123...', fxSteam()],   // 參芝湯
+    'sunpo.4': ['', { a: '#7ca050', A: '#44682c', h: '#b0cc78', w: '#f8f0dc', W: '#d0c4a4', r: '#d84838', q: '#2c4420' }, 2, '.....hhhhhh...../...hhaaAaaahh.../..haaAaaaaAaaa../.haAaaaAAaaaAaA./.haaaaAqqAaaaaA./.aaAaaaAAaaAaAA./.qaaaAaaaaAaaAq./.wwqaaaaaaaaqWW./.wwwwqqqqqqWWWW./.wwwwwrrrrWWWWW./..wwwwrwwrWWWW../....WWrrrrWW....'],   // 雲來茶餅
+    'lubu.3': ['board', { v: '#583424', u: '#d8a040', a: '#b04c34', A: '#642018', c: '#e8b490', q: '#300c0c' }, 2, '.....aaaaaa...../...aaaacaaaaA.../..aacaaaaacaaA../..aaaacaaaaaAA../..qAaaaaacaAAq../.aaqAAAAAAAqaaA./.acaqqaaaqqaacA./.aacaqacaaqacaA./.aAaaqaacaqaaAA./..AAAqAAAAqAAAq.'],   // 無雙牛肉
+    'haire.3': ['bowl', { v: '#386890', u: '#98d4f4', s: '#dcecf0', a: '#a8c0d0', A: '#64809a', q: '#3c4c60', d: '#a83c34' }, 1, '.........rrr..../....aaa.rPprr.../..aaaaaqrp..Pr../..aawaaaqA..dP../.aawkwaaqAA1Pp1./.1aawaaqAA6pPp2./.16aaaqqAppP662./.2166AAgg6ww623.', fxSteam()],   // 歸人魚湯
+    'tiangu.3': ['pot', { v: '#783430', u: '#c87868', s: '#8c262c' }, 1, '............nN../...........nN.../..........nN..../.....111.nN1..../...1169r6NN611../..166r66nNNN62../.41r6666NNNN624./.42166R66NN6234.', fxSteam()],   // 不賣紅豆沙
+    'zhongwan.3': ['cup', { v: '#c84438', u: '#f4c850', s: '#e89c28', y: '#ffe060', f: '#fff6c0' }, 5, '...1111111111.../..166y66666661../..16yfy66y6662../..216y66yfy623..', fxSteam()],   // 除夕桂花茶
+    'huiming.1': ['plate', { v: '#749478', u: '#dce8d8', a: '#b06830', A: '#6c3814', h: '#e8a868', c: '#fff0d0', C: '#d8bc90', d: '#c88c50', e: '#f4ecc8', E: '#c0b080', q: '#3a2010' }, 1, '...aaaaeeaaaA.../..ahhaaeeaaaAA../..ahaaaeeaaaAA../..eeeeeeeeeeEE../..aaaaaeeaaaAA../..ccccceEcccCC../..ccccceEcccCC../..ccccceEcccCC../..dddddeEddddq../.1NnnNqqqqNnnNq./.11NnccNNccnN12.', fxSteam()],   // 素東坡肉
+    'xueshou.1': ['bowl', { v: '#4c6c8c', u: '#c8dcf0', s: '#fdfbf4' }, 1, '............sS../...........sS.../..........sS..../....11111sS1..../..116cc66SS611../.16cCCc66ccC662./.166ccC6cCCc662./.21666666cc6623.', fxSteam()],   // 雪白雞粥
+    'huiming.3': ['pot', { v: '#8c6a4c', u: '#d8b888', s: '#c87c70' }, 1, '............nN../...........nN.../..........nN..../.....111.nN1..../...11rR66NN611../..166w6rRNNN62../.41rR66wNNNN624./.4216rR66NN6234.', fxSteam()],   // 全鎮紅豆粥
   };
 
   function buildPal(p) {
@@ -6189,6 +6404,18 @@ const DishIcon = (function () {
     return c;
   }
 
+  // 照 ART 的點陣畫一道菜（只有 16×16 一種大小）；spec 是 SPECS 那一份，借它的器皿顏色和蒸氣、星芒
+  function renderArt(art, spec) {
+    const [ves, own, y0, rows, fx0] = art, pal = own || {}, sp = (spec && spec[1]) || {}, sh = (c, t) => PX.shade(c, t), P = new MonPix(16);
+    const v = pal.v || sp.v || '#c8b8a0', u = pal.u || sp.u || sh(v, 0.3), s = pal.s || '#e8c070';
+    if (ves) P.dots(VES[ves][1].split('/'), 0, VES[ves][0]);
+    P.dots(rows.split('/'), 0, y0);
+    const c = P.render(Object.assign({}, INK, { 1: sh(v, 0.42), 2: v, 3: sh(v, -0.2), 4: sh(v, -0.42), 5: u, 8: sh(u, -0.24), 6: s, 7: sh(s, -0.18), 9: sh(s, 0.3), o: BASE.o }, pal));
+    const fx = fx0 || (spec && spec[3]);
+    if (fx && typeof document !== 'undefined') { const g = c.getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-over'; fx(g, 16); g.restore(); }   // 蒸氣、星芒畫在菜的後面，不會蓋到菜
+    return c;
+  }
+
   // 找不到專屬規格時的備援（萬一以後加新菜）
   function fallbackSpec(r) {
     const map = { '飯麵': 'riceBowl', '湯羹': 'soupBowl', '炒菜': 'stirPlate', '點心': 'steamerBuns', '茶酒': 'teacup', '蒸燉': 'clayPot', '燒烤': 'skewer', '甜品': 'cake' };
@@ -6197,7 +6424,8 @@ const DishIcon = (function () {
 
   return {
     SPECS,
-    QUEST_SPECS,
+    ART,
+    QUEST_ART,
     FORMS,
     has(id) { return !!(SPECS[id] || (typeof RECIPE !== 'undefined' && RECIPE[id])); },
     canvas(id, size = 16) {
@@ -6205,16 +6433,15 @@ const DishIcon = (function () {
       if (PX.cache.has(ck)) return PX.cache.get(ck);
       const spec = SPECS[id] || (typeof RECIPE !== 'undefined' && RECIPE[id] ? fallbackSpec(RECIPE[id]) : null);
       if (!spec) return PX.canvas(size, size);
-      const c = renderSpec(spec, size);
+      const c = size === 16 && ART[id] ? renderArt(ART[id], spec) : renderSpec(spec, size);
       PX.cache.set(ck, c);
       return c;
     },
-    questCanvas(qkey, size = 16) {
-      const ck = 'd50q:' + qkey + '@' + size;
+    questCanvas(qkey) {
+      const ck = 'd50q:' + qkey;
       if (PX.cache.has(ck)) return PX.cache.get(ck);
-      const spec = QUEST_SPECS[qkey];
-      if (!spec) return null;
-      const c = renderSpec(spec, size);
+      if (!QUEST_ART[qkey]) return null;
+      const c = renderArt(QUEST_ART[qkey]);
       PX.cache.set(ck, c);
       return c;
     },
@@ -6242,8 +6469,8 @@ const DishIcon = (function () {
     const qd0 = Layers.below('I38.qd', 'v50dishicon', I38);
     Layers.add('I38.qd', 'v50dishicon', function (key) {
       const k = qd0.apply(this, arguments);
-      if (k && DishIcon.QUEST_SPECS[key] && typeof ICON38 !== 'undefined') {
-        ICON38[k] = { canvas: () => DishIcon.questCanvas(key, 16) };
+      if (k && DishIcon.QUEST_ART[key] && typeof ICON38 !== 'undefined') {
+        ICON38[k] = { canvas: () => DishIcon.questCanvas(key) };
       }
       return k;
     }, I38);
@@ -6337,15 +6564,11 @@ const Icon51 = (function () {
   };
   const drop = (P, x, y, r, L, ns) =>
     P.e(x, y, r, r, L, ns).t(x - r * 0.92, y - r * 0.35, x + r * 0.92, y - r * 0.35, x, y - r * 2.2, L, ns);
-  // 打開的摺扇（v201）：a 扇面、b 一折一折的線、t 上緣，n、N 扇骨，y 扇釘，r 穗子。art 是畫在扇面上的點 [x, y, 顏色字母]
+  // 打開的摺扇（v246 重畫，原本像一顆切好的寶石）：扇釘在左下角，扇面往右上打開，跟其他斜放的兵器同一個方向
+  //   a、b 一摺一摺的扇面，t 扇緣，n 扇骨，k 扇骨中間的縫，y 扇釘，r 穗子。art 是畫在扇面上的點 [欄, 列, 顏色字母]
   const fan = (P, art) => {
-    for (let y = 1; y < 14; y++) for (let x = 1; x < 15; x++) {
-      const u = x - 7.5, v = 13 - y, r = Math.hypot(u, v); if (r > 9.4 || Math.abs(Math.atan2(u, v)) > 0.9) continue;
-      P.put(x, y, r > 8.4 ? 't' : r > 3.4 ? 'a' : 'n', true);
-    }
-    for (const s of [-1, 1]) for (const q of [0.225, 0.675]) for (let r = 1.2; r < 8.5; r += 0.25) { const x = Math.round(7.499 + Math.sin(s * q) * r), y = Math.round(13 - Math.cos(q) * r); if (P.at(x, y)) P.put(x, y, r > 3.4 ? 'b' : 'N', true); }
+    P.dots(['.tt.............', '.aattttt........', '.aabbaat........', '.aabbaabttt.....', '.aabbaabbaat....', '.aabaabbaaat....', '..abaabaaabt....', '..nknkbaabbbtt..', '..nknknbbbaaat..', '..nnknkkaaaaat..', '...nnknnaabbbt..', '...nnnkkbbbbbt..', '.yy..nnnaaaaaat.', '..r......aaaaat.'], 0, 1);
     for (const [x, y, c] of art || []) if (P.at(x, y)) P.put(x, y, c, true);
-    P.put(7, 13, 'y', true); P.put(8, 13, 'y', true); P.put(8, 14, 'r', true);
     return P;
   };
   const star4 = (P, x, y, r, L) =>
@@ -6480,15 +6703,7 @@ const Icon51 = (function () {
       P.d(9.2, 9.8, 'w', 1.6, 2.4);
     }, { a: '#f8f4ea' }],
 
-    lotusroot: [(P) => {
-      // 粉白切片蓮藕（清晰七孔）
-      P.e(12, 12.2, 8.6, 7.8, 'a').e(12, 12.2, 7, 6.2, 'b', true);
-      P.d(11.2, 11.4, 'N', 1.6, 1.6);
-      for (let i = 0; i < 6; i++) {
-        const ang = i * PI / 3;
-        P.d(11.2 + Math.cos(ang) * 4.2, 11.4 + Math.sin(ang) * 3.6, 'N', 1.7, 1.7);
-      }
-    }, { a: '#d4a684', b: '#f4e4d0' }],
+    lotusroot: [(P) => P.dots(['...........hh...', '.........hhaaA..', '........haaaaA..', '.......haaaaAA..', '.......qaaaAA...', '....hhhaqqAn....', '...hwwwwwaAn....', '..hwwqqwwwaA....', '.hwqwwwwqwwaA...', '.hwqwqqwqwwaA...', '.hwwwqqwwwwaA...', '.AwqwwwwqwaA....', '..AqwqqwqwA.....', '...AAwwAAA......'], 0, 1), { h: '#fff0dc', a: '#ecccae', A: '#b4845e', q: '#7a4636', n: '#96643c', w: '#fdf4e6' }],   // 蓮藕：切口朝前，看得到一圈藕孔，後面還接著一節
 
     bamboo: [(P) => {
       // 尖錐春筍（層層褐黃筍殼＋嫩尖）
@@ -6738,14 +6953,7 @@ const Icon51 = (function () {
       P.d(6.6, 7.4, 'w', 1.6, 1.2);
     }, { a: '#c63e22', b: '#7c2214' }, fxGlint([[14, 2]], '#ffe898')],
 
-    lotus: [(P) => {
-      // 天山雪蓮（冰白盛放蓮瓣＋冰晶光）
-      P.e(12, 19, 8.6, 2.6, 'b');
-      P.t(12, 18, 3.2, 11.4, 9.4, 11.4, 'a').t(12, 18, 20.8, 11.4, 14.6, 11.4, 'a');
-      P.t(12, 18, 5.6, 7.4, 11, 10, 'w').t(12, 18, 18.4, 7.4, 13, 10, 'w');
-      P.t(9, 13, 15, 13, 12, 3.6, 'w').e(12, 13.4, 3.6, 3, 'p', true);
-      P.d(11.2, 12.6, 'y', 1.8, 1.6);
-    }, { a: '#dceeff', b: '#4a9878' }, fxGlint([[2, 3], [14, 2]], '#e8f8ff')],
+    lotus: [(P) => P.dots(['.......wb.......', '......wwwb......', '...wq.wwwb.qb...', '...wwqwwwbqwb...', '.w.wwqwwwbqwb.b.', '.wwqwwqwbqwwqwb.', '.wwwqwqybqwqwwb.', '..wwwqyyYqqwwb..', '...bwwqYYqwbb...', '.gg.bbqqqqbb.gg.', '.Gggg.bbbb.gggG.', '..GGggggggggGG..', '....GGGGGGGG....'], 0, 2), { w: '#ffffff', b: '#bcd6f6', q: '#7c9cd4', y: '#ffd860', Y: '#e89c38', g: '#58b09c', G: '#2c6c64' }],   // 雪蓮：一瓣一瓣張開的白蓮，中間金色的蕊，底下兩片葉子
 
     osmanthus: [(P) => {
       // 金黃月桂花枝
@@ -6766,23 +6974,9 @@ const Icon51 = (function () {
       P.d(12.6, 12.6, 'e', 1.6, 1.6);
     }, { a: '#ee3218' }, fxGlint([[2, 3], [14, 2]], '#ffe070')],
 
-    spring: [(P) => {
-      // 靈泉水（碧葉托起清澈靈水滴）
-      P.e(12, 19.6, 9, 2.6, 'g');
-      drop(P, 12, 14.4, 5.8, 'a');
-      P.e(12, 15.4, 3.6, 3.2, 'c', true).d(8.6, 11.4, 'w', 1.8, 3.2);
-    }, { a: '#4aa8e8' }, fxGlint([[14, 2]], '#d8f4ff')],
+    spring: [(P) => P.dots(['.......hB.......', '.......hB.......', '......hbbB......', '......hbbB......', '.....hbbbbB.....', '....hwbbbbBB....', '....hwbbbbBB....', '...hwbbbbbbBD...', '...hwbbbbbbBD...', '...hbwbbbbBBD...', '.c..BbbbbBBD..c.', '.Cc..DBBBDD..cC.', '..Ccc..DD..ccC..', '....CccccccC....'], 0, 1), { h: '#a8e6ff', B: '#2c74cc', b: '#4cacf4', w: '#ffffff', D: '#1c4c98', c: '#8ce0ec', C: '#4ca8c4' }, fxGlint([[13, 3]], '#ffffff')],   // 靈泉水：一大滴清水落在水面上
 
-    ginseng: [(P) => {
-      // 千年人參（蒼勁人形參體＋紅參果）
-      P.l(12, 9, 12, 3.4, 'g', 1.3);
-      leaf(P, 12, 6.4, 6.4, 4.4, 1.8, 'g'); leaf(P, 12, 6.4, 17.6, 4.4, 1.8, 'g');
-      P.d(11.2, 2.2, 'r', 2, 2);
-      P.e(12, 12.6, 3.6, 4.8, 'a');
-      P.l(9.6, 11.4, 5.4, 15.4, 'a', 1.8).l(14.4, 11.4, 18.6, 15.4, 'a', 1.8);
-      P.l(10.6, 16.4, 7.4, 21.6, 'a', 2).l(13.4, 16.4, 16.6, 21.6, 'a', 2);
-      P.l(10, 12, 14, 12, 'A', 0.7, true).l(10, 14.6, 14, 14.6, 'A', 0.7, true);
-    }, { a: '#dfc088' }],
+    ginseng: [(P) => P.dots(['.......r........', '..ggg.rrr.ggg...', '..gGGg.G.gGGg...', '....GGgGgGG.....', '......haa.......', '.....hhaab......', '...hhhaaaaab....', '..hab.haaab.ab..', '.hab..haaab..ab.', '..b...haadb...b.', '.....hhaaabb....', '....haab.baab...', '...hab.....bab..', '...b.........b..'], 0, 1), { h: '#fff2d0', a: '#ecc88c', b: '#bc8850', d: '#8c5c34', g: '#60b850', G: '#2c7438', r: '#e84438' }],   // 千年人參：人形的參體，葉子中間結著紅參果
 
     goldcarp: [(P) => {
       // 金鱗鯉（飄逸金尾錦鯉）
@@ -6810,14 +7004,7 @@ const Icon51 = (function () {
       P.l(11.4, 15, 6.4, 11.6, 'w', 0.8, true).l(12.6, 13.6, 17.6, 10.2, 'w', 0.8, true);
     }, { a: '#4ea244', b: '#88d864' }],
 
-    cloudtea: [(P) => {
-      // 雲頂仙茶（翠玉嫩芽捲臥白雲上）
-      P.e(8.4, 18.6, 5, 2.8, 'w').e(15.6, 18.6, 5, 2.8, 'w').e(12, 17, 6.6, 3.2, 'w');
-      leaf(P, 12, 15.6, 5.6, 6.4, 3.2, 'a');
-      leaf(P, 12, 15.6, 12, 3.2, 2.8, 'b');
-      leaf(P, 12, 15.6, 18.4, 6.4, 3.2, 'a');
-      P.d(11.4, 7.6, 'e', 1.4, 2.4);
-    }, { a: '#58c884', b: '#9ef2b8' }, fxGlint([[2, 2], [14, 2]], '#e0fff0')],
+    cloudtea: [(P) => P.dots(['.......l........', '......lgG.......', '......lgG..ll...', '..ll..lgG.lggG..', '.lggl.lgGlggGG..', '.GlgglgGGlgGG...', '..GGlglgGgGG....', '....GGlgGGG.....', '...ww..nG..ww...', '..wwwww.nwwwww..', '.wwwwwwwwwwwwwb.', '.wwwbbwwwwbbwbb.', '.bwbBBbwwbBBbbB.', '..BBB.BBBB.BBB..'], 0, 1), { l: '#d4f49c', g: '#6cc458', G: '#2c7c44', w: '#ffffff', n: '#5c7c3c', b: '#b4cce8', B: '#7c9cc8' }, fxGlint([[13, 2], [2, 2]], '#e8ffd0')],   // 雲頂仙茶：一芽兩葉從雲裡長出來
 
     dragonshrimp: [(P) => {
       // 龍鬚仙蝦（金赤龍頭巨蝦＋飛揚金鬚）
@@ -6827,36 +7014,13 @@ const Icon51 = (function () {
       P.d(9.6, 6.4, 'c', 1.4, 1.4).d(15.6, 10.6, 'e', 1.6, 1.6).d(15.4, 14.4, 'r', 1.6, 1.4);
     }, { a: '#f4b430' }, fxGlint([[14, 2]], '#fff4a8')],
 
-    moondew: [(P) => {
-      // 瑤池月露（銀紫彎月托起發光靈露）
-      P.e(12, 13.6, 8.6, 8.2, 'b').e(14.8, 10.4, 6.8, 6.4, '.');
-      drop(P, 15.4, 13.4, 4.4, 'a');
-      P.d(13.8, 11.4, 'w', 1.4, 2.2);
-    }, { a: '#b8d8ff', b: '#b894f0' }, fxGlint([[1, 2], [14, 1]], '#f0ecff', true)],
+    moondew: [(P) => P.dots(['......eyyy......', '....eyyyy.......', '...eyyyY........', '..eeyyY.........', '..eyyY..........', '.eeyyY.....w....', '.eyyyY.....b....', '.eyyyY....wbB...', '.eyyyyY...wbB...', '..yyyyyY.wbbbB..', '..YyyyyyYwbbbB..', '...YyyyyyYbbBB..', '....DYyyyyYBB...', '......DYYYY.....'], 0, 1), { e: '#ffffff', y: '#e4d4ff', Y: '#a488dc', w: '#ffffff', b: '#80d4ff', B: '#3c8cd4', D: '#7458b0' }, fxGlint([[12, 2], [13, 3], [12, 4], [11, 3]], '#e8d8ff')],   // 瑤池月露：彎月旁邊掛著一滴露水
 
-    xiaegg: [(P) => {
-      // 霞鳥金蛋（赤霞羽毛窩＋鎏金紋仙卵）
-      P.e(12, 18.4, 9.4, 3.2, 'r').e(6.4, 17, 3.6, 2.4, 'f').e(17.6, 17, 3.6, 2.4, 'f');
-      P.e(12, 11.6, 6.4, 7.8, 'a');
-      P.l(7.4, 11, 16.6, 11, 'r', 1.3, true).l(8.4, 14.6, 15.6, 14.6, 'f', 1.2, true);
-      P.d(9.4, 7.6, 'w', 1.8, 2.4);
-    }, { a: '#f6d058' }, fxGlint([[14, 1]], '#fff6b0')],
+    xiaegg: [(P) => P.dots(['......hyyy......', '.....hyyyyY.....', '....hhyyyyyY....', '....hyyyyyyY....', '...hhyyppyyyY...', '...hyyppPPyyY...', '...yyppPyyPPY...', '...pppPyyppPY...', '...yPPyyppPyY...', '...YyyyyyyyYY...', '.cc.YyyyyyYY.cc.', '.cccpYYYYYYpccP.', '..PccppppppccP..', '....PPPPPPPP....'], 0, 1), { h: '#fff4b4', y: '#ffcc4c', Y: '#d08424', p: '#ff9cac', P: '#d4607c', c: '#ffc4cc' }, fxGlint([[13, 2], [1, 3]], '#fff0a0')],   // 霞鳥金蛋：金蛋上飄著一道粉紅的霞，底下是霞色的窩
 
-    jadeshroom: [(P) => {
-      // 玉髓仙芝（雙層翡翠玉芝＋靈霧）
-      P.l(12, 21.4, 12, 9.4, 'b', 3);
-      P.e(14.6, 14.6, 5.4, 2.6, 'a');
-      P.e(10.6, 8.6, 7.6, 4, 'a').e(10.6, 8, 4.6, 2, 'e', true);
-      P.d(7, 6.6, 'w', 1.8, 1.4);
-    }, { a: '#54d4a8', b: '#2a8474' }, fxGlint([[1, 2], [14, 2]], '#c8fff0', true)],
+    jadeshroom: [(P) => P.dots(['......llll......', '....llgggglll...', '...lggllllgggl..', '..lggllgglllggG.', '..lgllggggllggG.', '.lgglllllllggGG.', '.GgggggggggGGG..', '.qGGGGGGGGGqq...', '...qqqnGqq......', '......nG..lll...', '......nG.lgggG..', '.....nnGqGGGGq..', '.....nGGGqqq....', '....nnGG........'], 0, 1), { l: '#d0ffe8', g: '#70dcb4', G: '#30947c', q: '#1c5c50', n: '#9ce8cc' }, fxGlint([[2, 2], [13, 2]], '#e0fff0')],   // 玉髓仙芝：一大一小兩片玉色的靈芝
 
-    guibei: [(P) => {
-      // 歸墟玄貝（張開的墨青扇貝＋發光海珠！）
-      P.e(12, 17.6, 8.8, 4, 'a').e(12, 16.2, 6.4, 2.2, 'c', true);
-      P.t(3.6, 13.6, 12, 3.6, 20.4, 13.6, 'a').e(12, 11.4, 8.2, 4.4, 'a');
-      P.l(12, 4.6, 7.4, 12.6, 'A', 0.8, true).l(12, 4.6, 16.6, 12.6, 'A', 0.8, true);
-      P.e(12, 14.8, 3.2, 3.2, 'w').d(10.6, 13.4, 'c', 1.4, 1.4);
-    }, { a: '#2e6472' }, fxGlint([[14, 2]], '#a8f8ff')],
+    guibei: [(P) => P.dots(['.....tttttt.....', '...ttTttTttTT...', '..ttTttTtTttTT..', '.tttTttTtTttTTd.', '.ttTttTttTtTtTd.', '.dtTttTttTtTTdd.', '..ddddkkkkdddd..', '..kkkkhwwkkkkk..', '.tkkkhwwwbkkkkd.', '.ttkkwwwbbkkkTd.', '..ttTTbbbbTTTd..', '...tttTTTTTTd...', '....dttTTTdd....', '......dddd......'], 0, 1), { t: '#58a0b0', T: '#2c5c74', d: '#1c3c50', k: '#101824', h: '#e8f4ff', w: '#ffffff', b: '#a8c8f0' }, fxGlint([[13, 2]], '#a8fff0')],   // 歸墟玄貝：張開的黑貝，裡面一顆白珠
 
     icecod: [(P) => {
       // 沉海冰鱈（冰藍晶鰭寒魚）
@@ -6866,12 +7030,7 @@ const Icon51 = (function () {
       P.d(6, 11.4, 'u', 1.6, 1.6).l(10, 10.4, 15, 13.6, 'w', 0.9, true);
     }, { a: '#9ed8f8' }, fxGlint([[2, 2], [14, 1]], '#e8f8ff')],
 
-    dragonkelp: [(P) => {
-      // 龍涎香藻（飄逸斜浪碧藻纏繞發光金龍涎珠）
-      P.l(4.4, 20.6, 10.4, 12.6, 'a', 3.4).l(10.4, 12.6, 7.6, 4.4, 'a', 3);
-      P.l(11.4, 21.4, 15.6, 13.4, 'b', 3).l(15.6, 13.4, 19.6, 5.4, 'a', 2.6);
-      P.e(12.4, 12.6, 3.8, 3.8, 'y').d(10.8, 11, 'w', 1.5, 1.5);
-    }, { a: '#36a88c', b: '#206c5e' }, fxGlint([[14, 2]], '#fff0a8')],
+    dragonkelp: [(P) => P.dots(['...g.....g......', '...gg....gG..g..', '..ggG...ggG..gg.', '..gG...ggG...gG.', '..gGy..gG...ggG.', '..ggYG.gGy..gG..', '...ggG.ggYGggG..', '.g..gG..ggGgG...', '.gg.ggG..gGgG...', '..ggyggG.ggG..g.', '...gYGgG.gGygg..', '....gggGggGYG...', '.....GgGgGGG....', '.....nnnnnn.....'], 0, 1), { g: '#54d0ac', G: '#1c7c70', y: '#ffc84c', Y: '#d08020', n: '#3c5c54' }, fxGlint([[13, 1], [1, 4]], '#fff0a0')],   // 龍涎香藻：一叢往上長的海藻，葉子中間夾著琥珀色的龍涎
 
     jinghua: [(P) => {
       // 鏡花瓣（斜傾晶透折光水鏡花瓣）
@@ -6880,13 +7039,7 @@ const Icon51 = (function () {
       P.l(8.4, 16.4, 17.4, 6.6, 'c', 1.1, true).d(12, 10.6, 'p', 2.2, 2);
     }, { a: '#92b4f8' }, fxGlint([[2, 3], [14, 2]], '#ffffff', true)],
 
-    shuiyue: [(P) => {
-      // 水月露（靛藍水波中映出金月滴露）
-      drop(P, 12, 14.2, 6.8, 'a');
-      P.e(12, 15, 4.8, 4.6, 'b', true);
-      P.e(11.4, 14.6, 3, 3, 'e', true).e(13, 13.4, 2.4, 2.4, 'b', true);
-      P.d(8.2, 11.4, 'w', 1.4, 2);
-    }, { a: '#6878d8', b: '#34428e' }, fxGlint([[14, 2]], '#e8ecff')],
+    shuiyue: [(P) => P.dots(['.......hV.......', '.......hV.......', '......hvvV......', '.....hvvvvV.....', '.....hvvvvV.....', '....hvvvvvvV....', '...hhvveyvvVV...', '...hvvveeyvvV...', '..hhvvvveeyvVV..', '..hvvvvveeyvVV..', '..hvvyeeeeyvVV..', '..vvvvyyyyvvVV..', '...VvvvvvvVVV...', '....VVVVVVVV....'], 0, 1), { h: '#98b0ff', V: '#2c3488', v: '#4c5cc8', e: '#fff8c8', y: '#f0c458' }, fxGlint([[3, 2], [13, 4]], '#c8d8ff')],   // 水月露：深藍的水滴，裡面映著一彎月亮
 
     huiguang: [(P) => {
       // 迴光果（流金紫暈提燈仙果＋倒轉星光）
@@ -6914,11 +7067,7 @@ const Icon51 = (function () {
       }
     }, { a: '#6a78d8', b: '#2c3474' }, fxGlint([[1, 2], [14, 2]], '#fff4b0', true)],
 
-    cloudear: [(P) => {
-      // 九霄雲耳（捲瓣綻開的瑩白銀耳／雲耳）
-      P.e(7.4, 13.4, 4.8, 5, 'a').e(16.6, 13.4, 4.8, 5, 'a').e(12, 9.6, 5.4, 5, 'w').e(12, 16.4, 5.8, 4, 'a');
-      P.e(12, 13, 3.4, 2.6, 'b', true).d(8, 11.6, 'b', 1.4, 1.4).d(14.6, 11.6, 'b', 1.4, 1.4).d(11.2, 7.6, 'w', 2, 1.4);
-    }, { a: '#d4e2f6', b: '#7c96c2' }, fxGlint([[14, 2]], '#ffffff')],
+    cloudear: [(P) => P.dots(['....hhh...hhh...', '..hhwwwhhhwwwh..', '.hwwwwwBhwwwwwb.', '.hwbwwBhwwwbBwb.', '.bwwbbBhwbbbwwb.', '..bwwwqBbwwwwb..', '.hhwwbqqwwwhhhh.', '.hwwbBwqBwwwwwb.', '.hwBwwhBqbbwwbb.', '.bwwwwwhBwwbbwb.', '..bbwbwwbwwwwb..', '....bbwwwbbbb...', '......bbb.......'], 0, 2), { h: '#ffffff', w: '#eaf3ff', b: '#b0ccf6', B: '#7096d8', q: '#4c68a8' }, fxGlint([[13, 2], [1, 3]], '#ffffff')],   // 九霄雲耳：一朵從中間皺開的白耳菇
 
     thunderegg: [(P) => {
       // 雷羽鳳卵（紫電環繞金紋鳳蛋）
@@ -6970,12 +7119,7 @@ const Icon51 = (function () {
       P.d(10.6, 9.4, 'W', 2.6, 1.4);
     }, { a: '#9e5638', b: '#c47c56' }],
 
-    huangqi: [(P) => {
-      // 黃耆（斜切淡黃木紋圓片疊放）
-      P.e(14.4, 15.6, 6, 4.2, 'b').e(14.4, 15.6, 3.8, 2.4, 'e', true);
-      P.e(9.6, 10.6, 6.4, 4.6, 'a').e(9.6, 10.6, 4.2, 2.6, 'w', true);
-      P.d(8.8, 9.8, 'y', 1.8, 1.6).d(13.6, 14.8, 'Y', 1.6, 1.4);
-    }, { a: '#e6c670', b: '#c69844' }],
+    huangqi: [(P) => P.dots(['......nnnn......', '.nn..nyeyyN..nn.', '.nyn.nyYyyN.nyN.', '.neynnyYeyNnyyN.', '.nyYynyYyyNyYyN.', '..nyYqyeYyqYyN..', '..neyYqyYqYyyN..', '...nyYqyYqYyN...', '...nyeYqYqYeN...', '....nyYqYqyN....', '....NnyqqqyNN...', '.....NNyyNN.....', '.......NN.......'], 0, 1), { n: '#c49050', y: '#fbeab0', e: '#fffbe4', N: '#8a5c2c', Y: '#e0ac50', q: '#5c3814' }],   // 黃耆：切成長片的黃耆，中間的顏色比較深
 
     shouwu: [(P) => {
       // 何首烏（烏褐塊根＋紅綠心形藤葉）
@@ -7311,18 +7455,10 @@ const Icon51 = (function () {
     }, { a: '#8c4e28' }],
 
     // —— 扇與拂塵（3 件）——
-    jadefan: [(P) => {
-      // 白玉骨扇：白扇面畫著一枝翠竹，白玉的扇骨（v201 重畫，原本像漏斗）
-      fan(P, [[7, 9, 'g'], [7, 8, 'g'], [7, 7, 'g'], [8, 6, 'g'], [8, 7, 'G'], [8, 8, 'g'], [4, 7, 'G'], [5, 7, 'g'], [11, 8, 'r']]);
-    }, { a: '#ffffff', b: '#a8bcc8', t: '#8fd0c2', n: '#d8f4ea', N: '#6aa898', y: '#e8b84a', r: '#d03a30' }],
+    // 白玉骨扇：白扇面畫著一枝翠竹，白玉的扇骨
+    jadefan: [(P) => fan(P, [[6, 8, 'G'], [7, 7, 'g'], [8, 6, 'G'], [9, 5, 'g'], [5, 6, 'g'], [6, 6, 'G'], [7, 6, 'g'], [6, 5, 'g'], [8, 7, 'g'], [9, 7, 'G'], [10, 7, 'g'], [7, 4, 'G'], [8, 4, 'g'], [11, 11, 'r'], [11, 12, 'r']]), { a: '#ffffff', b: '#ccdce4', t: '#8fd0c2', n: '#d8f4ea', y: '#e8b84a', r: '#d03a30', g: '#58a850', G: '#2c7438' }],
 
-    songfeng: [(P) => {
-      // 松風拂塵：道家古木拂塵柄＋雪白長絲尾＋青玉環，尾絲裡竄著一道細細的雷光
-      P.l(4, 20.4, 11.6, 12.6, 'n', 2.4).d(2.6, 20.2, 'g', 2, 2).e(11.6, 12.6, 2, 2, 'y');
-      P.t(11.6, 12.4, 13.4, 3.4, 21.6, 10.6, 'w').e(17, 7.4, 4.8, 4.4, 'w');
-      P.l(12.6, 11.4, 18.6, 4.4, 'c', 0.9, true).l(13.6, 12, 21, 9.6, 'W', 0.9, true);
-      P.t(21.4, 12.6, 15.8, 18.5, 20, 18.5, 'y').t(16.4, 22.6, 21.8, 16.7, 17.6, 16.7, 'y');
-    }, {}, fxGlint([[14, 2]], '#fffbd0')],
+    songfeng: [(P) => P.dots(['.......yy.......', '......yyYaaa....', '......YYabaabaa.', '.....nN.abaabaA.', '....nN..abaabaA.', '.GggnN..abaebaA.', '..GgN...aaeaabA.', '...nN.g..abeebA.', '..nN.gg..abeabA.', '..nN.G...aeaabA.', '.nN......aba.bA.', '.nN......a.a.bA.', '.yY........a.b..', '.Y..............'], 0, 1), { y: '#7cc85c', Y: '#347c3c', a: '#f0fff4', b: '#98d4bc', n: '#8c6038', N: '#4c3018', A: '#5ca48c', G: '#2c6c34', g: '#54a848', e: '#ffd840' }],   // 松風拂塵：松枝當柄、松針色的塵尾，中間竄著一道細細的雷光
 
     jiuwei: [(P) => {
       // 九尾絨扇：雪白的狐絨羽扇，毛尖燒著狐火
@@ -7359,12 +7495,12 @@ const Icon51 = (function () {
 
     // —— 拳套（2 件）——
     gauntlet: [(P) => {
-      // 岩鐵護手：帶著石紋的褐色護手，指節嵌石釘
+      // 岩鐵護手：帶著石紋的鐵灰色護手，指節嵌石釘（v246 從褐色改成鐵灰，跟裂石拳套分開）
       P.r(6.6, 15.6, 10.8, 5.4, 'b').r(6.6, 15.6, 10.8, 2, 'Y');
       P.e(12.4, 10.6, 6.6, 5.4, 'a').e(5.4, 12.6, 2.4, 3.2, 'a');
       P.d(8, 6.4, 'h', 2, 2).d(11.4, 5.6, 'h', 2, 2).d(14.8, 6.4, 'h', 2, 2);
       P.l(8.4, 10.4, 11.4, 12, 'b', 1, true).l(11.4, 12, 13.4, 10.6, 'b', 1, true).l(13.4, 10.6, 16.6, 12.4, 'b', 1, true);
-    }, { a: '#a08058', b: '#5c4430', h: '#e0cca4' }],
+    }, { a: '#98a0ac', b: '#545c6c', h: '#e4eaf2' }],
 
     zhenlang: [(P) => {
       // 鎮浪拳套：碧海鎏金武拳＋拳背湧起白浪紋！
@@ -7473,7 +7609,7 @@ const Icon51 = (function () {
 
     tigerclaw: [(P) => {
       // 虎爪墜：象牙白彎鉤虎爪＋銅托＋紅頸繩
-      arc(P, 12, 7.6, 6.4, PI * 1.1, PI * 1.9, 'r', 1.2);
+      arc(P, 12, 8.4, 6.2, PI * 1.1, PI * 1.9, 'r', 1.2);
       P.r(9.4, 6, 5.2, 3, 'y');
       arc(P, 15.4, 14, 6.2, PI * 0.65, PI * 1.35, 'w', 3.6);
       P.t(11, 18.6, 14.4, 18, 17.6, 21.4, 'w');
@@ -7494,19 +7630,9 @@ const Icon51 = (function () {
       P.d(9.2, 9.4, 'w', 1.6, 1.6);
     }, { a: '#c47824' }],
 
-    lightboots: [(P) => {
-      // 輕雲履：天青布面翹頭白底輕雲鞋
-      P.e(12, 16, 8.4, 4.6, 'a').t(15.6, 13.6, 21.4, 11.6, 20.6, 17.4, 'a');
-      P.e(9.4, 12.6, 4.4, 2.4, 'w', true).r(4.4, 18.6, 15.6, 2.2, 'w');
-      P.d(14, 15, 'w', 2.4, 1.4);
-    }, { a: '#68a6dc' }],
+    lightboots: [(P) => P.dots(['..bbbbb.........', '..bwwwB.........', '..bwwwB.........', '..bwwwWB....bb..', '..bwwwwWBbbbbB..', '..bwwwyywwwwWB..', '..bbwwwyywwWB...', '..BBBBBBBBBB....', '...ccc...cc.....', '.ccccccccccccc..', '.ccCcccCcccCccC.', '..CCCCCCCCCCCC..'], 0, 2), { b: '#7cb4e8', w: '#f4faff', B: '#4878b8', W: '#c4dcf4', y: '#f8cc50', c: '#ffffff', C: '#b8d0f0' }, fxGlint([[13, 3]], '#ffffff')],   // 輕雲履：天青色的短靴，踩在一朵雲上
 
-    swallow: [(P) => {
-      // 燕羽釵：展翅銀藍雙燕玉簪
-      P.l(4.4, 20.4, 16.4, 8.4, 'm', 1.6);
-      P.t(11, 7.4, 19.6, 3, 16.6, 9.6, 'a').t(14, 10.4, 21.6, 11.4, 16, 14.4, 'a');
-      P.e(15.4, 9.4, 2.4, 2, 'w').d(14.6, 8.6, 'u', 1.4, 1.4);
-    }, { a: '#4a7cc4' }],
+    swallow: [(P) => P.dots(['..........h..bb.', '.........hbB.bB.', '........hbbBbbB.', '........hbbbbB..', '......yybbbbBB..', '.....yyyYbbBbbb.', '.....yrryYBhbB..', '.....yyyyY.BB...', '....sYyyY.......', '...sS.Ss........', '..sS.sS.........', '.sS.sS..........', '.S.sS...........', '...S............'], 0, 1), { h: '#b0d4ff', b: '#5c94e0', B: '#2c5098', y: '#ffd058', Y: '#c8841c', r: '#e04c3c', s: '#e8ecf4', S: '#8c98b0' }],   // 燕羽釵：釵頭是一隻藍色的燕子，下面兩支銀腳
 
     qigourd: [(P) => {
       // 聚氣葫蘆：翠玉金葫蘆＋紅腰繩＋縈繞青氣
@@ -7516,14 +7642,7 @@ const Icon51 = (function () {
       P.d(8.4, 13.6, 'w', 1.6, 2.2);
     }, { a: '#50b484' }],
 
-    wolffang: [(P) => {
-      // 狼牙鍊：皮繩串起三枚醒目白狼牙
-      arc(P, 12, 4.4, 10, PI * 0.14, PI * 0.86, 'n', 2);
-      P.t(4, 10.6, 8.4, 12.6, 4.2, 20.6, 'w');
-      P.t(9.4, 12.6, 14.6, 12.6, 12, 22, 'w');
-      P.t(15.6, 12.6, 20, 10.6, 19.8, 20.6, 'w');
-      P.d(11.2, 12.6, 'r', 1.8, 1.8);
-    }, {}],
+    wolffang: [(P) => P.dots(['....nn....nn....', '...nN......Nn...', '..nN........Nn..', '..nN........Nn..', '..nN........Nn..', '..nN........Nn..', '..rn........nr..', '..wnn......nnw..', '..wWrn.yy.nrwW..', '..W..nnyynn..W..', '......wwwX......', '......wwWX......', '.......wWX......', '........WX......'], 0, 1), { n: '#a06c3c', N: '#6c4424', r: '#d8402c', w: '#fffaf0', W: '#dccfb4', y: '#f0b840', X: '#a8987c' }],   // 狼牙鍊：皮繩上掛著三顆狼牙，中間那顆最大
 
     cloudstep: [(P) => {
       // 踏雲靴：靛金高筒武靴＋腳踝飛翼白雲！
@@ -7613,7 +7732,7 @@ const Icon51 = (function () {
       P.r(8.4, 6.4, 7.2, 3, 'a').e(12, 14, 6.6, 6.6, 'a');
       P.l(8, 8, 16, 8, 'y', 1.3, true);
       P.e(12, 14.4, 2.6, 2, 'p', true).d(11.2, 13.6, 'y', 1.6, 1.6);
-      P.l(12, 20.4, 12, 23, 'y', 1.6);
+      P.l(12, 20, 12, 21.8, 'y', 1.6);
     }, { a: '#c8443a' }],
 
     sig_mo: [(P) => {
@@ -7639,16 +7758,7 @@ const Icon51 = (function () {
       P.d(17.4, 9.4, 'R', 1.6, 1.4).d(14.8, 12.4, 'R', 1.6, 1.4);
     }, { a: '#d43c2c' }],
 
-    sig_moyu: [(P) => {
-      // 鷹羽髮飾：三根舒展斜錯的白棕鷹羽，底部以皮繩與木珠紮束
-      leaf(P, 9.4, 16, 4.4, 4.6, 2.5, 'W'); P.l(9.4, 15.6, 4.8, 5.2, 'n', 0.8, true);
-      leaf(P, 14.6, 16, 19.6, 4.6, 2.5, 'W'); P.l(14.6, 15.6, 19.2, 5.2, 'n', 0.8, true);
-      leaf(P, 12, 15.4, 12, 1.8, 2.8, 'w'); P.l(12, 15, 12, 2.6, 'n', 0.9, true);
-      P.l(10.4, 5, 13.6, 5, 'n', 1.1, true).l(5.4, 7.4, 7.4, 7.8, 'N', 1, true).l(16.6, 7.8, 18.6, 7.4, 'N', 1, true);
-      P.r(8.6, 14.8, 6.8, 2.8, 'a').l(8.8, 16.2, 15.2, 16.2, 'N', 0.9, true);
-      P.e(12, 19.2, 2.2, 2, 'y').d(11.2, 18.4, 'e', 1, 1);
-      P.l(10.6, 20.6, 9, 23.2, 'a', 1.2).l(13.4, 20.6, 15, 23.2, 'a', 1.2);
-    }, { a: '#8c4c28' }],
+    sig_moyu: [(P) => P.dots(['.ww..........ww.', '.wkk........kkw.', '..wkk......kkw..', '..nwnn....nnwn..', '..nnwnn..nnwnN..', '...nwwnn.nwnNN..', '...NnnwnnwnnN...', '....NnwnnwnN....', '.....NnwwnN.....', '......rrrr......', '.....RryyrR.....', '.....c.rr.c.....', '....c..rR..c....', '.......R........'], 0, 1), { w: '#f4ead8', k: '#3a2a2c', n: '#94603c', N: '#5c3822', r: '#c8402c', R: '#8c2418', y: '#f0c048', c: '#4cb8b0' }],   // 鷹羽髮飾：兩根鷹羽交叉，中間用紅繩綁住
 
     sig_aniu: [(P) => {
       // 娘縫的墊肩：靛藍補丁厚實布墊肩＋細密白針線
@@ -7657,13 +7767,7 @@ const Icon51 = (function () {
       P.l(5.6, 13, 18.4, 13, 'w', 0.8, true).l(5.6, 17.4, 18.4, 17.4, 'w', 0.8, true);
     }, { a: '#466a9e', b: '#c49658' }],
 
-    sig_hongxiao: [(P) => {
-      // 舊舞鞋：朱紅繡花翹頭絲綢舞鞋＋絲帶！
-      P.e(12, 15.6, 8.2, 4.6, 'a').t(15.4, 13.4, 21.4, 11, 20.4, 17, 'a');
-      P.e(9.4, 12.6, 4.4, 2.4, 'p', true).r(4.6, 18.4, 15.4, 2, 'w');
-      P.l(8.4, 11.4, 6.4, 5.6, 'p', 1.4).l(11.4, 11.4, 14.4, 6.4, 'p', 1.4);
-      P.d(14.6, 14.6, 'y', 2, 1.6);
-    }, { a: '#d84264' }],
+    sig_hongxiao: [(P) => P.dots(['....RRR...RRR...', '...hkkkR.hkkkR..', '..hhkkkR.hkkkrR.', '..hkkkkR.hkkkkR.', '..hkkkkR.hkkkkR.', '..hrkkrR.hrkkrR.', '..hrrrrR.hrrrrR.', '..hryyrR.hrrrrR.', '..hryyrR.hrppsR.', '..hrrrrR.hspprR.', '...hrrR...hprR..', '...hrR....hrR...', '....w......w....'], 0, 1), { r: '#e0486c', R: '#a82c50', h: '#f88ca4', y: '#f0c850', w: '#fff0e4', k: '#6a1c3c', p: '#f8c8b0', s: '#8c4860' }],   // 舊舞鞋：一雙紅緞繡花鞋，右腳的鞋尖補過
 
     sig_xiaoqi: [(P) => {
       // 第七枚銅板：磨得發亮的舊銅板（方孔錢！）
@@ -7689,16 +7793,7 @@ const Icon51 = (function () {
       P.d(20.4, 8.4, 'e', 1.2, 1.2);
     }, { a: '#cca668' }],
 
-    sig_qing: [(P) => {
-      // 山門木劍穗：飽滿青絲盤長結＋溫潤木珠＋微散開的褪色青絲長穗
-      P.l(12, 1.2, 12, 4.8, 'N', 1.2);
-      poly(P, [[12, 3.6], [17.4, 8.2], [12, 12.8], [6.6, 8.2]], 'a');
-      poly(P, [[12, 5.8], [14.6, 8.2], [12, 10.6], [9.4, 8.2]], 'A');
-      P.l(9.6, 6.2, 14.4, 10.2, 'w', 0.9, true).l(14.4, 6.2, 9.6, 10.2, 'w', 0.9, true);
-      P.e(12, 13.8, 2.2, 2, 'n').d(11, 13, 's', 1.2, 1.2);
-      P.r(9.8, 15.4, 4.4, 1.6, 'y');
-      P.l(10.6, 16.8, 7.8, 22.8, 'a', 1.2).l(11.4, 16.8, 10.2, 23, 'a', 1.2).l(12, 16.8, 12, 23.2, 'w', 1.1).l(12.6, 16.8, 13.8, 23, 'a', 1.2).l(13.4, 16.8, 16.2, 22.8, 'a', 1.2);
-    }, { a: '#6cb4bc' }],
+    sig_qing: [(P) => P.dots(['...........hnn..', '..........hnnN..', '.........hnnN...', '........hnnN....', '...N...hnnN.....', '...NN.hnnN......', '....NNnnN.......', '.....NNN........', '....NNnNN.......', '..yyN...N.......', '..yyy...........', '.bccCC..........', '.bcbcC..........', '.b.c.C..........'], 0, 1), { h: '#f0c890', n: '#c89058', N: '#8a5a30', y: '#f0c048', b: '#a4e4f0', c: '#54b0c8', C: '#2c7494' }],   // 山門木劍穗：一把小木劍，劍柄垂著水色的穗子
 
     sig_tie: [(P) => {
       // 爹的皮護腕：立體弧面筒狀厚皮護腕＋深色內裡開口＋雙道鐵釦皮帶＋暗焦火痕
@@ -7810,7 +7905,7 @@ const Icon51 = (function () {
       poly(P, [[12, 7.4], [15.2, 10.6], [12, 13.8], [8.8, 10.6]], 'A');
       P.l(9, 7.6, 15, 13.6, 'h', 1, true).l(15, 7.6, 9, 13.6, 'h', 1, true);
       P.e(12, 18.4, 1.8, 1.6, 'y');
-      P.l(10.8, 19.6, 10, 23.2, 'y', 1.2).l(12, 19.8, 12, 23.6, 'y', 1.2).l(13.2, 19.6, 14, 23.2, 'y', 1.2);
+      P.l(10.8, 19.2, 10, 21.6, 'y', 1.2).l(12, 19.4, 12, 22, 'y', 1.2).l(13.2, 19.2, 14, 21.6, 'y', 1.2);
     }, { a: '#d23a3a' }],
 
     sig_yan: [(P) => {
@@ -7859,13 +7954,7 @@ const Icon51 = (function () {
       P.d(7.4, 13, 'e', 2, 1.6);
     }, { a: '#965632' }, fxGlint([[14, 2]], '#ffe898')],
 
-    sig_xueshou: [(P) => {
-      // 碗底的字條：倒扣青白瓷碗＋露出折疊泛黃字條！
-      P.e(12, 13, 8.8, 6.4, 'w').r(0, 14.4, 24, 10, '.');
-      P.e(12, 14.4, 8.8, 2.4, 'W').r(8.6, 5.4, 6.8, 2.2, 'u');
-      poly(P, [[9.6, 14.6], [19.6, 14.6], [17.6, 21.4], [7.6, 21.4]], 'e');
-      P.l(10.6, 17, 16.4, 17, 'k', 0.8, true).l(10, 19.4, 15, 19.4, 'k', 0.8, true);
-    }, {}],
+    sig_xueshou: [(P) => P.dots(['.....WWWWWX.....', '.....wwwwWX.....', '....wwwwwwWX....', '...wwwwwwwWWX...', '..wwbbbbbbbbWX..', '..wwwwwwwwwwWX..', '.wwwwwwwwwwwWWX.', '.XbbbbbbbbbbbbX.', '...ppppppppp....', '...pkkpkkkpP....', '...pppppppppP...', '....pkkkpkkpP...', '....pppppppppP..', '.....PPPPPPPPP..'], 0, 1), { W: '#dce0e8', X: '#a8b0c0', w: '#ffffff', b: '#5c94d8', p: '#fbe8b4', k: '#6c4830', P: '#d8b470' }],   // 碗底的字條：倒扣的碗底下壓著一張字條
   });
 })();
 
@@ -7877,13 +7966,7 @@ const Icon51 = (function () {
 
   Object.assign(TOOL, {
     // ---- 掌勺（18 件）----
-    apron: [(P) => {
-      // 錦繡圍裙：朱紅滾金邊雲紋圍裙
-      P.l(8.4, 3.6, 6.4, 1.4, 'y', 1.2).l(15.6, 3.6, 17.6, 1.4, 'y', 1.2);
-      P.r(7.6, 3.4, 8.8, 5.4, 'a').r(5, 8.6, 14, 12.6, 'a');
-      P.r(5, 8.6, 14, 1.8, 'y').l(2.4, 10, 5, 9.4, 'y', 1.2).l(19, 9.4, 21.6, 10, 'y', 1.2);
-      P.r(8.6, 12.6, 6.8, 4.6, 'R', true).l(5.6, 19.4, 18.4, 19.4, 'y', 1.2, true);
-    }, { a: '#c83430' }],
+    apron: [(P) => P.dots(['....yy....yy....', '....y......y....', '.....y....y.....', '.....hrrrrR.....', '.....ryyyyR.....', '.....hrrrrR.....', '.yyyhrrrrrrRyyy.', '...hrrrrrrrrR...', '...hryyyyyyrR...', '...hryRRRRyrR...', '...hryRRRRyrR...', '...rrryyyyrrR...', '...rrrrrrrrRR...', '...yYyYyYyYyY...'], 0, 1), { y: '#ffd058', h: '#f48c74', r: '#dc4434', R: '#9c241c', Y: '#c8841c' }],   // 錦繡圍裙：紅布圍裙，金色的綁帶，胸前有口袋
 
     steelknife: [(P) => {
       // 精鋼菜刀：明銀亮鋼方菜刀＋原木柄
@@ -8029,12 +8112,7 @@ const Icon51 = (function () {
       P.r(7.4, 3.6, 6.4, 2.2, 'y').d(15, 8.4, 'c', 3.4, 2);
     }, {}, fxGlint([[14, 2]], '#e0f8ff')],
 
-    towel: [(P) => {
-      // 雪白汗巾：對折垂掛的雪白長方汗巾＋青藍雙線邊
-      P.r(5.4, 4.4, 13.2, 15.6, 'w').r(7, 6.4, 10, 11.6, 'W', true);
-      P.r(5.4, 4.4, 13.2, 11.4, 'w');
-      P.l(5.6, 13.4, 18.4, 13.4, 'u', 1.4, true).l(5.6, 18.2, 18.4, 18.2, 'c', 1.2, true);
-    }, {}],
+    towel: [(P) => P.dots(['.nnnnnnnnnnnnnN.', '...wwwwwwwwwW...', '...wwwwwwwwwW...', '...wwwwwwwwwW...', '...wwwwwwwwwW...', '...bbbbbbbbbB...', '...wwwwwwwwwW...', '...bbbbbbbbbB...', '...wwwwwwwwwWW..', '...wwwwwwwwwWW..', '...wWWWWWWWWWX..', '...w.w.w.w.wwW..', '...........bbB..', '...........wwX..'], 0, 1), { n: '#a8703c', N: '#6c4420', w: '#ffffff', W: '#ccd8e8', b: '#5ca8e8', B: '#3470b0', X: '#94a4c0' }],   // 雪白汗巾：搭在竿子上的汗巾，兩道藍邊
 
     lacquertray: [(P) => {
       // 漆木托盤：扁平寬口朱漆長方托盤＋黑金邊框
@@ -8120,10 +8198,8 @@ const Icon51 = (function () {
       P.d(7, 13, 'w', 2.4, 2);
     }, { a: '#4ec484' }, fxGlint([[14, 2]], '#e4fff0')],
 
-    jadefan: [(P) => {
-      // 玉骨摺扇：灑金的扇面畫著遠山和落日，翠玉扇骨（v201 重畫）
-      fan(P, [[3, 8, 'g'], [4, 7, 'g'], [4, 8, 'g'], [5, 8, 'g'], [7, 7, 'G'], [8, 7, 'G'], [7, 8, 'G'], [8, 8, 'G'], [8, 6, 'G'], [11, 6, 'r'], [11, 7, 'r']]);
-    }, { a: '#fbeec0', b: '#c8a058', t: '#d8a83c', n: '#7cd4ac', N: '#2e7858', y: '#fff0b0', g: '#7ab69a', G: '#3e8468', r: '#d03a30' }, fxGlint([[14, 2]], '#fff4b0')],
+    // 玉骨摺扇：灑金的扇面畫著遠山和落日，翠玉扇骨
+    jadefan: [(P) => fan(P, [[5, 4, 'r'], [4, 4, 'r'], [5, 3, 'r'], [4, 3, 'r'], [7, 6, 'g'], [8, 6, 'G'], [7, 7, 'G'], [8, 7, 'G'], [9, 7, 'g'], [8, 8, 'G'], [9, 8, 'G'], [9, 9, 'G'], [10, 9, 'G'], [10, 10, 'G'], [11, 10, 'g'], [10, 8, 'g'], [11, 11, 'G'], [6, 7, 'g']]), { a: '#fbeec0', b: '#dcb868', t: '#d8a83c', n: '#7cd4ac', y: '#fff0b0', r: '#d03a30', g: '#7ab69a', G: '#3e8468' }],
 
     monscroll: [(P) => {
       // 百妖圖譜：紫墨百妖畫軸（展開畫心見赤金妖紋！）
@@ -8161,12 +8237,7 @@ const Icon51 = (function () {
       P.d(14.4, 8, 'y', 2, 1.8).d(16.6, 11, 'n', 2, 1.6);
     }, { a: '#a4542c' }],
 
-    pole: [(P) => {
-      // 勤勞扁擔：微弧光亮竹扁擔＋兩端麻繩掛鉤！
-      arc(P, 12, 23, 14, -PI * 0.78, -PI * 0.22, 'a', 3);
-      P.l(4.4, 13, 4.4, 19.6, 'n', 1.4).e(4.4, 19.6, 1.8, 1.6, 'y');
-      P.l(19.6, 13, 19.6, 19.6, 'n', 1.4).e(19.6, 19.6, 1.8, 1.6, 'y');
-    }, { a: '#c69a4a' }],
+    pole: [(P) => P.dots(['....hhhhhhhh....', '..hhnnnnnnnnNN..', '.hnNN......NNnN.', '.s..s......s..s.', '.s..s......s..s.', '.s..s......s..s.', '.ggrg......grgg.', '.bbbbb....bbbbb.', '.bBbBb....bBbBb.', '.BbBbB....BbBbB.', '.bBbBb....bBbBb.', '..BBB......BBB..'], 0, 2), { h: '#e8b878', n: '#b87c40', N: '#744820', s: '#d8c490', g: '#7cc450', r: '#e85040', b: '#d4a050', B: '#8c6024' }],   // 勤勞扁擔：扁擔兩頭各掛一個菜籃
 
     forgehammer: [(P) => {
       // 姜家祖傳鍛錘：方正厚重玄鐵祖傳鍛錘＋黃銅銘文帶
@@ -8220,13 +8291,7 @@ const Icon51 = (function () {
     }, { a: '#8c5a34' }, fxGlint([[1, 2], [14, 2]], '#e4ff98', true)],
 
     // ---- 外出採集道具（v158，15 件專屬仙俠像素圖示）----
-    g_straw: [(P) => {
-      // 草鞋：稻草編織草鞋＋交叉草繩綁帶
-      P.e(12.2, 16.6, 8.6, 4.2, 'a').e(11.4, 15.4, 6.2, 2.4, 'A', true);
-      P.l(6.4, 14.6, 11.4, 11.4, 'y', 1.3).l(11.4, 11.4, 16.6, 14.6, 'y', 1.3);
-      P.l(8.4, 16.6, 14.6, 12.6, 'n', 1, true).l(14.6, 16.6, 8.4, 12.6, 'n', 1, true);
-      P.l(11.4, 11.4, 9.6, 7.4, 'a', 1.2).l(11.4, 11.4, 14.2, 7.8, 'a', 1.2);
-    }, { a: '#d4b262' }],
+    g_straw: [(P) => P.dots(['.........yyyy...', '.......yyYyYyy..', '......yYyYyYyYy.', '.....yYyrryYyYD.', '.....yyr..rrYyD.', '....yYrR.r..ryD.', '....yyYrr.rrYD..', '...yYyYyrryYyD..', '..yYyYyYyYyYD...', '.yYyYyYyYyYD....', '.yyYyYyYyYD.....', '.yYyYyYyYD......', '..yyYyYDD.......', '....DDD.........'], 0, 1), { y: '#ecd084', Y: '#b88c40', r: '#c8503c', D: '#7c5824', R: '#8c2c20' }],   // 草鞋：從上面看的一隻草鞋，紅色的鞋帶
 
     g_basket: [(P) => {
       // 竹簍：暖黃竹編背簍＋深褐竹箍口沿與雙背帶
@@ -8310,13 +8375,7 @@ const Icon51 = (function () {
       P.d(11.2, 13.8, 'e', 1.6, 1.4);
     }, { a: '#3a849c' }, fxGlint([[14, 2]], '#d8f8ff')],
 
-    g_rope: [(P) => {
-      // 飛爪繩：三齒精鋼飛爪＋盤繞麻繩
-      P.e(10, 16.8, 5.4, 3.6, 'n').e(10, 16.8, 3, 1.6, '.');
-      P.l(12, 13.4, 16.4, 8.8, 'a', 2);
-      P.l(16.4, 8.8, 11.4, 4.6, 'm', 1.8).l(16.4, 8.8, 17.2, 3.2, 'm', 1.8).l(16.4, 8.8, 21.4, 8.4, 'm', 1.8);
-      P.d(10.8, 4, 'w', 1.4, 1.4).d(16.8, 2.6, 'w', 1.4, 1.4).d(21.2, 7.8, 'w', 1.4, 1.4);
-    }, { a: '#8c96a8' }],
+    g_rope: [(P) => P.dots(['..h....hs....s..', '.hsS...hS...hsS.', '.hS....hS....sS.', '.hsS...hS...hsS.', '..hssS.hS.hssS..', '....hsssssSS....', '.......SS.......', '......nNNn......', '...nnnnNNnnnn...', '..nNNNnnnnNNNN..', '..nN..NNNN..nN..', '..nnnnnnnnnnnN..', '..DNNNnnnnNNND..', '....DDDDDDDD....'], 0, 1), { h: '#ffffff', s: '#c4ccd8', S: '#748094', n: '#d0a868', N: '#8c6430', D: '#5c3c1c' }],   // 飛爪繩：三爪的鐵鉤和一捲繩子
 
     g_compass: [(P) => {
       // 海圖羅盤：古銅圓盤＋白玉底盤＋紅青指南磁針
@@ -8336,13 +8395,7 @@ const Icon51 = (function () {
       P.d(7, 16.4, 'y', 1.6, 1.6);
     }, { a: '#e6d8bc' }],
 
-    g_pole: [(P) => {
-      // 老扁擔：深色包漿弧形老竹扁擔＋兩端鐵鉤與麻繩
-      arc(P, 12, 23, 14, -PI * 0.78, -PI * 0.22, 'a', 3.2);
-      arc(P, 12, 23, 14, -PI * 0.72, -PI * 0.28, 'y', 1, true);
-      P.l(4.4, 13, 4.4, 19.2, 'm', 1.5).e(4.4, 19.6, 1.6, 1.4, 'm');
-      P.l(19.6, 13, 19.6, 19.2, 'm', 1.5).e(19.6, 19.6, 1.6, 1.4, 'm');
-    }, { a: '#8c5428' }],
+    g_pole: [(P) => P.dots(['...........hhn..', '..........hnnNs.', '.........hnnN.s.', '........hnnN..s.', '.......whnN.s.s.', '......wwWN..sSS.', '.....wWwW.......', '....hnWW........', '...hnnN.........', '..hnnN..........', '.hnnN...........', '.nnNs...........', '.NN.s...........', '..sSS...........'], 0, 1), { h: '#dcac70', n: '#a87440', N: '#643c1c', s: '#b0bccc', w: '#f4ecdc', W: '#b8a88c', S: '#68748c' }],   // 老扁擔：一根用得發亮的扁擔，兩頭包著鐵
   });
 })();
 
@@ -8494,13 +8547,7 @@ const Icon51 = (function () {
       P.t(18, 5, 20.6, 3.4, 19.6, 6.6, 'a'); // 斷落劍尖
     }, { a: '#8c644c', b: '#687860' }],
 
-    'c38:jadepend': [(P) => {
-      // 古玉佩：溫潤青碧雕雲古玉璧＋朱紅掛繩流蘇
-      P.l(12, 1.8, 12, 5.6, 'r', 1.4);
-      P.e(12, 12, 6.8, 6.8, 'a').e(12, 12, 2.2, 2.2, '.');
-      P.d(8, 8.4, 'w', 2, 1.6).r(10.6, 18, 2.8, 1.6, 'y');
-      P.l(12, 19.4, 12, 22.6, 'r', 1.8);
-    }, { a: '#56be94' }],
+    'c38:jadepend': [(P) => P.dots(['.......rr.......', '......rRRr......', '.....hhyyab.....', '....hhaaaabb....', '...hhaaaaannb...', '...haaabbannN...', '...haab..banN...', '...haab..baaN...', '...aaabbaaabd...', '...aNaaaaaabd...', '....NNaaabbd....', '.....bbyybd.....', '.......rr.......', '......r.Rr......'], 0, 1), { r: '#b04c40', R: '#7c3030', h: '#dcf4cc', y: '#c8a050', a: '#a0cc9c', b: '#74a87c', n: '#b08450', N: '#845c34', d: '#4c8060' }],   // 古玉佩：放久了的老玉，邊上沁了土色
 
     'c38:bronze': [(P) => {
       // 青銅鏡：帶銅綠古斑的圓形青銅紋飾古鏡＋木座
@@ -8596,12 +8643,11 @@ const Icon51 = (function () {
       P.d(6.6, 5.4, 'r', 1.6, 2);
     }, {}],
 
-    'c38:mechbird': [(P) => {
-      // 木鳶機關：展翼木片偃師機關鳶＋青光齒輪心！
-      P.t(11, 12, 2.4, 4.6, 9, 15.4, 'a').t(13, 12, 21.6, 4.6, 15, 15.4, 'a');
-      P.e(12, 13, 3.6, 4.6, 'b').t(10, 17.4, 14, 17.4, 12, 21.4, 'a');
-      P.e(12, 11.4, 2, 2, 'c', true).d(11.4, 10.8, 'w', 1.2, 1.2);
-    }, { a: '#c68e4c', b: '#8c5a2c' }],
+    'c38:mechbird': [(P) => P.dots(['...hh...........', '...nnhh.........', '...nNnnhh.......', '....nNnnnh......', '....nnNnnnh.....', '.....nnNnnnhnn..', '.hh...hnnNnnkn..', '.nnhhhnnyynnnyy.', '..Nnnnnyssynny..', '..hnnnnyssynN...', '.nNNNnnnyynNN...', '.....NNnnnN.....', '......N.N.......', '.....NN.NN......'], 0, 1), { h: '#eec088', n: '#c08850', N: '#744820', k: '#2c1810', y: '#ffd050', s: '#98a4b4' }],   // 木鳶機關：木片拼成的小鳥，胸口一顆發亮的齒輪
+
+    'c38:tideshell': [(P) => P.dots(['.....hp.........', '....hppP........', '....pPPP........', '...hppppP.......', '..hpPPPPpP......', '..pppppppPPP....', '.hpPPPPPPpppP...', '.hpppppppkkkpP..', '.ppppppppkKKkpP.', '.ppppppppkKKKkP.', '.PpppppppkKKKkP.', '..PPppppppkKkpP.', '....PPPpppppPP..', '.......PPPPP....'], 0, 1), { h: '#fff8ec', p: '#f4dcc4', P: '#c89878', k: '#8c3c50', K: '#5c2034' }, fxGlint([[13, 2], [12, 4]], '#a0e0ff')],   // 潮音螺：側放的海螺，螺口朝右
+
+    'c38:sundial': [(P) => P.dots(['.....hhhhhh.....', '...hhsskksssS...', '..hskssssssksS..', '..hssssssssssS..', '.hsssssssyssssS.', '.hkssssssyysskS.', '.hksssskYYsskS..', '.hssssYkssssssS.', '..hksYssssssSS..', '..hsssssssSS....', '...hskssSS......', '....SssS........', '.....SS.........'], 0, 1), { h: '#d8d4c8', s: '#b0aca0', k: '#3c3834', S: '#6c6860', y: '#e8b848', Y: '#a87420' }],   // 日晷殘片：缺了一角的石盤，一根銅針
 
     'c38:soulbell': [(P) => {
       // 攝魂鈴：幽紫古法鈴＋浮動幽藍鬼火（與青銅風鈴徹底區隔！）
@@ -8639,13 +8685,7 @@ const Icon51 = (function () {
       P.l(9, 7, 8.4, 3.4, 'c', 1).l(14.6, 6.6, 15.2, 3, 'w', 1);
     }, {}, fxGlint([[1, 2], [14, 1]], '#e0f8ff', true)],
 
-    'f38:guiyun': [(P) => {
-      // 踏月歸雲履：月銀天藍雲紋仙履踏金月祥雲！
-      P.e(12, 20, 9.4, 2.4, 'y');
-      P.e(12, 14.6, 8.6, 4.8, 'a').t(15.6, 12.6, 21.6, 9.6, 20.6, 16.6, 'a');
-      P.e(9, 11.4, 4.4, 2.2, 'U', true).r(4.4, 17.6, 15.6, 2, 'w');
-      P.e(15.6, 13.4, 2.8, 1.6, 'w', true).d(18.6, 10.4, 'e', 1.8, 1.8);
-    }, { a: '#c6dcff' }, fxGlint([[1, 2], [14, 1]], '#fff4b0', true)],
+    'f38:guiyun': [(P) => P.dots(['..yyyyyy........', '..hnnnnN........', '..hnmnnN........', '..hmmnnN........', '..hmnnnnN....yy.', '..hmmnnnnNNNyyN.', '..hnmmnnnnnnnnN.', '..hnnnnnnnnnnN..', '..NNNNNNNNNNN...', '...ccc...cc.....', '.ccccccccccccc..', '.cCCccCcccCcccC.', '..CCCCCCCCCCCC..'], 0, 1), { y: '#f8d060', n: '#4c68c4', N: '#2c3c80', h: '#8ca8f0', c: '#ffffff', C: '#b4c8f0', m: '#fff0a0' }, fxGlint([[12, 2]], '#fff4b0', true)],   // 踏月歸雲履：深藍的短靴，靴筒上一彎月亮，踩在雲上
 
     // ---------- 後悔寶物（3 件）與 踢館道具 ----------
     'r38:pill': [(P) => {
@@ -9022,13 +9062,7 @@ const Icon51 = (function () {
         P.d(7.4, 15.6, 'w', 1.8, 1.6).d(14.6, 14.6, 'c', 1.8, 1.6).d(11.4, 17, 'e', 2, 1.6);
       }, { a: '#f4d668' }, fxGlint([[1, 2], [14, 2]], '#fffce0', true)],
 
-      hunyu: [(P) => {
-        // 幽冥魂玉：幽綠冥玉原塊＋紫黑鬼氣與魂火
-        poly(P, [[5.4, 19.6], [4.6, 10.6], [12, 4], [19.4, 10.6], [18.6, 19.6], [12, 21.2]], 'a');
-        P.e(12, 13, 4.2, 4.8, 'b', true);
-        P.flame(12, 14.6, 4.8, 6.2, 'w', 'c');
-        P.d(6.6, 7.6, 'v', 2.2, 2.2).d(16.4, 7.6, 'v', 2, 2);
-      }, { a: '#42cc8e', b: '#1c3a32' }, fxGlint([[1, 2], [14, 2]], '#b8ffdf', true)],
+      hunyu: [(P) => P.dots(['.......hhab.....', '.....hhhaabb....', '...hhhaaahbbb...', '..hhhaacaahbbb..', '..haaacCaaahbb..', '.hhaacaccaaahbd.', '.haaacccwcaabhd.', '.haaacwwwcaabdd.', '.haaacwwwcabbdd.', '.aaaaccwccabbdd.', '.aaaaaccCabbddd.', '..bbaaaaabbddd..', '...bbbbbbbbdd...', '....bbbbbddd....'], 0, 1), { h: '#c0a4e8', a: '#8460b4', b: '#553880', c: '#5ae0a0', C: '#2c9c70', d: '#34204c', w: '#e4fff0' }, fxGlint([[1, 2], [14, 2]], '#b8ffdf', true)],   // 幽冥魂玉：暗紫色的玉，裡面有一團綠色的魂火
 
       // ---- 冶煉副材料（4 種催化晶石）----
       huowen: [(P) => {
@@ -9241,12 +9275,12 @@ const Icon51 = (function () {
       }, { a: '#524438' }, fxGlint([[1, 2], [14, 1]], '#fff4a8', true)],
 
       kelou: [(P) => {
-        // 刻漏道袍：深靛玄青道袍＋前襟金銅水漏刻度紋與青玉腰墜
+        // 刻漏道袍：古銅色道袍＋前襟金銅水漏刻度紋與青玉腰墜（v246 從深藍改成古銅，跟星紋法衣分開）
         robeBody(P, 'a', 'y');
         P.l(12, 8.6, 12, 19.4, 'c', 1.3, true);
         for (const y of [10, 12.6, 15.4, 18]) P.l(9.6, y, 14.4, y, 'y', 1, true);
         P.d(11, 13.4, 'e', 2, 2);
-      }, { a: '#32406c' }, fxGlint([[14, 2]], '#c8f0ff')],
+      }, { a: '#7c5438' }, fxGlint([[14, 2]], '#c8f0ff')],
 
       // ---- 冶煉防具（2 件）----
       lingpao: [(P) => {
@@ -9306,13 +9340,7 @@ const Icon51 = (function () {
         P.t(22, 11.6, 16.4, 17.5, 20.6, 17.5, 'y').t(17, 21.6, 22.4, 15.7, 18.2, 15.7, 'y');
       }, { a: '#9e703c', b: '#6c7c8e' }],
 
-      longxu: [(P) => {
-        // 龍鬚拂塵：白玉雕柄＋兩根金色的龍鬚＋一縷一縷的水氣
-        P.l(4.4, 20, 12.4, 12, 'w', 2.4).d(3.4, 19.6, 'y', 2, 2);
-        P.l(12, 12.4, 15.6, 3.4, 'c', 2.2).l(12, 12.4, 20.6, 5.4, 'y', 2.2).l(12, 12.4, 20, 11.4, 'u', 2);
-        P.l(12, 12.4, 16.4, 14.6, 'c', 1.8).d(11.4, 11.4, 'y', 2.2, 2.2);
-        P.e(19.6, 17.4, 1.5, 1.9, 'u').e(8.6, 6, 1.4, 1.8, 'c');
-      }, {}, fxGlint([[14, 2]], '#d8f6ff')],
+      longxu: [(P) => P.dots(['.....Y.yy.......', '....yyyryaaa....', '....YyyyYbaabaa.', '.....YY.abaabaA.', '....nN..abaabaA.', '....nN..abaabaA.', '...nN...aabaabA.', '...nN....abaabA.', '..nN..y..abaabA.', '..nN.y...abaabA.', '.nN..y...aba.bA.', '.nN...y..a.a.bA.', '.yY..yY....a.b..', '.Y..............'], 0, 1), { Y: '#b8801c', y: '#ffd860', r: '#e04830', a: '#dcf8fc', b: '#6cc8e0', A: '#2c7cac', n: '#f0ece0', N: '#8c98a8' }, fxGlint([[13, 1]], '#d8f8ff')],   // 龍鬚拂塵：金色的龍頭咬著柄，水色的塵尾，旁邊垂著兩根金色的龍鬚
 
       rongmai: [(P) => {
         // 熔脈重錘：厚重黑曜礦岩錘頭＋灼亮赤紅熔岩裂脈
@@ -9352,10 +9380,8 @@ const Icon51 = (function () {
         P.l(4, 17.4, 8, 18.6, 'c', 1.1, true).l(10, 17.4, 14, 18.6, 'c', 1.1, true).l(16, 17.4, 20, 18.6, 'c', 1.1, true);
       }, { a: '#e24448' }, fxGlint([[2, 3]], '#d8f6ff')],
 
-      lingshan: [(P) => {
-        // 靈晶扇：月白色的扇面，鑲著三片發光的靈晶，扇骨鎏金
-        fan(P, [[3, 7, 'w'], [4, 7, 'c'], [4, 8, 'w'], [7, 6, 'w'], [8, 6, 'c'], [7, 7, 'c'], [8, 7, 'w'], [12, 7, 'w'], [11, 7, 'c'], [11, 8, 'w']]);
-      }, { a: '#e4eef8', b: '#b4c8e4', t: '#f4d870', n: '#e0bc60', N: '#a07c2c', y: '#ffffff', r: '#7cd4e4' }, fxGlint([[2, 2], [14, 2]], '#fffbe0')],
+      // 靈晶扇：月白色的扇面，鑲著三片發光的靈晶，扇骨鎏金
+      lingshan: [(P) => fan(P, [[4, 4, 'c'], [4, 5, 'C'], [3, 4, 'w'], [3, 5, 'c'], [8, 6, 'c'], [8, 7, 'C'], [7, 6, 'w'], [7, 7, 'c'], [10, 10, 'w'], [11, 10, 'c'], [10, 11, 'c'], [11, 11, 'C']]), { a: '#e4eef8', b: '#b4c8e4', t: '#f4d870', n: '#f0d070', y: '#ffffff', r: '#7cd4e4', w: '#ffffff', c: '#5cc8e8', C: '#3494c0' }, fxGlint([[13, 2]], '#fffbe0')],
 
       xingling: [(P) => {
         // 驚雷鈴：靛藍的法鈴，鈴身一道亮黃的雷紋
@@ -9496,12 +9522,7 @@ const Icon51 = (function () {
         P.e(10.6, 10.4, 2.4, 2.4, 'e', true).d(9, 8.6, 'w', 1.6, 1.6);
       }, { a: '#e63a24' }, fxGlint([[1, 2], [14, 1]], '#ffe888', true)],
 
-      youying: [(P) => {
-        // 幽影香：漆黑線香＋嫋嫋紫灰幽煙貼底縈繞
-        P.l(5.4, 19.4, 18.6, 14.6, 'a', 2.6);
-        P.d(17.6, 13.6, 'r', 2, 2).d(18.4, 13.2, 'e', 1.2, 1.2);
-        P.l(17.6, 12, 14.4, 8.6, 'v', 1.6).l(14.4, 8.6, 16.4, 4.4, 'm', 1.4).l(10, 17, 4.4, 14.4, 'v', 1.4);
-      }, { a: '#2e2836' }],
+      youying: [(P) => P.dots(['.......vvv......', '......vV.Vv.....', '.........VV.....', '.......vvV......', '......vVV.......', '......VV........', '.......rR.......', '.......ss.......', '..hhhhhsshhhhh..', '..gGgGgssGgGgG..', '..hkkkkkkkkkkK..', '...hkkkggkkkK...', '....kkkkkkKK....', '...kK......KK...'], 0, 1), { r: '#ffb04c', R: '#e8542c', s: '#a8784c', v: '#e0c4ff', V: '#a070e0', k: '#5c4a78', K: '#3c2c58', h: '#8c78b0', g: '#e0b040', G: '#a07020' }],   // 幽影香：一只小香爐，一炷香繞著紫色的煙
 
       huorong: [(P) => {
         // 火蠑護符：赤紅火鱗菱形皮護符＋中心金焰紋
@@ -9547,13 +9568,7 @@ const Icon51 = (function () {
         P.e(12, 12, 7.4, 7.4, 'a').e(12, 12, 4.4, 4.4, 'b', true).e(12, 12, 2.4, 2.4, 'c', true);
       }, { a: '#d4a448', b: '#6c5024' }, fxGlint([[14, 2]], '#c8f4ff')],
 
-      'c38:c52_frostpin': [(P) => {
-        // 玄霜冰簪：修長冰晶霜花玉簪＋垂墜冰珠
-        P.l(4.4, 19.6, 18.6, 5.4, 'a', 2);
-        star4(P, 16.4, 7.6, 5, 'w');
-        P.l(16.4, 10.6, 16.4, 17, 'c', 1.2).e(16.4, 18.2, 2, 2.2, 'w');
-        P.d(15.6, 6.8, 'c', 1.6, 1.6);
-      }, { a: '#a4dcff' }, fxGlint([[2, 3], [14, 2]], '#ffffff')],
+      'c38:c52_frostpin': [(P) => P.dots(['..........b.....', '.......b..w..b..', '........bcwcb...', '.........cwc....', '.......bwwBwwb..', '.........cwc....', '......b.bcwcb...', '.....bwbB.w..b..', '....bwwB..b.....', '...sswB.........', '..ssS...........', '.ssS............', '.sS.............', '.S..............'], 0, 1), { b: '#7cc8f0', w: '#ffffff', c: '#c8f0ff', B: '#3c80b8', s: '#dce8f4', S: '#8ca8c8' }, fxGlint([[13, 11], [4, 3]], '#e0f8ff')],   // 玄霜冰簪：冰做的簪子，簪頭開著一朵霜花
 
       'c38:c52_starstone': [(P) => {
         // 天狗星石：暗靛蝕月隕星石＋赤金星裂與殘月痕
@@ -9607,7 +9622,7 @@ const Icon51 = (function () {
 
       'c38:c52_lamp': [(P) => {
         // 冥河船燈：古銅船頭提燈＋罩內燃燒幽綠冥火
-        arc(P, 12, 4.8, 3.6, PI, PI * 2, 'y', 1.4);
+        arc(P, 12, 5.6, 3.4, PI, PI * 2, 'y', 1.4);
         P.r(7.4, 5.4, 9.2, 2.2, 'b').r(6, 7.6, 12, 11, 'b').r(5, 18.6, 14, 2.4, 'b');
         P.r(7.8, 9, 8.4, 8.2, 'k', true);
         P.flame(12, 16.4, 5.4, 6.4, 'e', 'a');

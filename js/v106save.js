@@ -96,7 +96,7 @@ const Save106 = {
     // v210：雲端收到了就講清楚，不要讓玩家以為進度不見了
     const lost = (res) => {
       UI.modal(res === 'ok' ? `<div class="cl106"><h3>已存到雲端</h3><p class="cl106-msg cl106-warn">剛才的進度沒有存進這台裝置，不過雲端已經存好了。下次打開遊戲的時候，會換成雲端的那一份。</p></div>`
-        : `<div class="cl106"><h3>沒有存到${label}</h3><p class="cl106-msg cl106-warn">${State.LOST}</p></div>`, [{ text: '好', cls: 'primary', fn: fin }], { cls: 's43-modal', noClose: true });
+        : `<div class="cl106"><h3>沒有存到${label}</h3><p class="cl106-msg cl106-warn">${State.LOST}</p></div>`, [{ text: '知道了', fn: fin }], { cls: 's43-modal', noClose: true });
       return 'lost';
     };
     if (!Save106.logged()) return new Promise(r => setTimeout(r, 250)).then(async () => { if (has && !await has()) return lost(); Act180.done('ui_stamp'); UI.toast(`已存到${label}`, 'good'); fin(); return 'local'; });
@@ -120,7 +120,7 @@ const Save106 = {
       if (good) Act180.say('ui_stamp');
       const btns = res === 'hold'
         ? [{ text: '之後再說', fn: fin }, { text: '現在選', cls: 'primary', fn: () => Cloud54.syncNow() }]
-        : [{ text: '好', cls: 'primary', fn: fin }];
+        : [{ text: '知道了', fn: fin }];
       UI.modal(`<div class="cl106"><h3>已存到${label}</h3>
         <p class="cl106-msg ${good ? 'cl106-good' : 'cl106-warn'}">${Save106.MSG[res]}</p>
         <div class="cl106-bar ${good ? 'done' : 'warn'}"><i style="width:100%"></i></div></div>`, btns, { cls: 's43-modal', noClose: true });

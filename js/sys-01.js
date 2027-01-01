@@ -6,7 +6,7 @@
 // ===== [v28cycle.js] 多周目：上一輪去過的祕境一開始就開 =====
 // ============================================================
 //  v28 多周目：
-//  1. 上一輪去過的祕境，這一輪一開始就開著（不用再等月份、名聲、地圖、傳聞）
+//  1. 上一輪去過的祕境，這一輪不用再等月份、地圖、傳聞（v245：但客棧等級和名聲要先做到 AreaMemo.AGAIN 那麼多，見下面）
 //     ——但樓層要重新走：縮地符只認「這一輪」到過的樓層，沒走到的一樣飛不過去
 //  2. 上一輪加入過的踢館勁敵（甜姑、海老大），這一輪踢館打完不論輸贏都會上門
 //  3. 數值：讓全蒐集最快能在三周目完成（二、三周目的頭目略為下修，三月的料理踢館略為下修）
@@ -14,6 +14,28 @@
 // ============================================================
 const AreaMemo = {
   bossArea: null,
+  // v245（作者 2027-01-01「第二周目起，祕境進入新增額外限制，除了後山礦坑跟桃溪」）：二周目起，這一輪的客棧要幾級、名聲要多少才進得去。
+  //   礦坑、桃溪河畔不列在這裡，照舊一開始就能去。這一輪已經開放過的不會再關上（舊存檔、名聲後來掉了都一樣）
+  AGAIN: { tomb: [2, 300], fox: [3, 1400], mech: [3, 2000], sword: [4, 2900], star: [4, 3500], hulao: [4, 4100], guixu: [4, 4300], xia: [5, 5200], jing: [5, 5500], yunque: [5, 6000] },
+  // 這個祕境這一輪要不要看上面那張表：[客棧等級, 名聲] 或 null
+  again(id) {
+    const r = AreaMemo.AGAIN[id];
+    if (!r || typeof G === 'undefined' || !G || !(typeof Cycle !== 'undefined' && Cycle.n && Cycle.n() >= 2)) return null;
+    return (G.areaSeen && G.areaSeen[id]) || (G.story && G.story.mapOpen && G.story.mapOpen['area:' + id] != null) ? null : r;
+  },
+  // 列在外出頁的條件（legends 的 Secrets.conds 用）；base 是這個祕境原本的條件。去過的地方把數字寫清楚，沒去過的照原本的寫法
+  conds(id, base) {
+    const r = AreaMemo.again(id); if (!r) return base;
+    const been = AreaMemo.prev(id);
+    const inn = { text: `客棧 Lv${r[0]}`, short: been ? `客棧 Lv${r[0]}（現在 Lv${G.innLevel}）` : '客棧還不夠大', ok: () => G.innLevel >= r[0] };
+    const rep = { text: `名聲 ${r[1]}`, short: been ? `名聲 ${r[1]}（現在 ${Math.floor(G.rep)}）` : '名聲還不夠響亮', ok: () => G.rep >= r[1] };
+    return been ? [{ text: '上一輪去過，路還記得', ok: () => true }, inn, rep] : [...base.filter(c => !/^名聲/.test(c.text)), inn, rep];
+  },
+  // 還差什麼（一句話）；都夠了回傳空字串。荒山古墓沒有傳聞和條件表，直接用這一句
+  lack(id) {
+    const miss = AreaMemo.conds(id, []).filter(c => !c.ok());
+    return miss.length ? '要' + miss.map(c => c.short).join('、') : '';
+  },
   // 頭目 → 所在祕境（舊存檔沒有 carry.areas 時，用「以前打倒過的頭目」推回去）
   map() {
     if (AreaMemo.bossArea) return AreaMemo.bossArea;
@@ -34,12 +56,12 @@ const AreaMemo = {
     const M = AreaMemo.map();
     return (C.bosses || []).some(b => M[b] === id);
   },
-  // 這一輪能不能直接開：以前去過，而且這個祕境本來就屬於這個周目
+  // 這一輪能不能直接開：以前去過，這個祕境本來就屬於這個周目，客棧和名聲也夠了
   open(id) {
-    const a = DUNGEONS[id]; if (!a || a.town) return false;
+    const a = DUNGEONS[id]; if (!a || a.town || a.hide245) return false;
     const n = typeof Cycle !== 'undefined' && Cycle.n ? Cycle.n() : 1;
     if ((a.c3 && n < 3) || (a.ng && n < 2)) return false;
-    return AreaMemo.prev(id);
+    return AreaMemo.prev(id) && !AreaMemo.lack(id);
   },
   all() { return [...new Set([...Object.keys((G && G.areaPrev) || {}), ...Object.keys((G && G.areaSeen) || {})])]; },
 };
@@ -76,7 +98,7 @@ const AreaMemo = {
     const get = d.get ? d.get.bind(a) : () => d.value;
     Object.defineProperty(a, 'desc', { configurable: true, enumerable: true, get() {
       const s = get();
-      try { if (typeof G !== 'undefined' && G && AreaMemo.open(k) && !((G.dungeon.reach || {})[k] > 1)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，這一輪一開始就能去。樓層要重新走，縮地符也只能到這一輪走過的樓層。</span>'; } catch (e) { Dbg.err(e); }
+      try { if (typeof G !== 'undefined' && G && AreaMemo.open(k) && !((G.dungeon.reach || {})[k] > 1)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，路還記得。樓層要重新走，縮地符也只能到這一輪走過的樓層。</span>'; if (typeof G !== 'undefined' && G && AreaMemo.again(k) && AreaMemo.prev(k)) return s + '<br><span class="climate">【舊地重遊】上一輪來過，路還記得。這一輪要先把客棧的生意做起來，家裡有人顧著，才走得開。</span>'; } catch (e) { Dbg.err(e); }
       return s;
     } });
   }
@@ -118,7 +140,6 @@ const AreaMemo = {
   if (typeof C3_BOSSES !== 'undefined') for (const id of C3_BOSSES) { mul(id, 'hp', 0.88, 'a'); mul(id, 'atk', 0.95, 'a'); }
   for (const id of ['wuxiang', 'deepwhale', 'tianshu', 'ferrylord']) { mul(id, 'hp', 0.9, 'b'); mul(id, 'atk', 0.93, 'b'); }
   for (const id of ['guiao', 'qianhui']) { mul(id, 'hp', 0.85, 'c'); mul(id, 'atk', 0.94, 'c'); }
-  if (typeof DUEL_POWER !== 'undefined' && !DUEL_POWER._v28) { DUEL_POWER.m[2] *= 0.93; DUEL_POWER._v28 = true; }
 })();
 
 

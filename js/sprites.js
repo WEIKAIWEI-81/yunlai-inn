@@ -292,6 +292,8 @@ function iconURL(key, scale = 3) {
 function iconImg(key, size = 24, cls = '') {
   return `<img class="pxicon ${cls}" src="${iconURL(key, 4)}" width="${size}" height="${size}" alt="">`;
 }
+// 食材的圖。茶葉和「清茶」這道菜的代號都是 tea，直接用 iconImg('tea') 拿到的是一杯茶，所以畫食材的地方都走這裡（v246）
+const ingImg = (key, size, cls) => iconImg(RECIPE[key] && INGREDIENTS[key] ? 'ing:' + key : key, size, cls);
 
 // ---------------- 迷你像素字型（數字）----------------
 const MINI_FONT = {
@@ -341,6 +343,8 @@ const SCENE = {
   deskFront: { x: 79, y: 172 },
   counterX: 239,
   passSlots: [{ x: 239, y: 66 }, { x: 239, y: 82 }, { x: 239, y: 98 }, { x: 239, y: 114 }, { x: 239, y: 130 }],
+  // v245：出菜口的數目跟著裝潢「出菜盤」變（5～10 個），n 個平均排在櫃台上；5 個時跟 passSlots 一樣
+  passAt(i, n) { const k = n || 5, gap = k <= 5 ? 16 : Math.min(14, 88 / (k - 1)); return { x: 239, y: Math.round(98 + (i - (k - 1) / 2) * gap) }; },
   pickup: { x: 228, y: 98 },
   stoves: [{ x: 300, y: 62 }, { x: 300, y: 96 }, { x: 300, y: 130 }],
   cookPos: [{ x: 284, y: 70 }, { x: 284, y: 104 }, { x: 284, y: 138 }],
@@ -617,7 +621,8 @@ function drawInnBackground(g, opts) {
   if (lv >= 3) for (let i = 0; i < 4; i++) { g.fillStyle = gold ? '#c88040' : '#8a8a8a'; g.fillRect(255 + i * 15, 27, 8, 5); g.fillStyle = '#3a2418'; g.fillRect(258 + i * 15, 26, 2, 1); }   // 掛著的銅鍋
 
   // 出菜櫃台（直立）；二級起掛上門簾
-  Inn201.pass(g, lv);
+  const tray = DecorLv.lvOf(decor.tray, 'tray');
+  Inn201.pass(g, lv, 5 + (tray ? DecorLv.at('tray', tray).plates : 0));
   if (lv >= 2) { g.fillStyle = gold ? '#a82a26' : '#2a4a7a'; g.fillRect(233, 40, 12, 8); g.fillStyle = gold ? '#e0b048' : '#e8e0d0'; g.fillRect(238, 42, 2, 4); g.fillStyle = '#1a1a1a'; g.fillRect(236, 47, 1, 1); g.fillRect(241, 47, 1, 1); }
 
   // 櫃檯（前台）、屏風：v160 改成跟桌子、人一起照前後順序畫（Sim.draw 的 drawInnCounter、drawInnScreen），站在後面的人會被擋住

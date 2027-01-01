@@ -14,9 +14,11 @@ const UI = {
     document.addEventListener('click', (e) => {
       const el = e.target.closest('[data-act]');
       if (!el || el.disabled || !el.dataset.act) return;   // data-act="" 是刻意不接（例如對話框有選項時點框本身）
+      if (!e.isTrusted && UI.under(el)) return;
       e.preventDefault();
-      if (el.dataset.why && el.getAttribute('aria-disabled') === 'true') { UI.toast(el.dataset.why); return; }   // v203：現在不能按，說原因
-      UI.act(el.dataset.act, el.dataset, el);
+      if (el.dataset.why && el.getAttribute('aria-disabled') === 'true') { UI.toast(el.dataset.why, 'bad'); UI.nope(el); return; }   // v203：現在不能按，說原因。v246：按鈕自己也晃兩下
+      const bad = UI.bad246; UI.act(el.dataset.act, el.dataset, el);
+      if (UI.bad246 !== bad) UI.nope(el);   // v246：按了才發現不行（菜單滿了、人數不夠）的，按鈕也晃兩下
     });
     // 打鐵的「敲」：手指一按下就算，不等 click（v234，inn-06 的 Hand234）
     document.addEventListener('pointerdown', (e) => Hand234.tap(e));
@@ -30,9 +32,40 @@ const UI = {
   },
 
   // ---------- 小工具 ----------
+  // v246：把一段只播一次的小動畫（CSS 的 class）重新播一次
+  again(el, cls) { if (!el || !el.classList) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); },
+  // v246：按了不行，按鈕晃兩下。還差銀兩、石材、魄的（UI.lack），頂端列那個數字也變紅晃一下。bad246 是跳過幾次紅色的通知
+  bad246: 0,
+  nope(el) {
+    UI.again(el, 'nope246');
+    for (const k of (el.dataset.lack || '').split(' ')) if (k) UI.again(document.querySelector(`#topbar [data-g246="${k}"] :is(.money, b)`), 'poor246');
+  },
+  // v246：準備和夜晚的時候，銀兩、石材、魄變多變少，頂端列那個數字跳一下，下面飄出「+120」「−45」。讀檔、換一天、營業和外出的時候不跳
+  top246: null,
+  topDiff() {
+    const key = G ? [G.cycle, G.day, Game.phase, !!Explore.run].join() : '', was = UI.top246, now = { key, money: G ? Math.floor(G.money) : 0, stone: G ? G.stone : 0, po: G ? G.po || 0 : 0 };
+    UI.top246 = now;
+    if (!was || !key || was.key !== key || Explore.run || !['prep', 'night'].includes(Game.phase)) return;
+    for (const k of ['money', 'stone', 'po']) {
+      const d = now[k] - was[k], el = d && document.querySelector(`#topbar [data-g246="${k}"]`); if (!el) continue;
+      const r = el.getBoundingClientRect(); if (!r.width) continue;
+      const f = document.createElement('i'); f.className = `gain246 ${d > 0 ? 'up' : 'down'}`; f.textContent = `${d > 0 ? '+' : '−'}${U.n(Math.abs(d))}`;
+      f.style.left = `${Math.round(r.left + r.width / 2)}px`; f.style.top = `${Math.round(r.bottom - 2)}px`;
+      document.body.appendChild(f); setTimeout(() => f.remove(), 1100);
+      const n = el.querySelector('.money, b'); if (n) { n.classList.remove('up246', 'down246'); UI.again(n, d > 0 ? 'up246' : 'down246'); }   // 放在數字上：這一格的 class 不能動，手機的排列順序認的是它
+    }
+  },
+  // v245：這顆按鈕現在被對話框、開袋子的卡片蓋住了。滑鼠和手指本來就點不到，報讀軟體、語音操作這類「直接按某一顆」的才會走到這裡
+  under(el) { const top = document.querySelector('#qd110, #dialog.show'); return !!top && !top.contains(el) && !el.closest('#modal'); },
   // v203：現在不能按、但按了要說原因的按鈕（樣子跟灰色按鈕一樣）。t 是原因，空字串就是可以按。
   //   不能用 disabled，瀏覽器不會把點擊送過來；用法：<button data-act="…" ${UI.why(原因)}>
   why(t) { return t ? `aria-disabled="true" data-why="${U.esc(t)}"` : ''; },
+  // v246：要花銀兩、石材、魄，或要有多少名聲的按鈕。不夠的時候按了說還差多少，都夠就是空字串。用法：<button data-act="…" ${UI.lack({ money: 300, stone: 5 })}>
+  lack(need) {
+    const text = { money: (n) => `${n} 文`, stone: (n) => `石材 ${n}`, rep: (n) => `名聲 ${n}`, po: (n) => `${n} 個魄` };
+    const L = Object.keys(text).filter((k) => need[k] > (G[k] || 0));
+    return L.length ? `${UI.why(`還差 ${L.map((k) => text[k](U.n(Math.ceil(need[k] - (G[k] || 0))))).join('、')}`)} data-lack="${L.join(' ')}"` : '';
+  },
   tagChip(t, hl = false) { return `<span class="tag ${hl ? 'hl' : ''}" style="--c:${TAG_COLORS[t]}">${t}</span>`; },
   cuChip(cu, hl = false) { const c = CUISINES[cu]; return c ? `<span class="cu ${hl ? 'hl' : ''}" style="--c:${c.color}" title="${c.region}・${c.desc}">${cu}</span>` : ''; },
   catChip(cat, hl = false) { return `<span class="cat ${hl ? 'hl' : ''}">${cat}</span>`; },
@@ -66,7 +99,7 @@ const UI = {
     const chips = order.map(k => `<span class="hv161">${UI.nameIcon(k, 24)}<b>${U.esc(k)}</b>${sum[k] ? `<i>×${sum[k]}</i>` : ''}</span>`).join('');
     if (odd.length) Act180.say('in_dig', 1, 0.35);   // v209：鏟子碰到東西
     if (!odd.length) { UI.toast(`收成：<span class="hv161s sm">${order.map(k => `<span class="hv161">${UI.nameIcon(k, 16)}${U.esc(k)}${sum[k] ? `×${sum[k]}` : ''}</span>`).join('')}</span>`, 'good'); return; }
-    UI.modal(`<h2>收成</h2><div class="hv161s">${chips}</div>${odd.map(t => `<div class="note147"><b>✦ 奇遇</b>${UI.iconText(t)}</div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
+    UI.modal(`<h2>收成</h2><div class="hv161s">${chips}</div>${odd.map(t => `<div class="note147"><b>✦ 奇遇</b>${UI.iconText(t)}</div>`).join('')}`, [{ text: '知道了' }]);
   },
   // v161：照名字找圖示（食材、藥材、古玩、藥品、種子、道具）；找不到回傳空字串
   nameIcon(name, size = 18) {
@@ -84,7 +117,7 @@ const UI = {
     })());
     const e = M[String(name).trim()]; if (!e) return '';
     const [kind, k] = e, has = (x) => typeof I38 !== 'undefined' && I38.has(x), II = (x) => (typeof ItemIcon !== 'undefined' ? ItemIcon.img(x, size, 'ic161') : '');
-    if (kind === 'i') return iconImg(k, size, 'ic161');
+    if (kind === 'i') return ingImg(k, size, 'ic161');
     if (kind === 'c') return has('c38:' + k) ? I38.img('c38:' + k, size, 'ic161') : II('c:' + k);
     if (kind === 'p') return has('pot:' + k) ? I38.img('pot:' + k, size, 'ic161') : II('p:' + k);
     if (kind === 't') return UI.toolIcon(k, size).replace('class="pxicon', 'class="pxicon ic161');
@@ -107,9 +140,10 @@ const UI = {
   },
   // v147：祕境裡搜刮到的傳聞（list：[[標題, 內容, 記在哪裡], ...]）
   rumorNote(title, list) {
-    UI.modal(`<h2>${U.esc(title)}</h2>${list.map(([h, t, w]) => `<div class="note147"><b>${U.esc(h)}</b>「${U.esc(t)}」<small>（${U.esc(w)}）</small></div>`).join('')}`, [{ text: '知道了', cls: 'primary' }]);
+    UI.modal(`<h2>${U.esc(title)}</h2>${list.map(([h, t, w]) => `<div class="note147"><b>${U.esc(h)}</b>「${U.esc(t)}」<small>（${U.esc(w)}）</small></div>`).join('')}`, [{ text: '知道了' }]);
   },
   toast(msg, cls = '') {
+    if (cls === 'bad') UI.bad246++;
     // v203：同一句話又跳一次，就留原本那一則、重新計時；最多同時留五則；長的句子多停一下，看得完
     const box = $('#toasts'), L = [...(box.children || [])].filter((x) => !x.classList.contains('out') && !x.classList.contains('skip143'));
     const old = L.find((x) => x._msg === msg);
@@ -121,6 +155,16 @@ const UI = {
     const ms = Math.min(6000, 2600 + Math.max(0, (d.textContent || '').length - 16) * 80);
     d._t1 = setTimeout(() => d.classList.add('out'), ms);
     d._t2 = setTimeout(() => d.remove(), ms + 600);
+    UI.toastFit();
+  },
+  // v246：視窗開著時，提示排在視窗下面（extra.css 的 [v203ui]）。短的視窗按鈕比較高，會剛好被蓋住，這時候往上移到那一排按鈕的上面
+  toastFit() {
+    const box = $('#toasts'), bar = document.querySelector('#modal.show .modal-btns');
+    if (!box || !box.style || !box.getBoundingClientRect) return;
+    box.style.bottom = '';
+    if (!bar || !bar.getBoundingClientRect || !box.children.length) return;
+    const t = box.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    if (b.height && t.bottom > b.top && t.top < b.bottom) box.style.bottom = Math.round(window.innerHeight - b.top + 6) + 'px';
   },
 
   // ---------- 彈窗 ----------
@@ -142,6 +186,7 @@ const UI = {
     if (!root.classList.contains('show')) { UI.modalFrom = ae && ae !== document.body ? ae : null; UI.modalSig = Keys203.sig(UI.modalFrom); }
     UI.modalAt = Date.now();
     root.classList.add('show');
+    UI.toastFit(); setTimeout(UI.toastFit, 200);   // 視窗彈出來的動畫演完，位置才是準的
     Keep203.put(root);
     if (box && box.focus) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
     UI.modalButtons = buttons;
@@ -157,6 +202,7 @@ const UI = {
     else if (from) Keys203.focus(UI.modalSig);   // v203：後面的面板重畫過，焦點還給同一顆按鈕
     const cb = UI.modalOnClose; UI.modalOnClose = null;
     cb && cb();
+    Today246.refresh();   // v246：在視窗裡做完的事（開寶箱、配裝）從左下角拿掉
   },
   confirm(text, yes, yesText = '確定') {
     UI.modal(`<p>${text}</p>`, [{ text: '取消' }, { text: yesText, cls: 'primary', fn: yes }]);
@@ -253,7 +299,7 @@ const UI = {
     if (list.some(u => u.kind === 'map') && once('map')) tips.push('新的祕境可以從「夜間探索」或「外出」頁去。');
     for (const u of list) if (u.tip && !tips.includes(u.tip)) tips.push(u.tip);   // v127：祕境、採集地也可以帶一句
     Act180.say('ui_unlock', 1, 0.15);
-    UI.modal(`<div class="unlock-box"><h2>解鎖！</h2>${rows}${tips.length ? `<p class="hint">${tips.join('<br>')}</p>` : ''}</div>`, [{ text: '知道了', cls: 'primary' }], { onClose: cb, noClose: true });
+    UI.modal(`<div class="unlock-box"><h2>解鎖！</h2>${rows}${tips.length ? `<p class="hint">${tips.join('<br>')}</p>` : ''}</div>`, [{ text: '知道了' }], { onClose: cb, noClose: true });
   },
   checkUnlocks(cb) { const un = Story.unlockNotes(); if (un.length) UI.unlockPopup(un, cb); else if (cb) cb(); },
 
@@ -263,7 +309,7 @@ const UI = {
   helpLine(k, short, title, full) { UI.HELP[k] = { title, full }; return `<p class="hint help-line"><span>${short}</span><button class="help-q" data-act="helpQ" data-k="${k}" aria-label="說明" title="說明">？</button></p>`; },
   act(a, ds, el) {
     switch (a) {
-      case 'helpQ': { const h = UI.HELP[ds.k]; if (h) { const body = `<h2>${h.title}</h2><div class="help-body">${h.full}</div>`; UI.modal(typeof Mask !== 'undefined' ? Mask.t(body) : body, [{ text: '知道了', cls: 'primary' }], { cls: 'help-modal' }); } break; }
+      case 'helpQ': { const h = UI.HELP[ds.k]; if (h) { const body = `<h2>${h.title}</h2><div class="help-body">${h.full}</div>`; UI.modal(typeof Mask !== 'undefined' ? Mask.t(body) : body, [{ text: '關閉' }], { cls: 'help-modal' }); } break; }
       case 'modalBtn': { const b = UI.modalButtons[+ds.i]; const keep = b.keep; if (!keep) UI.closeModal(); b.fn && b.fn(); break; }
       case 'modalClose': UI.closeModal(); break;
       case 'dlgNext': UI.dialogNext(); break;
@@ -369,15 +415,16 @@ const UI = {
     $('#topbar').innerHTML = `
       <div class="logo">雲來客棧</div>
       <div class="tb-item date"><b>${State.dateStr()}</b><span>${SEASONS[State.season()]}・${w.name}</span>${fest ? `<span class="fest">${fest.name}</span>` : ''}</div>
-      <div class="tb-item">${iconImg('coin', 18)} ${UI.money(G.money)}</div>
-      <div class="tb-item" title="石材：升級客棧用">${iconImg('stone', 18)} <b>${U.n(G.stone)}</b><small>石材</small></div>
-      <div class="tb-item tb-po" data-act="poShop" title="魄：用來練技能。點一下看其他用途"><span class="po-ic">魄</span> <b>${(G.po || 0).toLocaleString()}</b><small>魄</small></div>
+      <div class="tb-item" data-g246="money">${iconImg('coin', 18)} ${UI.money(G.money)}</div>
+      <div class="tb-item" data-g246="stone" title="石材：升級客棧用">${iconImg('stone', 18)} <b>${U.n(G.stone)}</b><small>石材</small></div>
+      <div class="tb-item tb-po" data-g246="po" data-act="poShop" title="魄：用來練技能。點一下看其他用途"><span class="po-ic">魄</span> <b>${(G.po || 0).toLocaleString()}</b><small>魄</small></div>
       <div class="tb-item rep" title="名聲 ${G.rep}${next ? `／下一階「${next[1]}」需 ${next[0]}` : ''}">
         <span>名聲</span><b>${State.repTitle()}</b>
         <span class="repbar"><i style="width:${pct}%"></i></span><small>${G.rep}${next ? '/' + next[0] : ''}</small>
       </div>
       <div class="tb-item"><span>客棧</span><b>${State.level().name}</b><small>Lv${G.innLevel}</small></div>
       <div class="tb-item days"><small>距叔父歸來</small><b>${TOTAL_DAYS - G.day} 天</b></div>`;
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => UI.topDiff());   // 外面幾層排好以後再量位置
   },
 
   // ---------- 準備階段 ----------
@@ -416,6 +463,7 @@ const UI = {
     const fn = { menu: UI.tabMenu, market: UI.tabMarket, staff: UI.tabStaff, farm: UI.tabFarm, explore: UI.tabExplore, research: UI.tabResearch, inn: UI.tabInn, story: UI.tabStory }[UI.tab];
     el.innerHTML = fn.call(UI);
     el.scrollTop = st;
+    Today246.refresh();
   },
 
   // 「本月踢館」後面的強弱（以前只有 renderPrep 會補，換菜單、買材料重畫這一塊就不見了，等級也變回表上的數字）
@@ -431,6 +479,7 @@ const UI = {
     const warn = [];
     if (!State.jobCount('cook')) warn.push('⚠ 沒有人掌勺！');
     if (!G.menu.length) warn.push('⚠ 菜單是空的！');
+    const idle = State.idleStove(); if (idle) warn.push('⚠ ' + idle);   // v245
     const noBuy = G.menu.map(id => ({ id, no: State.noBuy(id) })).filter(x => x.no.length);   // 市集和行商今天都沒賣的，自動買也買不到
     const empty = G.menu.filter(id => State.servings(id) === 0 && !noBuy.some(x => x.id === id)).map(id => RECIPE[id].name);
     if (empty.length) warn.push(`⚠ 食材不足${MenuBuy128.auto().on ? '，開門時會自動買' : ''}：${empty.join('、')}`);
@@ -450,9 +499,9 @@ const UI = {
     if (Cycle.n() === 1 && !G.menu164seen && last && last.day === G.day - 1 && last.avg != null && last.avg < 3) warn.push(`💡 昨天平均只有 ${last.avg.toFixed(1)} 星。「菜單」右上角的「菜單分析」看得出差在哪裡。`);
     if (rs.dirty && !State.jobCount('cleaner')) warn.push(`⚠ 有 ${rs.dirty} 間客房待打掃。沒有雜役的時候，要等跑堂有空才會去掃。`);
     $('#feed').innerHTML = `<div class="prep-info">
-      <div>時令口味：${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}　${G.duelResults[State.month()] ? `本月踢館：${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : G.duelResults[State.month()] === 'draw' ? '平手' : '已敗 ✗'}` : `本月踢館：${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${Arena.lv(State.month())}）` : (Duel.isEmperor(State.month()) ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}${UI.duelTier()}`}</div>${Cycle.n() === 1 && !Object.keys(G.duelResults).length ? '\n      <div class="duel203">每個月會有人上門踢館，經營系比料理，戰鬥系比武。贏了有獎金，名聲也會上升。</div>' : ''}
+      <div class="pi246${Today246.h >= 226 ? ' two' : ''}"><span><i>時令口味：</i>${[...new Set(likes)].map(t => UI.tagChip(t)).join('')}</span><span><i>本月踢館：</i>${G.duelResults[State.month()] ? `${G.duelResults[State.month()] === 'win' ? '已勝 ✓' : G.duelResults[State.month()] === 'draw' ? '平手' : '已敗 ✗'}` : `${CN_DAY[dueDuel]}前後・${typeof Arena !== 'undefined' && Arena.is() ? `<b class="red">⚔ 戰鬥系</b>（對手 Lv ${Arena.lv(State.month())}）` : (Duel.isEmperor(State.month()) ? '<b>🍳 經營系</b>（聽說有京城來的貴客……）' : '<b>🍳 經營系</b>')}${UI.duelTier()}`}</span></div>${Cycle.n() === 1 && !Object.keys(G.duelResults).length ? '\n      <div class="duel203">每個月會有人上門踢館，經營系比料理，戰鬥系比武。贏了有獎金，名聲也會上升。</div>' : ''}
       ${warn.map(w => `<div class="warn">${w}</div>`).join('')}
-    </div>`;
+    </div>${Today246.html()}`;   // v246：今天可以做的事（ui-08）
   },
 
   // —— 菜單 ——
@@ -506,8 +555,8 @@ const UI = {
       const p = m.prices[id], base = INGREDIENTS[id].price;
       const trend = p > base * 1.08 ? '<i class="up">▲</i>' : p < base * 0.92 ? '<i class="down">▼</i>' : '';
       const used = usedOf(id), pk = Mk152.uses(id);
-      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${iconImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name + Mk152.boss(r)).join('、')}</small>` : ''}</td><td>${U.n(p)} 文${trend}</td><td class="stock">${G.stock[id] || 0}${keeps[id] ? `<small class="kp228-t">留 ${keeps[id]}</small>` : ''}</td>
-        <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${UI.why(G.money < p * n ? '銀兩不足' : '')}>+${n}</button>`).join('')}</td></tr>`;
+      return `<tr class="${used ? 'used' : ''}${pk.length ? ' pick152' : ''}"><td>${ingImg(id, 22)} ${INGREDIENTS[id].name}${pk.length ? `<small class="pk152">${pk.map(r => RECIPE[r].name + Mk152.boss(r)).join('、')}</small>` : ''}</td><td>${U.n(p)} 文${trend}</td><td class="stock">${G.stock[id] || 0}${keeps[id] ? `<small class="kp228-t">留 ${keeps[id]}</small>` : ''}</td>
+        <td class="buy">${[1, 5, 10].map(n => `<button class="btn sm" data-act="buy" data-id="${id}" data-n="${n}" ${UI.lack({ money: p * n })}>+${n}</button>`).join('')}</td></tr>`;
     }).join('');
     // v128：一鍵備料搬到菜單頁的「購買不足的材料」（ui-06.js v128buy）
     let html = `<div class="fchips"><button class="fchip ${UI.mktUsed ? 'on' : ''}" data-act="mktUsed">只看今日菜單用料</button>${Keep228.chip()}${Mk152.chips()}</div>
@@ -524,10 +573,10 @@ const UI = {
       for (const id in m.rare) {
         const it = m.rare[id];
         html += `<div class="shop-item">${iconImg(id, 28)}<div><b>${INGREDIENTS[id].name}</b><small>剩 ${it.qty} 份・庫存 ${G.stock[id] || 0}</small></div>
-          <button class="btn sm" data-act="buyRare" data-id="${id}" ${it.qty <= 0 || G.money < it.price ? 'disabled' : ''}>${U.n(it.price)} 文</button></div>`;
+          <button class="btn sm" data-act="buyRare" data-id="${id}" ${it.qty <= 0 ? 'disabled' : UI.lack({ money: it.price })}>${U.n(it.price)} 文</button></div>`;
       }
-      if (m.relic && m.relic.qty > 0 && typeof RELICS !== 'undefined') { const R = RELICS[m.relic.id]; html += `<div class="shop-item relic-item"><span class="relic-ico">${R.icon}</span><div><b>後悔寶物・${R.name}</b><small>${R.desc}・持有 ${Regret.count(m.relic.id)}</small></div><button class="btn sm" data-act="buyRelic" ${G.money < m.relic.price ? 'disabled' : ''}>${U.n(m.relic.price)} 文</button></div>`; }
-      if (m.warp && typeof WARP !== 'undefined') html += `<div class="shop-item"><span class="relic-ico" style="background:#f2d36b;color:#a3221c;font:700 15px/28px serif;width:28px;height:28px;text-align:center;border-radius:3px">符</span><div><b>探索道具・${WARP.name}</b><small>${WARP.short}・剩 ${m.warp.qty} 張・持有 ${Warp.n()} 張</small></div><button class="btn sm" data-act="buyWarp" ${m.warp.qty <= 0 || G.money < m.warp.price ? 'disabled' : ''}>${U.n(m.warp.price)} 文</button></div>`;   // v17
+      if (m.relic && m.relic.qty > 0 && typeof RELICS !== 'undefined') { const R = RELICS[m.relic.id]; html += `<div class="shop-item relic-item"><span class="relic-ico">${R.icon}</span><div><b>後悔寶物・${R.name}</b><small>${R.desc}・持有 ${Regret.count(m.relic.id)}</small></div><button class="btn sm" data-act="buyRelic" ${UI.lack({ money: m.relic.price })}>${U.n(m.relic.price)} 文</button></div>`; }
+      if (m.warp && typeof WARP !== 'undefined') html += `<div class="shop-item"><span class="relic-ico" style="background:#f2d36b;color:#a3221c;font:700 15px/28px serif;width:28px;height:28px;text-align:center;border-radius:3px">符</span><div><b>探索道具・${WARP.name}</b><small>${WARP.short}・剩 ${m.warp.qty} 張・持有 ${Warp.n()} 張</small></div><button class="btn sm" data-act="buyWarp" ${m.warp.qty <= 0 ? 'disabled' : UI.lack({ money: m.warp.price })}>${U.n(m.warp.price)} 文</button></div>`;   // v17
       html += Summon170.marketHTML(m);   // v170：奇袋鈴（偶爾才有）
       html += Doll189.marketHTML(m);   // v189：替劫木偶（偶爾才有）
       m.scrolls.filter(s => !G.recipes[s.rid]).forEach(s => html += UI.scrollItem(s, 'merchant'));
@@ -541,18 +590,18 @@ const UI = {
   scrollItem(s, src) {
     const r = RECIPE[s.rid];
     return `<div class="shop-item">${iconImg(s.rid, 28)}<div><b>${s.old ? '古食譜殘卷' : '菜譜'}・${r.name}</b><small>${r.cuisine}・${r.cat}・${r.tags.join('')}・${'★'.repeat(r.tier)}・售價 ${r.price}</small></div>
-      <button class="btn sm" data-act="buyScroll" data-id="${s.rid}" data-price="${s.price}" data-src="${src}" ${G.money < s.price ? 'disabled' : ''}>${U.n(s.price)} 文</button></div>`;
+      <button class="btn sm" data-act="buyScroll" data-id="${s.rid}" data-price="${s.price}" data-src="${src}" ${UI.lack({ money: s.price })}>${U.n(s.price)} 文</button></div>`;
   },
   toolItem(t) {
     const d = TOOLS[t];
     return `<div class="shop-item">${UI.toolIcon(t, 28)}<div><b>${JOBS[d.job].name}・${d.name}</b>${Tier.toolBadge(t)}<small>${d.desc}</small></div>
-      <button class="btn sm" data-act="buyTool" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button></div>`;
+      <button class="btn sm" data-act="buyTool" data-id="${t}" ${UI.lack({ money: d.price })}>${U.n(d.price)} 文</button></div>`;
   },
   restock(n) {
     const { plan, cost, skip } = State.restockPlan(n);
     const no = skip.length ? `「${skip.map((x) => RECIPE[x.rid].name).join('」「')}」缺的材料今天買不到，先不補。` : '';
     if (!cost) { UI.toast(no || '食材已經足夠了', no ? 'bad' : undefined); return; }
-    if (G.money < cost) { UI.toast(`銀兩不足（需要 ${U.n(cost)} 文）`, 'bad'); return; }
+    if (G.money < cost) { UI.toast(`還差 ${U.n(Math.ceil(cost - G.money))} 文`, 'bad'); return; }
     for (const k in plan) State.buy(k, plan[k]);
     Act180.done('in_goods');
     UI.toast(`備料完成，花費 ${U.n(cost)} 文${no ? `。${no}` : ''}`, 'good');
@@ -642,11 +691,11 @@ const UI = {
     const rows = owned.map(t => {
       const d = TOOLS[t], on = list.includes(t);
       return `<div class="shop-item ${on ? 'using' : ''}">${UI.toolIcon(t, 28)}<div><b>${d.name}</b>${Tier.toolBadge(t)}${d.treasure ? '<span class="spec-badge">寶物</span>' : ''}${d.unique ? '<span class="spec-badge">專屬</span>' : ''}<small>${d.desc}</small></div>
-        ${on ? `<button class="btn sm" data-act="unequip" data-t="${t}">卸下</button>` : `<button class="btn sm primary" data-act="equip" data-t="${t}" ${UI.why(list.length >= n ? '格子滿了，先卸下一件' : '')}>裝備</button>`}</div>`;
+        ${on ? `<button class="btn sm" data-act="unequip" data-t="${t}">卸下</button>` : `<button class="btn sm" data-act="equip" data-t="${t}" ${UI.why(list.length >= n ? '格子滿了，先卸下一件' : '')}>裝備</button>`}</div>`;
     }).join('');
     UI.modal(`<h2>${JOBS[job].name}的道具 <small>${list.length}/${n} 格</small></h2>
-      <p class="sub">目前加成：${sum.length ? sum.join('・') : '無'}${State.jobCount(job) ? '' : '<span class="red">（現在沒人做這份工作，不會生效）</span>'}</p>
-      <div class="shop-list">${rows || '<p class="hint">還沒有這個職位的道具</p>'}</div>`, [{ text: '完成', cls: 'primary' }], { wide: true });
+      ${owned.length ? `<p class="sub">目前加成：${sum.length ? sum.join('・') : '無'}${State.jobCount(job) ? '' : '<span class="red">（現在沒人做這份工作，不會生效）</span>'}</p>` : ''}
+      <div class="shop-list">${rows || '<p class="hint">還沒有這個職位的道具</p>'}</div>`, [owned.length ? { text: '完成', cls: 'primary' } : { text: '關閉' }], { wide: true });
   },
   autoJobs() {
     const ids = State.joined().filter(id => State.available(id));
@@ -682,23 +731,23 @@ const UI = {
     const plots = G.farm.map((p, i) => {
       if (!p.crop) {
         const opts = shown.filter(k => CROPS[k].seasons.includes(s) && (!CROPS[k].needFarmer || hasFarmerSkill) && (!CROPS[k].needHerbalist || hasHerbalist) && (!CROPS[k].seedItem || State.seeds(CROPS[k].seedItem) > 0));
-        return `<div class="plot empty"><div class="plot-soil"></div><div class="plot-opts">${opts.map(k => `<button class="btn sm" data-act="plant" data-i="${i}" data-crop="${k}" ${G.money < CROPS[k].seed && !(State.seeds(k) > 0 && !CROPS[k].seedItem) ? 'disabled' : ''}>${iconImg(CROPS[k].item, 16)}${CROPS[k].name} ${seedTxt(CROPS[k], k)}</button>`).join('') || '<small>這個季節沒有可種的作物</small>'}</div></div>`;
+        return `<div class="plot empty"><div class="plot-soil"></div><div class="plot-opts">${opts.map(k => `<button class="btn sm" data-act="plant" data-i="${i}" data-crop="${k}" ${G.money < CROPS[k].seed && !(State.seeds(k) > 0 && !CROPS[k].seedItem) ? 'disabled' : ''}>${ingImg(CROPS[k].item, 16)}${CROPS[k].name} ${seedTxt(CROPS[k], k)}</button>`).join('') || '<small>這個季節沒有可種的作物</small>'}</div></div>`;
       }
       const crop = CROPS[p.crop], ready = p.progress >= crop.days;
-      return `<div class="plot ${ready ? 'ready' : ''}"><div class="plot-crop">${iconImg(crop.item, 32)}</div>
+      return `<div class="plot ${ready ? 'ready' : ''}"><div class="plot-crop">${ingImg(crop.item, 32)}</div>
         <div><b>${crop.name}</b><div>${UI.bar(p.progress, crop.days, 'green')} ${Math.floor(p.progress)}/${crop.days} 天</div>
-        ${ready ? `<button class="btn sm primary" data-act="harvest" data-i="${i}">收成</button>` : ''}</div></div>`;
+        ${ready ? `<button class="btn sm" data-act="harvest" data-i="${i}">收成</button>` : ''}</div></div>`;
     }).join('');
     const legendRows = (keys) => keys.map(k => {
       const c = CROPS[k];
       const note = [c.needFarmer ? '有青苗才能種' : '', c.needHerbalist ? '有白芷才能種' : '', c.seedItem ? '打異種會掉種子，魄商店也有' : '', c.slow ? '農活加成只算一半' : '', c.fixed ? '收成沒有加成' : ''].filter(Boolean).join('・');
       // v183：備註放在名稱底下、手上的種子只寫有幾顆，手機上六欄才不會超出右邊
-      return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${iconImg(c.item, 18)} <span class="crop183">${c.name}${note ? `<small>${note}</small>` : ''}</span></td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}${!c.seedItem && State.seeds(k) > 0 ? `<small class="farm-wild" title="${FARM.seedName[k]}">有 ${State.seeds(k)} 顆</small>` : ''}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td></tr>`;
+      return `<tr class="${c.seasons.includes(s) ? '' : 'dim'}"><td>${ingImg(c.item, 18)} <span class="crop183">${c.name}${note ? `<small>${note}</small>` : ''}</span></td><td>${c.seedItem ? FARM.seedName[c.seedItem] : c.seed + ' 文'}${!c.seedItem && State.seeds(k) > 0 ? `<small class="farm-wild" title="${FARM.seedName[k]}">有 ${State.seeds(k)} 顆</small>` : ''}</td><td>${c.days} 天</td><td>${c.yield[0]}~${c.yield[1]}</td><td>${c.seasons.length === 4 ? '四季' : c.seasons.map(i => SEASONS[i]).join('')}</td></tr>`;
     }).join('');
     const legend = legendRows(shown.filter(k => !CROPS[k].herb)), herbLegend = legendRows(shown.filter(k => CROPS[k].herb));
     const fresh = Object.keys(G.fresh || {}).filter(k => State.freshN(k) > 0 && INGREDIENTS[k]);
-    const freshHTML = fresh.length ? fresh.map(k => `<span class="fresh-chip">${iconImg(k, 16)}${INGREDIENTS[k].name}×${State.freshN(k)}<small>還新鮮 ${State.freshLeft(k)} 天</small></span>`).join('') : '<small>現在沒有</small>';
-    return `<div class="staff-top farm181"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button><button class="btn sm primary" data-act="farmQuick" data-tip="照菜單、季節和庫存，把空田種滿">快速種植</button></div>
+    const freshHTML = fresh.length ? fresh.map(k => `<span class="fresh-chip">${ingImg(k, 16)}${INGREDIENTS[k].name}×${State.freshN(k)}<small>還新鮮 ${State.freshLeft(k)} 天</small></span>`).join('') : '<small>現在沒有</small>';
+    return `<div class="staff-top farm181"><span>後院田地 ${G.farm.length} 塊（升級客棧可增加）${ng ? `・${FARM.seedName.huiguang} ${State.seeds('huiguang')} 顆` : ''}</span><button class="btn sm" data-act="harvestAll">全部收成</button><button class="btn sm" data-act="farmQuick" data-tip="照菜單、季節和庫存，把空田種滿">快速種植</button></div>
       ${UI.helpLine('farm', `🌱 收成 ${FARM.freshDays} 天內的食材算「新鮮」，做菜有加成`, '🌱 自家栽種',
         `<p>用新鮮食材做的菜賣得更好，料理踢館也加分（菜單上標 🌱 的菜）。</p><p>靈芝、月桂、火鳳椒、雪蓮這類稀有食材，青苗加入以後就能自己種。</p>`)}
       <div class="fresh-row"><b>新鮮食材</b>${freshHTML}</div>
@@ -716,11 +765,11 @@ const UI = {
     const list = Secrets.fold(LOCATIONS.map(l => {
       if (l.secret && !Secrets.check('loc', l.id).ok) return Secrets.lockedHTML('loc', l.id);
       const locked = !l.secret && (m < l.month || (l.repReq && G.rep < l.repReq));
-      const loot = l.loot.map(([id]) => (Mine170.oreOf(id) ? Forge.icon(Mine170.oreOf(id)) : iconImg(id, 18))).join('') + (l.tools ? `<span class="tool-hint">＋道具</span>` : '');   // v170：礦石用冶煉的圖示
+      const loot = l.loot.map(([id]) => (Mine170.oreOf(id) ? Forge.icon(Mine170.oreOf(id)) : ingImg(id, 18))).join('') + (l.tools ? `<span class="tool-hint">＋道具</span>` : '');   // v170：礦石用冶煉的圖示
       const busy = G.expeditions.filter(e => e.loc === l.id).map(e => State.name(e.who));
       return `<div class="loc ${locked ? 'locked' : ''}">
         <div class="loc-main"><b>${l.name}</b><small>${l.days} 天・建議能力 ${l.req}${Gather158.locTag(l.id)}</small><div class="desc">${l.desc}</div><div class="loot">${loot}</div></div>
-        <div>${locked ? `<small>${l.repReq ? `名聲 ${U.n(l.repReq)} 解鎖` : `${CN_NUM[l.month]}月開放`}</small>` : busy.length ? `<small>${busy.join('、')}探索中</small>` : `<button class="btn sm primary" data-act="explore" data-loc="${l.id}">派遣</button>${Gather217.btnHTML(l.id)}`}</div>
+        <div>${locked ? `<small>${l.repReq ? `名聲 ${U.n(l.repReq)} 解鎖` : `${CN_NUM[l.month]}月開放`}</small>` : busy.length ? `<small>${busy.join('、')}探索中</small>` : `<button class="btn sm" data-act="explore" data-loc="${l.id}">派遣</button>${Gather217.btnHTML(l.id)}`}</div>
       </div>`;
     }));
     const active = G.expeditions.map(e => `<li><span>${U.esc(State.name(e.who))}</span><i>→</i><span>${LOCATIONS.find(l => l.id === e.loc).name}</span><small>剩 ${e.daysLeft} 天</small>${State.canRecall(e) ? `<button class="btn sm" data-act="recallExp" data-who="${e.who}">取消</button>` : ''}</li>`).join('');
@@ -746,14 +795,14 @@ const UI = {
     const owned = Object.keys(INGREDIENTS).filter(k => (G.stock[k] || 0) > 0);
     const pot = [0, 1, 2, 3].map(i => {
       const id = UI.potSel[i];
-      return id ? `<div class="pot-slot full" data-act="potDel" data-id="${id}">${iconImg(id, 32)}<small>${INGREDIENTS[id].name}</small></div>` : '<div class="pot-slot">＋</div>';
+      return id ? `<div class="pot-slot full" data-act="potDel" data-id="${id}">${ingImg(id, 32)}<small>${INGREDIENTS[id].name}</small></div>` : '<div class="pot-slot">＋</div>';
     }).join('');
     const need = Ops.rumorNeed();   // v25：點了傳聞，需要的食材亮起來；沒有的也列出來標「不夠」
     owned.sort((a, b) => need.includes(b) - need.includes(a));
-    const pick = need.filter(k => !owned.includes(k)).map(k => `<span class="ingbtn lack">${iconImg(k, 24)}<small>${INGREDIENTS[k].name}<br><b>不夠</b></small></span>`).join('')
-      + owned.map(k => `<button class="ingbtn ${UI.potSel.includes(k) ? 'on' : ''} ${need.includes(k) ? 'need' : ''}" data-act="${UI.potSel.includes(k) ? 'potDel' : 'potAdd'}" data-id="${k}">${iconImg(k, 24)}<small>${INGREDIENTS[k].name}<br>${G.stock[k]}</small></button>`).join('');
+    const pick = need.filter(k => !owned.includes(k)).map(k => `<span class="ingbtn lack">${ingImg(k, 24)}<small>${INGREDIENTS[k].name}<br><b>不夠</b></small></span>`).join('')
+      + owned.map(k => `<button class="ingbtn ${UI.potSel.includes(k) ? 'on' : ''} ${need.includes(k) ? 'need' : ''}" data-act="${UI.potSel.includes(k) ? 'potDel' : 'potAdd'}" data-id="${k}">${ingImg(k, 24)}<small>${INGREDIENTS[k].name}<br>${G.stock[k]}</small></button>`).join('');
     const rumors = Ops.rumorHTML();
-    return `<div class="pot203"><div class="pot"><div class="pot-slots">${pot}</div><button class="btn primary" data-act="research" ${UI.why(UI.potSel.length ? '' : '先挑材料放進鍋子')}>試做！</button></div>
+    return `<div class="pot203"><div class="pot"><div class="pot-slots">${pot}</div><button class="btn" data-act="research" ${UI.why(UI.potSel.length ? '' : '先挑材料放進鍋子')}>試做！</button></div>
       ${UI.lastResearch ? `<div class="research-res">${UI.lastResearch}</div>` : ''}</div>
       ${rumors}
       <div class="ingpick">${pick || '<small>沒有食材，先去採買吧。</small>'}</div>
@@ -762,7 +811,7 @@ const UI = {
   // v128：菜餚圖鑑（原本在研發頁最下面），「圖鑑」視窗的菜餚分頁用。熟練度練滿的菜加金框（跟 v49ui 一樣的 Ms49）
   dishBookHTML() {
     const book = CUISINE_ORDER.map(cu => {
-      const list = RECIPES.filter(r => r.cuisine === cu);
+      const list = RECIPES.filter(r => r.cuisine === cu).sort((a, b) => a.tier - b.tier);   // v245：星級低的排前面
       const kn = list.filter(r => G.recipes[r.id]).length;
       const cells = list.map(r => {
         const k = !!G.recipes[r.id];
@@ -816,18 +865,18 @@ const UI = {
     const nLv = G.innLevel + 1, dayTxt = nx ? Inn115.text(nLv) : '';
     const up = nx ? `<div class="upgrade inn166u">
         <div><b>升級為「${nx.name}」</b>${diff(nx, lv)}<div class="sub">需要：${cost(nx.cost, nx.stone)}、<span class="${G.rep < nx.rep ? 'red' : ''}">名聲 ${U.n(nx.rep)}${G.rep < nx.rep ? `<span class="nb183">（目前 ${U.n(G.rep)}）</span>` : ''}</span>${dayTxt ? `、${dayTxt}` : ''}</div></div>
-        <button class="btn primary" data-act="upgrade" ${UI.why(G.money < nx.cost ? '銀兩不足' : G.stone < (nx.stone || 0) ? '石材不足' : G.rep < nx.rep ? '名聲不足' : !Inn115.ok(nLv) ? '開張的天數還不夠' : '')}>升級</button></div>` : '';
+        <button class="btn" data-act="upgrade" ${UI.lack({ money: nx.cost, stone: nx.stone, rep: nx.rep }) || UI.why(Inn115.ok(nLv) ? '' : '開張的天數還不夠')}>升級</button></div>` : '';
     // v159：可以升級的裝潢寫第幾級和下一級；表演台另外選放在幾樓
     //   v183：還能買、能升級的排前面，等級不夠的接著，已經擺好的放最後（原本買過的擋在前面，要往下捲很久）
     const decRank = (d) => { const n = DecorLv.of(d.id); return n && !DecorLv.next(d.id) ? 2 : DecorLv.lack(d.id).length ? 1 : 0; };
     const decor = DECORS.slice().sort((a, b) => decRank(a) - decRank(b)).map(d => {
       const n = DecorLv.of(d.id), mx = DecorLv.top(d.id), nx = n ? DecorLv.next(d.id) : d, cur = DecorLv.cur(d.id) || d;   // v166：最多幾級照客棧等級（六級多一級）
       const lack = DecorLv.lack(d.id);   // v222：升級也有條件（客棧幾級、名聲多少）
-      const tag = mx > 1 ? `<i class="dec159-lv">${n ? `${n}／${Math.max(mx, n)} 級` : `共 ${mx} 級`}</i>` : '';
+      const tag = mx > 1 ? `<i class="dec159-lv">${n ? `${n}/${Math.max(mx, n)} 級` : `共 ${mx} 級`}</i>` : '';
       const fl = d.id === 'stage' && n && State.has2F() ? Stage.floorPick() : '';
       // v166（作者 2026-12-20「排整齊」）：名稱和等級一行、說明在下，價錢和按鈕固定在卡片最底下一行
       const foot = !nx ? '<span class="g">已擺設</span>'
-        : `<span class="dec166-cost">${cost(nx.cost, nx.stone)}</span><button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${UI.why(lack.length ? lack[0].why : G.money < nx.cost ? '銀兩不足' : G.stone < (nx.stone || 0) ? '石材不足' : '')}>${n ? '升級' : '購買'}</button>`;
+        : `<span class="dec166-cost">${cost(nx.cost, nx.stone)}</span><button class="btn sm" data-act="buyDecor" data-id="${d.id}" ${lack.length ? UI.why(lack[0].why) : UI.lack({ money: nx.cost, stone: nx.stone })}>${n ? '升級' : '購買'}</button>`;
       return `<div class="shop-item dec166 ${n && !nx ? 'owned' : ''}"><div class="dec166-m"><div class="dec166-h"><b>${d.name}</b>${tag}</div>`
         + `<small>${cur.desc}</small>${n && nx ? `<small class="dec166-nx">下一級：${nx.desc}</small>` : ''}${lack.length ? `<small class="red">需${lack.map(x => x.text).join('、')}</small>` : ''}${fl}</div>`
         + `<div class="dec166-f">${foot}</div></div>`;
@@ -840,7 +889,7 @@ const UI = {
       return `<div class="room ${l ? 'occ' : r.dirty ? 'dirty' : ''}">${iconImg('bed', 20)}<small>${i + 1} 號房</small><b>${l ? U.esc(l.name) : r.dirty ? '待打掃' : '空房'}</b>${l ? `<small>${l.checkout ? '今天退房' : `還住 ${l.nights} 晚`}</small>` : ''}</div>`;
     }).join('');
     const build = rb ? `<div class="upgrade"><div><b>加蓋客房</b><div class="sub">需要：${cost(rb.cost, rb.stone)}・<span class="${G.innLevel < rb.lv ? 'red' : ''}">客棧 Lv${rb.lv}</span></div></div>
-        <button class="btn" data-act="buildRoom" ${UI.why(G.innLevel < rb.lv ? `客棧要先升到 Lv${rb.lv}` : G.money < rb.cost ? '銀兩不足' : G.stone < rb.stone ? '石材不足' : '')}>加蓋</button></div>` : '';
+        <button class="btn" data-act="buildRoom" ${G.innLevel < rb.lv ? UI.why(`客棧要先升到 Lv${rb.lv}`) : UI.lack({ money: rb.cost, stone: rb.stone })}>加蓋</button></div>` : '';
     const tools = TOOL_JOBS.map(j => {
       const own = G.tools.filter(t => TOOLS[t].job === j);
       if (!own.length) return '';
@@ -951,7 +1000,7 @@ const UI = {
     const box = $('#feed'), low = box.scrollHeight - box.scrollTop - box.clientHeight < 40;   // v217：會捲的是外框 #feed，原本捲錯對象，電腦和橫著拿的手機一直停在最早那幾行；往上翻舊紀錄的時候不拉回來
     const d = document.createElement('div');
     d.className = 'fl ' + l.cls;
-    d.innerHTML = `<i>${Sim.timeStr(l.t)}</i> ${U.esc(l.msg)}`;
+    d.innerHTML = `<i>${Sim.timeStr(l.t)}</i> ${UI.nu(l.msg)}`;
     el.appendChild(d);
     while (el.children.length > 60) el.firstChild.remove();
     if (low) box.scrollTop = box.scrollHeight;
@@ -1018,7 +1067,7 @@ const UI = {
       if (el.nodeType === 3) { if (el.textContent.trim()) out.etc.push(U.esc(el.textContent)); continue; }
       if (el.nodeType !== 1) continue;
       const t = (el.textContent || '').trim();
-      const k = /^🗡/.test(t) ? 'team' : /^(📈|⬆|✨)/.test(t) ? 'mate' : /^(💬|💊)/.test(t) ? 'rumor' : /^(🎉|📉|🏮|🎭)/.test(t) ? 'inn' : 'etc';
+      const k = el.dataset.k || (/^🗡/.test(t) ? 'team' : /^(📈|⬆|✨)/.test(t) ? 'mate' : /^(💬|💊)/.test(t) ? 'rumor' : /^(🎉|📉|🏮|🎭)/.test(t) ? 'inn' : 'etc');
       out[k].push(el.outerHTML);
     }
     return [['inn', '客棧'], ['team', '冒險隊'], ['mate', '夥計'], ['rumor', '聽到的傳聞'], ['etc', '其他']]
@@ -1044,7 +1093,7 @@ const UI = {
       return `<div class="lcard lc67 ${mk ? 'marked' : ''}">
         <img class="pt" src="${portraitURL(l.look, 4)}" alt="">
         <div class="lc-name">${Ops.markName(l)}<small>${(l.look && l.look.n) || (T ? T.name : '')}</small></div>
-        <button class="btn sm ${mk && !l.talked ? 'primary' : ''}" data-act="lodgerTalk" data-id="${l.id}" ${UI.why(l.talked ? '今晚已經聊過了' : State.apOK() ? '' : State.apWhy())}>${l.talked ? '聊過了' : '交談'}</button>
+        <button class="btn sm" data-act="lodgerTalk" data-id="${l.id}" ${UI.why(l.talked ? '今晚已經聊過了' : State.apOK() ? '' : State.apWhy())}>${l.talked ? '聊過了' : '交談'}</button>
         <div class="lc-info">
           <span class="lc-u">${l.size} 人・${l.room + 1} 號房・${l.nights > 0 ? `還住 ${l.nights} 晚` : '明早退房'}</span>
           <span class="lc-u">家鄉菜 ${UI.cuChip(l.home)}</span>
@@ -1060,7 +1109,7 @@ const UI = {
       return `<div class="lcard visitor marked">
         <img class="pt" src="${portraitURL(LOOKS[v.id], 4)}" alt="">
         <div class="lc-main"><b class="lq-name">✦ ${U.esc(typeof Mask !== 'undefined' ? Mask.nm(v.id) : def.name)}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(v.id) : ''}<small>${mt(def.title)}・${v.recall ? "不知道為什麼來到這裡" : v.rival ? "踢館輸了，今晚上門" : "神祕的住客"}</small><div class="sub">${mt(UI.shortBio(def.bio))}</div></div>
-        ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? `<button class="btn sm" disabled>${Pair184.waiting(v.id) ? '再等一等' : '剛住下來'}</button>` : `<button class="btn sm primary" data-act="visitorTalk" data-id="${v.id}" ${UI.why(State.apOK() ? '' : State.apWhy())}>交談</button>`}
+        ${typeof Legends !== 'undefined' && Legends.settled && !Legends.settled(v.id) ? `<button class="btn sm" disabled>${Pair184.waiting(v.id) ? '再等一等' : '剛住下來'}</button>` : `<button class="btn sm" data-act="visitorTalk" data-id="${v.id}" ${UI.why(State.apOK() ? '' : State.apWhy())}>交談</button>`}
       </div>`;
     }).join('');
     // v183：做完一件事重畫夜晚的面板時，留在原本捲到的地方（電腦和橫放的手機是面板自己在捲，原本每次都跳回最上面）
@@ -1073,6 +1122,7 @@ const UI = {
     $('#panel').innerHTML = `<div class="night-panel">
       <h3>夜晚・${State.dateStr()} <span class="ap">🕘 ${State.hm(State.nightNow())}　行動點 ${ap}</span></h3>
       ${State.nightOver() ? `<p class="hint red">${State.apWhy()}</p>` : G.day < 3 && Cycle.n() === 1 ? '<p class="hint">行動點是今晚還能在客棧裡做事的次數。忙完了就點「就寢」。</p>' : ''}
+      ${Due245.html()}
       ${outing}
       ${Jump183.html(true)}
       ${visitors ? `<h3>來訪的人</h3><div class="llist">${visitors}</div>` : ''}
@@ -1157,7 +1207,7 @@ const UI = {
   checkBond(id, after) {
     const c = G.companions[id];
     const th = [30, 60, 90, 100][c.bonds];   // v103：心意事件從好感 95 改成 100
-    if (th == null || c.aff < th || !BOND_EVENTS[id]) return after();
+    if (th == null || c.aff < th || !BOND_EVENTS[id] || Grief245.on(id)) return after();
     if (id === 'qing' && c.bonds >= 1 && (!Story.f('qingChoice') || !Story.dayAfter('qingChoiceDay'))) return after(); // 蘇嵐：師兄上門、送劍穗，都等三月初十的去留有了結果（v138：而且是隔天以後）
     if (c.bonds === 3) {
       // v136：有專屬支線的夥伴（會告白的、家人型的都一樣），支線還沒走完時心意事件先不發生（話到嘴邊又嚥回去，只演一次；不會先變成知己）。
@@ -1237,7 +1287,7 @@ const UI = {
   nightTrain(id) {
     const c = G.companions[id];
     // v159：已經到上限的那一項不能再練；v192：這一輪還有心得可以練的例外
-    const btns = Object.keys(ATTRS).map(k => { const full = BizGrow.full(id, k), top = full && !BizGrow.room(id, k); return `<button class="chef-card${top ? ' off' : ''}" data-act="trainAttr" data-id="${id}" data-attr="${k}"${top ? ' disabled' : ''}><div><b>${ATTRS[k]}</b><div class="sub">${full ? `已到上限 ${Caps.of(id, k)}・${BizGrow.tip(id, k)}` : `目前 ${Caps.disp(c.attr[k])}／上限 ${Caps.of(id, k)}`}</div></div></button>`; }).join('');
+    const btns = Object.keys(ATTRS).map(k => { const full = BizGrow.full(id, k), top = full && !BizGrow.room(id, k); return `<button class="chef-card${top ? ' off' : ''}" data-act="trainAttr" data-id="${id}" data-attr="${k}"${top ? ' disabled' : ''}><div><b>${ATTRS[k]}</b><div class="sub">${full ? `已到上限 ${Caps.of(id, k)}・${BizGrow.tip(id, k)}` : `目前 ${Caps.disp(c.attr[k])}・上限 ${Caps.of(id, k)}`}</div></div></button>`; }).join('');
     UI.modal(`<h2>${id === 'player' ? '自修' : '與' + COMPANIONS[id].name + '切磋'}：要練哪一項？</h2><p class="hint">經驗 +${Math.round(15 + State.pw(id) * 3)}・體力 -12</p><div class="chef-list">${btns}</div>`, [{ text: '返回' }], {});
   },
   doTrain(id, attr) {
@@ -1385,7 +1435,7 @@ const UI = {
       return `<div class="relrow"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b>${typeof Sex33 !== 'undefined' ? Sex33.tag(id) : ''}${UI.hearts(c.aff, c.affx || 0)}${stage}</div>`;
     }).join('');
     const left = Object.keys(G.left || {}).map(id => `<div class="relrow gone"><img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt=""><b>${COMPANIONS[id].name}</b><small>已離開客棧</small></div>`).join('');
-    return `<div class="bx-entry"><button class="btn" data-act="bestiary">📖 圖鑑</button><small>已收集 ${typeof Dex128 !== 'undefined' ? Dex128.sum().have : 0}／${typeof Dex128 !== 'undefined' ? Dex128.sum().total : 0}</small><button class="btn" data-act="journal">📜 經營手札</button><small>這一輪做過的所有選擇${typeof Regret !== 'undefined' ? `・後悔寶物 ${RELIC_ORDER.map(id => `${RELICS[id].icon}×${Regret.count(id)}`).join(' ')}` : ''}</small>${typeof Endings !== 'undefined' ? `<button class="btn" data-act="gallery">🎞 結局畫廊</button><small>已解鎖 ${Endings.count()}／${Endings.total()} 種結局・好感 ${END_HEART_AFF} 以上的夥伴會有專屬結局</small>` : ''}</div>
+    return `<div class="bx-entry"><button class="btn" data-act="bestiary">📖 圖鑑</button><small>已收集 ${typeof Dex128 !== 'undefined' ? Dex128.sum().have : 0}/${typeof Dex128 !== 'undefined' ? Dex128.sum().total : 0}</small><button class="btn" data-act="journal">📜 經營手札</button><small>這一輪做過的所有選擇${typeof Regret !== 'undefined' ? `・後悔寶物 ${RELIC_ORDER.map(id => `${RELICS[id].icon}×${Regret.count(id)}`).join(' ')}` : ''}</small>${typeof Endings !== 'undefined' ? `<button class="btn" data-act="gallery">🎞 結局畫廊</button><small>已解鎖 ${Endings.count()}/${Endings.total()} 種結局・好感 ${END_HEART_AFF} 以上的夥伴會有專屬結局</small>` : ''}</div>
       ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
       <h3>主線</h3>${QUESTS.filter(q => q.kind === 'main').map(card).join('')}${UI.moreQuests('main')}
       <h3>支線</h3>${QUESTS.filter(q => q.kind === 'side').map(card).join('')}${UI.moreQuests('side')}
@@ -1395,6 +1445,10 @@ const UI = {
 
   // v217：一串「名字 數字 單位」，換行只會換在「・」後面，不會把數字和單位拆開
   nb(L) { return L.filter(Boolean).map((t, i, a) => `<span class="nb183">${t}${i < a.length - 1 ? '・' : ''}</span>`).join('<wbr>'); },
+  // v246：一段寫好的字（營業紀錄、手札）：數字和單位、名字和 ×幾個 黏在一起，換行的時候不會拆成「112」「文」兩行。回傳已經跳脫過的 HTML
+  nu(t) {
+    return String(t).split(/([^\s，。、：；（）「」『』・！？…～→＋]{0,8}×\d[\d,]*|(?:Lv\s|第\s)?[+−-]?\d[\d,.:]*(?:\s?[%％]|\s?[文個天次人級層份桌組晚位道塊張星種件條月](?:起開放)?)?)/).map((x, i) => (i % 2 && x.length > 1 ? `<span class="nb183">${U.esc(x)}</span>` : U.esc(x))).join('');
+  },
   // v23：還沒開始的劇情只顯示數量
   moreQuests(kind) {
     // v123：三周目才有的支線（q.c3）在三周目以前不算
@@ -1436,7 +1490,7 @@ const UI = {
       </ul>
       <h3>結局與成就</h3>
       <p>一年後叔父回來，結局要看你這一年經營得怎麼樣。看過的結局和成就都記在「結局畫廊」。</p>
-    </div>`, [{ text: '知道了', cls: 'primary' }], { wide: true, onClose: back });
+    </div>`, [{ text: '關閉' }], { wide: true, onClose: back });
   },
 };
 
@@ -1466,7 +1520,7 @@ UI.tapOf = function (e) {
   return {
     t: e.timeStamp, x: e.clientX, y: e.clientY,
     view: [UI.dlg, UI.dlg ? UI.dlg.i : -1, m && m.classList.contains('show') ? UI.modalButtons : null, typeof Fanfare !== 'undefined' && Fanfare.cur || null],
-    key: D ? Object.keys(D).filter((k) => k !== 'tip' && k !== 'why').map((k) => D[k]).join('|') + (D.act === 'modalBtn' ? el.textContent : '') : e.target.tagName + '#' + e.target.id + '.' + e.target.className,
+    key: D ? Object.keys(D).filter((k) => k !== 'tip' && k !== 'why' && k !== 'lack').map((k) => D[k]).join('|') + (D.act === 'modalBtn' ? el.textContent : '') : e.target.tagName + '#' + e.target.id + '.' + e.target.className,
   };
 };
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('click', (e) => {

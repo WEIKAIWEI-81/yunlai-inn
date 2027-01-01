@@ -2285,7 +2285,7 @@ const RUMOR162 = {
   // 傳聞講的是哪一層；沒寫的，去過那座祕境就算（採集的地方看 LOC）
   SPOT: {
     r109_q1: 'q2', r109_q2: 'q2', r109_q3: 'q3', r109_g1: 'g1', r109_g2: 'g5', r109_g3: 'g4', r109_f1: 'f1', r109_f2: 'f2', r109_f3: 'f4',
-    r109_y1: 'y1', r109_y2: 'y2', r109_y3: 'y2b', r109_j1: 'j1', r109_j2: 'j2', r109_j3: 'j2b', r109_x1: 'x2', r109_x2: 'x2b', r109_x3: 'x3',
+    r109_y1: 'y1', r109_y2: 'y2', r109_y3: 'y2b', r109_j1: 'j1', r109_j2: 'j2', r109_j3: 'j2b', r109_j4: 'j1b', r109_x4: 'x1b', r109_x1: 'x2', r109_x2: 'x2b', r109_x3: 'x3',
     r109_h1: 'h2', r109_h2: 'h2b', r109_h3: 'h1', r109_w1: 'w1', r109_w2: 'w2', r109_w3: 'w3', r109_gx1: 'gx1', r109_gx2: 'gx2', r109_gx3: 'gx3',
     r109_jy1: 'jy1', r109_jy2: 'jy2', r109_jy3: 'jy2b', r109_yq1: 'yq1', r109_yq2: 'yq2', r109_yq3: 'yq2b',
     r109_dq: 'q6b', r109_dg: 'g7b', r109_df: 'f6b', r109_dy: 'y4b', r109_dj: 'j4b', r109_dx: 'x4b', r109_dh: 'h4b', r109_dw: 'w4b', r109_dgx: 'gx4b', r109_djy: 'jy4b',
@@ -2304,7 +2304,7 @@ const RUMOR162 = {
     r109_g1: '霧特別濃的晚上，墓園傳來哭聲', r109_g2: '鎮北將軍沒寄出去的信', r109_g3: '亂葬崗的紅月亮',
     r109_f1: '會自己亮起來的石燈籠', r109_f2: '繞不出去的迷霧竹林', r109_f3: '狐狸圍著小墳守靈',
     r109_y1: '一踩就陷下去的石板迴廊', r109_y2: '排成兩排等開飯的銅人', r109_y3: '地宮底下的大水車',
-    r109_j1: '劍斷了就送上孤峰', r109_j2: '萬劍坑裡的劍鳴', r109_j3: '半山腰的洗劍池',
+    r109_j1: '劍斷了就送上孤峰', r109_j2: '萬劍坑裡的劍鳴', r109_j3: '半山腰的洗劍池', r109_j4: '掛滿斷劍的鐵索橋', r109_x4: '牆上全是小抽屜的星官大殿',
     r109_x1: '星墜湖裡的星星比天上多', r109_x2: '貼著崖壁的白玉棧道', r109_x3: '從來沒停過的渾天儀',
     r109_h1: '一千年沒熄的烽火', r109_h2: '甕城牆頭上沒射出去的弩箭', r109_h3: '風一吹就嗚嗚響的半截戰旗',
     r109_w1: '半夜也不散的晚霞', r109_w2: '長在雲上的蟠桃林', r109_w3: '島頂會發光的瑤池',
@@ -2334,6 +2334,7 @@ const Rumor162 = {
   },
   // 這一輪去過傳聞講的那個地方沒有
   been(k) {
+    const hide = MAP_RUMORS[k] && MAP_RUMORS[k].h245; if (hide) return !!Hide245.st(hide).came;   // v246：隱藏祕境要真的走進去過才算。本來看的是它藏在哪一座，剛聽到就標「去過」
     const loc = RUMOR162.LOC[k], p = Rumor162.place(k), spot = RUMOR162.SPOT[k];
     if (loc) return Rumor162.gone()[loc] != null;
     if (!spot) return After171.went(p);
@@ -2341,7 +2342,7 @@ const Rumor162 = {
     return i >= 0 && ((G.dungeon.reach && G.dungeon.reach[p]) || 0) > i;
   },
   // 這一輪看得到的傳聞（三周目以前的不算 c3 的）
-  all() { const c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3; return Object.keys(MAP_RUMORS).filter((k) => !(MAP_RUMORS[k].c3 && !c3)); },
+  all() { const c3 = typeof Heaven !== 'undefined' && Heaven.n() >= 3; return Object.keys(MAP_RUMORS).filter((k) => !(MAP_RUMORS[k].c3 && !c3) && !(MAP_RUMORS[k].h245 && !Secrets.heard(k))); },
   isNew(k) { const d = G.mapRumors && G.mapRumors[k]; return Number.isFinite(d) && d > 1 && G.day - d <= 2; },
   tags(isNew, tag) { return `${isNew ? '<i class="rm162-new">新</i>' : ''}${tag ? `<i class="rm162-new been">${tag}</i>` : ''}`; },
   row(k, tag) { return `<details class="rm162-r" data-rk="${k}"${Rumor162.open.has(k) ? ' open' : ''}><summary>${U.esc(Rumor162.brief(k))}${Rumor162.tags(Rumor162.isNew(k), tag)}</summary><p>${U.esc(MAP_RUMORS[k].text)}</p></details>`; },
@@ -2518,7 +2519,7 @@ const Menu164 = {
       const zero = M.filter((id) => State.servings(id) === 0), few = M.filter((id) => { const n = State.servings(id); return n > 0 && n < want; });
       const lines = [];
       if (zero.length) lines.push(`<span class="red">沒有材料：</span>${zero.map(name).join('、')}`);
-      if (few.length) lines.push(`可能不夠賣：${few.map((id) => `${name(id)} 只能做 ${State.servings(id)} 份`).join('、')}`);
+      if (few.length) lines.push(`可能不夠賣：<div class="mz246">${few.map((id) => `<span>${iconImg(id, 18)}${name(id)}<b>${State.servings(id)} 份</b></span>`).join('')}</div>`);   // v246：原本一整段字，八道菜擠成四行
       if (!lines.length) lines.push(M.length ? '每道菜的材料都夠。' : '菜單上還沒有菜。');
       out.push({ key: 'stock', say: zero.length ? '有的菜沒有材料，今天做不出來。' : '有的菜材料不多，可能賣到一半就沒有了。', ok: !zero.length, warn: !zero.length && few.length > 0, title: '材料', lines, sug: [], buy: zero.length + few.length > 0 });
     }
@@ -2571,7 +2572,7 @@ const Menu164 = {
     const rest = bad.length + warn.length - 1;
     const say = !M.length ? '菜單上還沒有菜。' : top ? top.say + (rest > 0 ? `另外還有 ${rest} 個地方要注意。` : '') : '今天的菜單很周全，可以開門了。';
     const pips = L.filter((x) => !x.info).map((x) => `<i class="${Menu164.st(x)}" title="${x.title}">${Menu164.ICO[x.key]}</i>`).join('');
-    const headHTML = `<div class="mz175-top"><div class="mz175-seal ${seal[0]}">${seal[1]}</div><div class="mz175-say"><b>${say}</b><div class="mz175-pips">${pips}</div></div><div class="mz175-like"><small>時令口味</small><div>${Menu164.likes().map((t) => UI.tagChip(t)).join('')}</div></div></div>`;
+    const headHTML = `<div class="mz175-top"><div class="mz175-seal ${seal[0]}${Menu164.seal246 === seal[1] ? '' : ' new246'}">${Menu164.seal246 = seal[1]}</div><div class="mz175-say"><b>${say}</b><div class="mz175-pips">${pips}</div></div><div class="mz175-like"><small>時令口味</small><div>${Menu164.likes().map((t) => UI.tagChip(t)).join('')}</div></div></div>`;
     const empty = Math.max(0, (lv.menu || 0) - M.length);
     const menuHTML = `<div class="mz175-menu"><small>今日菜單 ${M.length}/${lv.menu} 道</small><div>${M.map(Menu164.tileHTML).join('')}${'<div class="mz175-d none">空位</div>'.repeat(empty)}</div></div>`;
     let swap = '';
@@ -2586,7 +2587,8 @@ const Menu164 = {
     }).join('');
     return `<h2>菜單分析</h2>${Menu217.noteHTML()}${headHTML}${menuHTML}${swap}${Menu217.setHTML()}<div class="mz175-rows">${rows}</div>`;
   },
-  open() { UI.modal(Menu164.html(), [{ text: '關閉', fn: () => { Menu164.swap = null; } }, { text: '自動排菜', cls: 'primary', keep: true, fn: () => Menu217.go() }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
+  seal246: '',   // v246：上次蓋的是哪個印；剛打開、或換了一種印才再蓋一次
+  open() { if (!document.querySelector('#modal .mz175-top')) Menu164.seal246 = ''; UI.modal(Menu164.html(), [{ text: '關閉', fn: () => { Menu164.swap = null; } }, { text: '自動排菜', cls: 'primary', keep: true, fn: () => Menu217.go() }], { wide: true, cls: 'mz164-mod', onClose: () => { Menu164.swap = null; } }); },
   refresh() { if (UI.tab === 'menu' && UI.renderTabBody) UI.renderTabBody(); if (UI.renderFeedPrep && typeof Game !== 'undefined' && Game.phase === 'prep') UI.renderFeedPrep(); Menu164.open(); },
   add(id) {
     if (!RECIPE[id] || !G.recipes[id] || G.menu.includes(id)) return;
@@ -2650,6 +2652,7 @@ const Keys172 = {
     const el = document.activeElement;
     if (!el || !el.matches || !el.matches('div[data-act][role="button"], li[data-act][role="button"]')) return;
     if (UI.dlg && !UI.dlg.choices) return;   // 對話進行中，空白鍵留給對話
+    if (UI.under(el)) return;   // v245：被對話框蓋住的卡片不能按
     e.preventDefault(); el.click();
   },
 };
@@ -2826,7 +2829,7 @@ const Keys203 = {
   // 一顆按鈕的記號：動作名稱加上它帶的資料。loose：不看動作名稱（「放進鍋子」按完會變成「拿出來」），多看是哪一種按鈕
   sig(el, loose) {
     const b = el && el.closest ? el.closest('[data-act]') : null; if (!b) return '';
-    const d = Object.keys(b.dataset).filter((k) => k !== 'tip' && k !== 'why' && !(loose && k === 'act')).sort().map((k) => k + '=' + b.dataset[k]).join('&');
+    const d = Object.keys(b.dataset).filter((k) => k !== 'tip' && k !== 'why' && k !== 'lack' && !(loose && k === 'act')).sort().map((k) => k + '=' + b.dataset[k]).join('&');
     return loose ? `${b.tagName}.${b.classList[0] || ''}&${d}` : d;
   },
   // 記號一樣、又是同一種按鈕的最先（選好的夥伴會同時出現在隊伍格子和名單裡，焦點要留在名單上）
@@ -3119,7 +3122,7 @@ const Lose212 = {
     Lose212.ids = ids;
     UI.modal(`<h2>大家的技能</h2><p>魄 ${Soul.n()} 個，銀兩 ${G.money.toLocaleString()} 文。</p>
       ${ids.filter((id) => G.companions[id]).map((id) => `<h3>${U.esc(State.name(id))} <small>Lv ${State.lv(id)}</small></h3>${Skills.html(id)}`).join('')}`,
-    [{ text: '關閉', cls: 'primary' }], { wide: true, cls: 'lose212-team' });
+    [{ text: '關閉' }], { wide: true, cls: 'lose212-team' });
   },
 };
 // soul.js 的 skUp 也是載入完成後才登記、不往下傳，所以這裡要比它晚登記
@@ -3638,7 +3641,7 @@ const Wear217 = {
     Wear217.last = { L: done, old };
     Act180.done('in_armor'); Auto217.redraw();
     UI.modal(`<h2>換好了</h2><div class="a217-l">${done.map((x) => Wear217.rowHTML(x)).join('')}</div>`,
-      [{ text: '改回來', fn: () => { Wear217.undo(); if (Wear217.back) Wear217.back(); } }, { text: '好', cls: 'primary', fn: () => Wear217.back && Wear217.back() }], { cls: 'a217-mod' });
+      [{ text: '改回來', fn: () => { Wear217.undo(); if (Wear217.back) Wear217.back(); } }, { text: '知道了', fn: () => Wear217.back && Wear217.back() }], { cls: 'a217-mod' });
   },
   undo() {
     const T = Wear217.last; if (!T) return; Wear217.last = null;
@@ -4122,7 +4125,7 @@ const Forge217 = {
   btns(S) {
     if (!S.ok) return [{ text: '返回', keep: true, fn: Forge217.close(S.home) }, { text: S.lack ? '材料不夠' : '再打一次', cls: 'primary', keep: true, disabled: !!S.lack, fn: Forge217.close(S.again) }];
     const slot = Forge217.slot(S.k), who = Wear217.who(slot, S.vid);
-    return who.length && Wear217.spare(slot, S.vid) > 0 ? [{ text: '先收著', keep: true, fn: Forge217.close() }, { text: '選人裝備', cls: 'primary', keep: true, fn: Forge217.close(() => Wear217.ask(slot, S.vid, '')) }] : [{ text: S.re ? '好' : '收進庫房', cls: 'primary', keep: true, fn: Forge217.close() }];
+    return who.length && Wear217.spare(slot, S.vid) > 0 ? [{ text: '先收著', keep: true, fn: Forge217.close() }, { text: '選人裝備', cls: 'primary', keep: true, fn: Forge217.close(() => Wear217.ask(slot, S.vid, '')) }] : [{ text: S.re ? '知道了' : '收進庫房', cls: S.re ? '' : 'primary', keep: true, fn: Forge217.close() }];
   },
 };
 // 冶煉師的兩隻手（Pose39.ops 會叫這一段）：掄錘的那隻記在後層，等鐵砧、裝備、錘子都畫好再疊上去
@@ -4173,20 +4176,21 @@ const Keep228 = {
   row(kind, id, keeps) {
     const n = Keep228.get(kind, id), D = kind === 'dish' ? RECIPE[id] : INGREDIENTS[id];
     const b = (d, t, w) => `<button class="btn b49-pm" data-act="keep228n" data-k="${kind}" data-id="${id}" data-d="${d}" ${(d < 0 ? n <= 0 : n >= Keep228.MAX) ? 'disabled' : ''} aria-label="${D.name}${w}">${t}</button>`;
-    return `<div class="kp228-r${n ? ' on' : ''}" data-k="${kind}" data-id="${id}">${iconImg(id, 24)}<span class="kp228-n"><b>${D.name}${kind === 'dish' ? Mk152.boss(id) : ''}</b>${Keep228.sub(kind, id, keeps)}</span>${b(-1, '－', '少留一份')}<b class="b49-n">${n}</b>${b(1, '＋', '多留一份')}</div>`;
+    return `<div class="kp228-r${n ? ' on' : ''}" data-k="${kind}" data-id="${id}">${(kind === 'dish' ? iconImg : ingImg)(id, 24)}<span class="kp228-n"><b>${D.name}${kind === 'dish' ? Mk152.boss(id) : ''}</b>${Keep228.sub(kind, id, keeps)}</span>${b(-1, '－', '少留一份')}<b class="b49-n">${n}</b>${b(1, '＋', '多留一份')}</div>`;
   },
   // 視窗上面那一行：一共留了什麼、哪幾樣還缺。固定一行高，太多就左右拉，免得加了一樣下面的格子就往下跳
   headHTML(lack) {
     const keeps = State.keepMap(), ks = Object.keys(keeps), miss = {};
     if (!ks.length) return '<span>還沒有要留的</span>';
     for (const x of lack) miss[x.k] = x.can < x.lack ? '買不到' : `缺 ${x.lack}`;
-    return ks.map((k) => `<span>${iconImg(k, 18)}${INGREDIENTS[k].name} ${keeps[k]}${miss[k] ? `<i class="red">${miss[k]}</i>` : ''}</span>`).join('');
+    ks.sort((a, b) => !!miss[b] - !!miss[a]);   // v246：還缺的排前面，不用往右拉才看到
+    return ks.map((k) => `<span>${ingImg(k, 18)}${INGREDIENTS[k].name} ${keeps[k]}${miss[k] ? `<i class="red">${miss[k]}</i>` : ''}</span>`).join('');
   },
   bodyHTML() {
     const kind = Keep228.tab, keeps = State.keepMap(), L = Keep228.order || (Keep228.order = Keep228.list(kind));
     const lack = MenuBuy128.plan(0), cost = MenuBuy128.cost(lack);
     const seg = [['dish', '照菜留'], ['ing', '照食材留']].map(([k, t]) => `<button class="btn sm ${k === kind ? 'on' : ''}" data-act="keep228tab" data-k="${k}" aria-pressed="${k === kind}">${t}</button>`).join('');
-    const buy = cost ? `<button class="btn sm kp228-buy" data-act="keep228buy" ${UI.why(MenuBuy128.money() < cost ? '銀兩不足' : '')}>把缺的買齊（${cost.toLocaleString()} 文）</button>` : '';
+    const buy = cost ? `<button class="btn sm kp228-buy" data-act="keep228buy" ${UI.lack({ money: cost })}>把缺的買齊（${cost.toLocaleString()} 文）</button>` : '';
     return `<div class="kp228-top"><div class="kp228-h">${Keep228.headHTML(lack)}</div><div class="kp228-seg"><span class="s43-seg">${seg}</span>${buy}</div></div><div class="kp228-g">${L.map((id) => Keep228.row(kind, id, keeps)).join('')}</div>`;
   },
   open(kind) {
@@ -4196,13 +4200,20 @@ const Keep228 = {
       { text: '全部不留', keep: true, fn: () => { delete G.keep228; Keep228.draw(); } },
       { text: '完成', cls: 'primary' },
     ], { wide: true, cls: 'kp228-modal', onClose: () => { if (Game.phase === 'prep') { UI.renderTabBody(); UI.renderFeedPrep(); } } });
+    Keep228.edge();
+  },
+  // v246：上面那一行右邊還有東西的時候，最右邊淡掉，看得出來可以往右拉（滑鼠滾輪也可以）
+  edge() {
+    const h = document.querySelector('#modal .kp228-h'); if (!h) return;
+    const mark = () => { h.classList.toggle('more', h.scrollLeft + h.clientWidth < h.scrollWidth - 4); h.classList.toggle('less', h.scrollLeft > 4); };
+    h.onscroll = mark; h.onwheel = (e) => { if (h.scrollWidth > h.clientWidth && e.deltaY) { e.preventDefault(); h.scrollLeft += e.deltaY; } }; mark();
   },
   // 重畫視窗：捲到哪裡、選到哪個按鈕都留著
   draw() {
     const el = document.querySelector('#modal .kp228'); if (!el) return;
     const h0 = el.querySelector('.kp228-h'), x = h0 ? h0.scrollLeft : 0, f = document.activeElement, sel = f && el.contains(f) && f.dataset.act === 'keep228n' ? `[data-act=keep228n][data-id="${f.dataset.id}"][data-d="${f.dataset.d}"]` : null;
     el.innerHTML = Keep228.bodyHTML();
-    el.querySelector('.kp228-h').scrollLeft = x;
+    el.querySelector('.kp228-h').scrollLeft = x; Keep228.edge();
     const b = sel && el.querySelector(sel); if (b) b.focus({ preventScroll: true });
   },
 };
@@ -4268,7 +4279,7 @@ const Cook228 = {
   async show(o) {
     const S = Cook228.cur = Object.assign({ t: 0, parts: [], hits: 0, shake: 0, done: false, at: 0 }, o);
     S.good = S.ok || S.known; S.tier = S.id ? (S.brew ? Brew.tier(S.id) : RECIPE[S.id].tier) : 1; S.sp = S.made ? 1.5 : 1;   // 平常配藥放快一點
-    UI.modal(Cook228.html(S), [{ text: '好', cls: 'primary', keep: true, fn: Cook228.close }], { noClose: true, cls: `fg217-mod ck228 play ${S.good ? 'ok' : 'bad'}${S.cheer ? ' cheer' : ''}` });
+    UI.modal(Cook228.html(S), [{ text: '知道了', keep: true, fn: Cook228.close }], { noClose: true, cls: `fg217-mod ck228 play ${S.good ? 'ok' : 'bad'}${S.cheer ? ' cheer' : ''}` });
     const cv = document.querySelector('#modal .fg217-cv'); if (!cv) return;
     S.g = cv.getContext('2d'); S.g.imageSmoothingEnabled = false;
     await Cook228.icons(S);
@@ -4285,7 +4296,7 @@ const Cook228 = {
   },
   async icons(S) {
     const pic = (html) => { const m = String(html).match(/src="([^"]+)"/); if (!m) return null; const im = new Image(); im.src = m[1]; return im.decode().then(() => Forge217.tint(im, null), () => null); };
-    S.pics = await Promise.all(S.ids.slice(0, 4).map((k) => pic(iconImg(k, 16))));
+    S.pics = await Promise.all(S.ids.slice(0, 4).map((k) => pic(ingImg(k, 16))));
     S.icon = S.id ? await pic(S.brew ? UI.potionIcon(S.id) : iconImg(S.id, 16)) : null;
     // 圖示上下的空白（擺在灶上才不會浮著）、菜的顏色（筷子夾起來的那一口）
     S.box = [0, 16]; S.fc = '#d89a4a'; if (!S.icon) return;
@@ -5351,7 +5362,7 @@ const Cook228 = {
       res = `<p class="fg217-by">${by}</p><div class="fg217-n"><b>${D.name}${S.n > 1 ? ` ×${S.n}` : ''}</b>${Tier.badge(S.tier)}</div>
         ${R ? `<p class="ck228-d">${R.cuisine}・${R.cat}・售價 ${U.n(R.price)} 文</p><div class="ck228-tags">${R.tags.map((t) => UI.tagChip(t)).join('')}</div>` : `<p class="ck228-d">${D.desc || ''}${S.cheer && !S.made && !S.known ? '<br>以後照著方子就能配。' : ''}</p>`}${S.note ? `<p class="ck228-d">${S.note}</p>` : ''}`;
     } else {
-      const icon = (k) => `<span>${iconImg(k, 20)}${Brew.name(k)}</span>`;
+      const icon = (k) => `<span>${ingImg(k, 20)}${Brew.name(k)}</span>`;
       res = `<p class="ck228-say">${U.esc(S.line)}</p>${S.hint ? `<p class="fg217-h">${U.esc(S.hint)}</p>` : ''}<div class="fg217-u"><i>用掉了</i>${S.ids.map(icon).join('')}</div>`;
     }
     const wait = S.brew ? `${wn}正在${S.made ? `配「${U.esc(D.name)}」` : '試配新藥'}` : '你正在試做新菜';
@@ -5608,7 +5619,7 @@ if (typeof window !== 'undefined') Object.assign(window, { SMITH229 });
 //  ・旁人先藏起來的場面寫在演出表的 alone（ui-06 的 Play140.make）
 const Cg233 = {
   T: {
-    lian: { at: '我披著衣服出來看', to: '缺口太深了，磨不平', cue: [['現在換我磨了', 'dawn']] },
+    lian: { at: '我順著聲音走過來', to: '缺口太深了，磨不平' },   // v245：改成打烊後磨刀，天不會亮
     qing: { at: '傳來練劍的吆喝聲', to: '木劍柄上的舊劍穗', cue: [['傳來練劍的吆喝聲', 'bird']] },
     mo: { at: '天快黑了，領粥的人都走光了' },
     miao: { at: '我聽清楚了', to: '那我要繼續長，長到比屋頂還高', cue: [['我聽清楚了', 'bell'], ['我是桃兒許的願', 'wish']] },
@@ -5625,7 +5636,7 @@ const Cg233 = {
     jiu: { at: '我揉了揉眼睛', to: '人人都喊九娘', cue: [['偷看姑娘家的尾巴', 'seen'], ['你數數看', 'count'], ['最邊上空著一塊', 'ninth'], ['一片雲飄過來', 'away']] },
     laba: { at: '二十年的期限到了', to: ['兩邊的人都往後退了半步', '你往前站了一步', '你站在門檻上', '所有人都在等你開口'], cue: [['地窖裡的井水翻湧', 'quake'], ['地窖裡的井水忽漲忽落', 'quake'], ['一筆一筆地亮了起來', 'ward']] },
     sunpo: { who: SUNPO_TEA, at: '壺小，碗多', to: '剩下半塊就擱在', cue: [['敬那條街上的十七間茶館', 'toast'], ['也敬我家那口子', 'him']], late: 1 },
-    hongxiao: { at: '兩幅紅袖甩上半空散開', wait: 0.7, to: '袖子慢慢飄下來', cue: [['兩幅紅袖甩上半空散開', 'catch'], ['娘，我跳完了', 'mother']], late: 1 },
+    hongxiao: { at: '兩幅紅袖甩上半空散開', wait: 0.7, to: '袖子飄下來', cue: [['兩幅紅袖甩上半空散開', 'catch'], ['娘，我跳完了', 'mother']], late: 1 },
     xiaoqi: { at: '七枚銅板疊成一座小塔', to: '往後這座台子', cue: [['七枚銅板疊成一座小塔', 'stack'], ['師父，徒弟出師了', 'done']], late: 1 },
     laohuai: { at: '槐伯守了它一夜', to: '你沖了一碗溫蜜水', cue: [['天就快亮了', 'dawn']], late: 1 },
     tiangu: { at: '甜姑轉過身去刷鍋', wait: 1.4, cue: [['七年了耶', 'sob']], late: 1 },

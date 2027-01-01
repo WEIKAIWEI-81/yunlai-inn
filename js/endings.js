@@ -24,13 +24,13 @@ const ZONGGUAN = () => ({ name: '御膳房總管', look: typeof EMPEROR !== 'und
 const ENDINGS = [
   // ---------- 主結局 ----------
   // v52：舊版「客似雲來」「三願已了」兩段拿掉；id 留著（畫廊紀錄相容），內容與條件由 v25saga.js、v52saga.js 填上
-  { id: 'true', cat: 'main', name: '客似雲來', icon: '✦', desc: '', hint: '',
+  { id: 'true', cat: 'main', name: '客似雲來', icon: '👥', desc: '', hint: '',
     cond: (c) => c.trueEnd,
     lines: () => [] },
-  { id: 'three', cat: 'main', name: '守井一生', icon: '◎', desc: '', hint: '',
+  { id: 'three', cat: 'main', name: '守井一生', icon: '⛲', desc: '', hint: '',
     cond: () => false,
     lines: () => [] },
-  { id: 'partial', cat: 'main', name: '未竟之事', icon: '○', desc: '有些事辦成了，有些事還沒有辦完。',
+  { id: 'partial', cat: 'main', name: '未竟之事', icon: '📋', desc: '有些事辦成了，有些事還沒有辦完。',
     hint: '三條主線沒有全部完成',
     cond: (c) => c.done < 3,
     lines: () => [['uncle', '這一年，你辦成了不少事，也有幾件還沒有辦完。'], ['uncle', '不要緊，客棧還在，人也都還在。剩下的事，我們明年接著做，叔父陪你一起把它做完。'], 

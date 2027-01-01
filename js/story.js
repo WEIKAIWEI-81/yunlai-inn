@@ -103,8 +103,8 @@ Object.assign(BOND_EVENTS, {
       ['jinling', '……我說，是桃溪鎮一間客棧教我的。你笑什麼！灶上那鍋湯是誰熬的？太淡了。讓開，我來。'],], reward: { attr: ['cook', 6], rep: 80 } },
   ],
   shenyan: [
-    { lines: [['narr', '入夜以後，沈硯剛巡完街，坐在院子的石凳上擦鐵尺。那把鐵尺早就亮得能照出人影了，{她|他}還是一直擦。'],
-      ['shenyan', '少掌櫃還沒睡？我剛從西山腳繞了一圈回來，鐵尺沾了{季:露水|露水|露水|雪水}，擦一擦。'],
+    { lines: [['narr', '入夜以後，沈硯坐在院子的石凳上擦鐵尺。那把鐵尺早就亮得能照出人影了，{她|他}還是一直擦。'],
+      ['shenyan', '少掌櫃還沒睡？鐵尺沾了{季:露水|露水|露水|雪水}，擦一擦。'],
       ['shenyan', '十七年前，我弟弟一個人上荒山採藥，就再也沒有回來。縣衙的人看到狼的腳印，寫了「遇狼失蹤」就結案，連多搜一天都不肯。'],
       ['shenyan', '我爹那時候也是捕快。縣衙結了案，他不肯就這樣算了，天天進山去找人。……後來，他死在山裡了。'],
       ['shenyan', '我穿上這身官服，就只為了一件事。這樁舊案，我要親手把它查個水落石出。'],
@@ -511,10 +511,10 @@ const STORY_DAYS = [
     lines: () => Here202.in('shenyan') ? [
       ['narr', '天一亮，沈硯就替阿蓮寫好狀紙送進縣衙。客棧還沒開門，{她|他}就回來了。'],
       ['shenyan', '狀紙遞上去了。知縣把案子排在十月初五升堂。'],
-      ['shenyan', '這是十二年前的舊案，光靠一本帳冊還不夠。別的證據，要在十月初五以前找齊。'],
+      ['shenyan', Story.m1All() ? '殘譜、帳冊、存檔都齊了。離升堂還有好幾個月，這三樣要收好，一樣都不能少。' : '這是十二年前的舊案，光靠一本帳冊還不夠。別的證據，要在十月初五以前找齊。'],
     ] : [
       ['narr', '天一亮你就陪阿蓮去縣衙遞了狀紙。客棧開門以前，你們已經回來了。'],
-      ['narr', '知縣把案子排在十月初五升堂。這是十二年前的舊案，光靠一本帳冊還不夠。開堂以前，能找到的證據都要找齊。'],
+      ['narr', Story.m1All() ? '知縣把案子排在十月初五升堂。殘譜、帳冊、存檔都齊了，接下來就是好好收著，等開堂那一天。' : '知縣把案子排在十月初五升堂。這是十二年前的舊案，光靠一本帳冊還不夠。開堂以前，能找到的證據都要找齊。'],
     ], now: () => { if (!Here202.in('shenyan')) Story.set('m1SuitSelf', G.day); } },   // v202：開審那天說的是誰遞的狀紙
   { id: 'm1_file', cond: () => !!G.duelResults[8] && Story.f('m1Start'),
     lines: () => G.duelResults[8] === 'win' && !Story.f('m1File') ? [
@@ -694,7 +694,7 @@ const STORY_DAYS = [
     ], now: () => { Story.set('ruyanStart'); Story.set('ruyanBase', Story.seenCount()); } },
   { id: 's3_join', cond: () => Story.f('ruyanStart') && !G.companions.ruyan && Story.newTales() >= 4,
     lines: () => [
-      ['ruyan', '掌櫃的！你們講給我聽的那幾樁夜探奇聞，我全都編成新段子啦。這幾晚我醒木一拍，連對街麵攤的客人都端著碗擠進來聽！'],
+      ['ruyan', '掌櫃的！你們講給我聽的那幾樁夜探奇聞，我全都編成新段子啦。我在門口試說了一小段，連對街麵攤的客人都端著碗圍過來聽！'],
       ['ruyan', '我決定啦，從今天起，我就是雲來客棧的駐店說書人！招呼客人、站櫃檯，我也在行喔。'],
       ['player', '駐店？我們店裡連個說書台子都沒有……'],
       ['ruyan', '誰要台子呀！給我一張桌子、一塊醒木就夠了。對了，靠窗最亮那張我剛才擦乾淨了，還貼了紙條佔好位子，謝啦掌櫃！'],
@@ -786,6 +786,7 @@ const Story = {
   },
   rested(k) { const d = (G.dungeon.findRest || {})[k]; return !Number.isFinite(d) || G.day > d; },
   // 林家沉冤第 i 樣證據：對質過了就看對質那天有沒有（m1Ev），還沒對質就看現在（now）
+  m1All() { return Story.bonds('lian') >= 2 && !!Story.f('m1Ledger') && !!Story.f('m1File'); },   // v245：三樣證據都在手上了
   m1Ev(i, now) { const e = G.dungeon.flags.m1Ev; return Story.f('m1Trial') && Array.isArray(e) ? !!e[i] : now(); },
   // 這位夥伴加入（joinedDay）已經過了一天沒
   joinAfter(id) { const c = G.companions[id]; return !!c && (!Number.isFinite(c.joinedDay) || G.day > c.joinedDay); },

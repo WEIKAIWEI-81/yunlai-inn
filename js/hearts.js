@@ -193,7 +193,7 @@ QUESTS.push(
     started: () => Hearts.st('yaoguang').start != null,
     steps: [
       { text: '聽瑤光說起天上的規矩', done: () => Hearts.st('yaoguang').start != null },
-      { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}／${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次一起去的時候，會點亮一盞' },
+      { text: () => `和瑤光一起走過七個不同的地方（星燈 ${Math.min(YAO_LAMPS, Hearts.lamps())}/${YAO_LAMPS}）`, done: () => Hearts.lamps() >= YAO_LAMPS, hint: '夜間探索帶瑤光同行；每張地圖第一次一起去的時候，會點亮一盞' },
       { text: '帶瑤光到流霞仙島「雲頂瑤池」', done: () => Hearts.f('yaoPool'), get hint() { return `七盞星燈都亮了之後，瑤光要同行${XiaRoute.open() ? '' : '；還沒找到去流霞仙島的路'}`; } },
       { text: '在料理對決中贏過天璇', done: () => Hearts.f('yaoDuel'), hint: '天璇會在開店前上門（實力 205，比十二月的踢館還強）；輸了的話，五天後會再來' },
       { text: '和瑤光的交情夠深', done: () => !!G.companions.yaoguang && G.companions.yaoguang.aff >= 100, hint: '聊天、送她愛吃的（甜、清）' },

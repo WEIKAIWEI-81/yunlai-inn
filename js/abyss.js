@@ -38,7 +38,7 @@ const NG_RECIPES = [
   R('huiguangwine', '迴光果釀',     '仙膳', '茶酒', { huiguang: 1, honey: 1 }, 300, 15, ['甜', '醇'], 4, '#ffd890'),
   // 頭目、奇遇、羈絆、劇情
   R('tidefeast',    '歸墟潮宴',     '仙膳', '湯羹', { guibei: 1, icecod: 1, dragonkelp: 1, crab: 1 }, 720, 60, ['鮮', '醇', '補'], 5, '#9ad8d0'),
-  R('regretsoup',   '千悔忘憂羹',   '仙膳', '湯羹', { jinghua: 1, shuiyue: 1, huiguang: 1, lotus: 1 }, 700, 60, ['清', '甜', '補'], 5, '#e0d0ff'),
+  R('regretsoup',   '千悔忘憂羹',   '仙膳', '湯羹', { jinghua: 1, shuiyue: 1, huiguang: 1, lotus: 1 }, 860, 60, ['清', '甜', '補'], 5, '#e0d0ff'),
   R('pearlball',    '海眼明珠丸',   '仙膳', '點心', { guibei: 1, pork: 1, glutinous: 1 }, 360, 35, ['鮮', '香'], 5, '#f0f0e0'),
   R('lampcongee',   '守燈人的海粥', '仙膳', '飯麵', { icecod: 1, rice: 1 }, 260, 20, ['鮮', '補'], 4, '#f4f0e0'),
   R('mirrornoodle', '莫回頭麵',     '仙膳', '飯麵', { huiguang: 1, flour: 1, egg: 1 }, 260, 20, ['香', '甜'], 4, '#ffe8b0'),

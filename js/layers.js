@@ -148,7 +148,6 @@ const LAYER_ORDER = {
   'Duel.finishSpecial': ['v30final', 'v25cook', 'chronicle/after'],
   'Duel.intel': ['v44rebal'],
   'Duel.oppDishes': ['v100feast'],
-  'Duel.power': ['v114bal'],
   'Duel.settle': ['v100feast', 'v28cycle', 'v25cook', 'rivals', 'chronicle/after'],
   'Duel.setup': ['v25cook'],
   'Duel.start': ['v52retalt', 'bgm', 'v31duel'],

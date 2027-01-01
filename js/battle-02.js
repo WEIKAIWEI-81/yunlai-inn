@@ -820,8 +820,6 @@ const Realm = {
     const k = Realm.k();
     return ch0.call(this, id).replace('<small>', `<small class="realm-note">${k < 1 ? `這一輪是「${Realm.name()}」，等級最多 ${Caps.lvTop()}。` : '「仙境」：能力可以練到個人上限。'}`);
   }, Caps);
-  // 前兩個月的料理踢館跟著調低一點（初始廚藝變低了）
-  if (typeof DUEL_POWER !== 'undefined' && !DUEL_POWER._v26) { DUEL_POWER.m[1] *= 0.94; DUEL_POWER.m[2] *= 0.92; DUEL_POWER._v26 = true; }
   // 舊存檔
   const mg0 = Layers.below('State.migrate', 'v26core', State);
   Layers.add('State.migrate', 'v26core', function (g) { const out = mg0.apply(this, arguments); try { Realm.fix(g); } catch (e) { Dbg.err(e); } return out; }, State);

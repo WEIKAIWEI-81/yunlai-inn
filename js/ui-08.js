@@ -2121,7 +2121,7 @@ const Duel239 = {
   quad(D, rd, me) {
     const sc = me ? rd.sc : rd.opp, rid = me ? rd.rid : rd.opp.rid, score = me ? rd.mine : rd.theirs, P = Object.fromEntries(sc.parts), ch = D.ch;
     return { me, rid, r: RECIPE[rid], sc, P, score, cls: D.reactCls(score), id: me ? rd.chef : null, look: me ? LOOKS[rd.chef] || LOOKS.player : rd.opp.look || ch.look || LOOKS.judge, name: me ? State.name(rd.chef) : rd.opp.chef, way: Duel239.way(RECIPE[rid]),
-      tag: me ? '雲來客棧' : rd.opp.lead && rd.opp.chef === ch.name ? '主廚' : ch.name, kit: me ? rd.kit : null, sig: !me && rd.opp.sig, weak: !me && rd.opp.weak, bad: (P['手藝不足'] || 0) <= DUEL_BADHAND, parts: [], t: 0 };
+      tag: me ? '雲來客棧' : rd.opp.lead && rd.opp.chef === ch.name ? '主廚' : ch.name, kit: me ? rd.kit : rd.opp.kit || null, sig: !me && rd.opp.sig, weak: !me && rd.opp.weak, bad: (P['手藝不足'] || 0) <= DUEL_BADHAND, parts: [], t: 0 };
   },
   // 一段：k 名稱、d 演幾秒、draw、ev（第一欄是秒數，會照時間排好）
   seg(k, d, draw, ev) { return { k, d, draw, ev: ev.filter(Boolean).sort((a, b) => a[0] - b[0]), i: 0 }; },
@@ -2168,10 +2168,10 @@ const Duel239 = {
     const b = Duel241.band(q.r), L = [...R.SAYS[cls], ...Duel241.SAYS[b][cls], ...(cls === 'r4' && self ? [`${self}活了這把歲數，今天才算吃過飯！`] : []), ...(cls === 'r3' && !rough ? ['好！火候、刀工、滋味，樣樣到位！'] : [])];
     if (cls === 'r4') {
       const want = (D.dm && D.dm.tags) || [], tags = q.r.tags.filter((t) => R.DREAM[t]), A = [...tags.filter((t) => want.includes(t)), ...tags.filter((t) => !want.includes(t)), ...(q.r.tier >= 5 || !tags.length ? ['fly'] : [])], own = Object.keys(R.DREAM).filter((x) => R.DREAM[x].star === b && !U0.has(x)), k = (own.length && Math.random() < 0.4 && U.pick(own)) || A.find((x) => !U0.has(x)) || U.pick(A); U0.add(k);
-      return { pre: R.PRE[R.pick(Object.keys(R.PRE).filter((x) => (!R.PRE[x].star || R.PRE[x].star === b) && (!R.PRE[x].if || R.PRE[x].if(S, q))), U0)], main: R.DREAM[k], line: `「${R.pick(L, U0)}」${com}` };
+      return { pre: R.PRE[R.pick(Object.keys(R.PRE).filter((x) => (!R.PRE[x].star || R.PRE[x].star === b) && (!R.PRE[x].if || R.PRE[x].if(S, q))), U0)], main: R.DREAM[k], line: D.zhen(`「${R.pick(L, U0)}」${com}`) };
     }
     const k = low && q.P['犯忌口'] ? 'taboo' : low && q.bad && !q.way.sip ? 'raw' : Duel241.react(cls, S, q, U0), Q = R.REACT[k];
-    return { main: Q, line: (Q.c === 'x' ? '' : `「${Q.say || R.pick(L, U0)}」`) + com };
+    return { main: Q, line: D.zhen((Q.c === 'x' ? '' : `「${Q.say || R.pick(L, U0)}」`) + com) };
   },
   // ---------- 畫面上的字 ----------
   $(s) { return document.querySelector('#modal .du239 ' + s); },
@@ -2196,7 +2196,7 @@ const Duel239 = {
   html(S) {
     const D = S.D, i = S.i, C = DUEL_COURSE[i], col = (q) => `<div class="du-col ${q.me ? 'me' : 'opp'}">
         <div class="du-dish">${iconImg(q.rid, 32)}<div><b>${q.r.name}</b><small>${U.esc(q.name)}</small></div><strong class="du-pt"></strong></div>
-        <div class="du-tags"><span class="tier">${'★'.repeat(q.r.tier)}</span>${q.sig ? '<em class="dk-sig">招牌菜</em>' : q.weak ? '<em class="dk-weak">弱項</em>' : ''}${q.kit ? `<em class="dk-kit">${DUEL_KIT[q.kit].icon}${DUEL_KIT[q.kit].name}</em>` : ''}</div>
+        <div class="du-tags"><span class="tier">${'★'.repeat(q.r.tier)}</span>${q.sig ? '<em class="dk-sig">招牌菜</em>' : q.weak ? '<em class="dk-weak">弱項</em>' : ''}${q.kit ? `<em class="dk-kit">${Duel.kitIcon(q.kit, 14)}${DUEL_KIT[q.kit].name}</em>` : ''}</div>
         <div class="du-chips">${S.ord.map((c, n) => (S.q[c.i] !== q ? '' : c.mul ? `<span class="pp ${c.mul < 1 ? 'neg' : 'big'}" data-n="${n}">${U.esc(c.k)} ×${c.mul}</span>` : `<span class="pp ${c.v < 0 ? 'neg' : c.v >= 30 ? 'big' : ''}" data-n="${n}">${U.esc(c.k)} ${c.v > 0 ? '+' : ''}${c.v}</span>`)).join('')}</div>
       </div>`;
     return `<div class="du239 play">
@@ -2218,7 +2218,7 @@ const Duel239 = {
     const us = [...new Set(D.rounds.map((r) => r.chef))].map((id) => ({ id, look: LOOKS[id] || LOOKS.player })), them = []; for (const r of D.rounds) if (!seen.has(r.opp.chef)) { seen.add(r.opp.chef); them.push({ name: r.opp.chef, look: r.opp.look || D.ch.look }); }
     const a = best(D.rounds, (r) => r.mine), b = best(D.rounds, (r) => r.theirs); us.forEach((c) => { c.top = c.id === a.chef; }); them.forEach((c) => { c.top = c.name === b.opp.chef; });
     const S = { D, J: D.judge(), q: [], sides: ((D.dm && D.dm.side) || []).map((s) => ({ id: s.id, name: D.sideName(s), look: DUEL_JUDGES[s.id].look || LOOKS.judge })), us, them, win: w, ord: [], fin: 1 };
-    const rows = D.rounds.map((rd, i) => `<tr class="${rd.mine === rd.theirs ? '' : rd.mine > rd.theirs ? 'w' : 'l'}"><td>${DUEL_COURSE[i].name}</td><td>${RECIPE[rd.rid].name}<small>（${U.esc(State.name(rd.chef))}）</small></td><td><b>${rd.mine}</b></td><td><b>${rd.theirs}</b></td><td>${RECIPE[rd.opp.rid].name}<small>（${U.esc(rd.opp.chef)}）</small></td></tr>`).join('');
+    const rows = D.rounds.map((rd, i) => `<tr class="${rd.mine === rd.theirs ? '' : rd.mine > rd.theirs ? 'w' : 'l'}"><td>${DUEL_COURSE[i].name}</td><td>${RECIPE[rd.rid].name}<small>${U.esc(State.name(rd.chef))}</small></td><td><b>${rd.mine}</b></td><td><b>${rd.theirs}</b></td><td>${RECIPE[rd.opp.rid].name}<small>${U.esc(rd.opp.chef)}</small></td></tr>`).join('');
     const roll = (t, hi) => [t, 'f', () => R.nums(S, ...[D.sumMine, D.sumTheirs].map((n) => (hi ? Math.floor(Math.random() * 900) + 100 : Math.round(Math.min(D.sumMine, D.sumTheirs) * t / 2.6))))];
     S.segs = [R.seg('drum', T, R.last, [[0, 'do', () => R.say(S, '', `${S.J.name}站了起來，看看左邊，又看看右邊。`)], [0.02, 's', 'drumroll', 1], [0.05, 'f', () => R.lower(0.2, 3000)], [1.5, 's', 'drumroll', 1], ...Array.from({ length: 14 }, (_, i) => roll(0.15 + i * 0.1)), ...Array.from({ length: 22 }, (_, i) => roll(1.6 + i * 0.07, 1)), [0.9, 'f', () => R.yell(S, 'hold')], [2.0, 'f', () => R.yell(S, 'hold')]]),
       R.seg('reveal', Infinity, (g, S1, u) => R.last(g, S, u + T), [[0, 'do', () => R.shown(S)], [0.01, 's', 'in_slam', 0.9], [0.05, 's', w > 0 ? 'fanfare' : w ? 'lose' : 'duel_tie', 1], w > 0 && [0.4, 's', 'cheer', 1], w > 0 && [1.6, 's', 'in_applause', 0.8], [0, 'f', () => { S.shake = 5; }], w > 0 && [0.05, 'f', () => R.conf(S, 90, 114, 0, 230)], w > 0 && [1.6, 'f', () => R.conf(S, 70, 114, 0, 230)], w < 0 && [0.05, 'f', () => R.conf(S, 24, 184, 0, 80)],
@@ -2226,7 +2226,7 @@ const Duel239 = {
     return R.play(S, `<div class="du239 fin play ${w > 0 ? 'won' : w ? 'lost' : 'drawn'}">
       <div class="du-scene" data-act="duelFast"><canvas class="du-cv" width="228" height="128" role="img" aria-label="揭曉"></canvas><div class="du-win">${w > 0 ? '守館勝利！' : !w ? '平手' : D.close ? '惜敗……' : '敗北……'}</div><div class="du-num me" data-w="雲來客棧"></div><div class="du-num opp" data-w="${U.esc(D.ch.name)}"></div><div class="du-cry" aria-hidden="true"></div></div>
       <p class="du-say" aria-live="polite"></p>
-      <div class="du-after"><table class="ds-table"><tr><th></th><th>我方</th><th>分</th><th>分</th><th>對手</th></tr>${rows}</table>
+      <div class="du-after"><table class="ds-table"><tr><th></th><th>我方</th><th colspan="2">分數</th><th>對手</th></tr>${rows}</table>
       ${rev.length ? `<div class="ds-review"><b>${w >= 0 ? '評審講評' : D.close ? '評審講評：只差一點' : '評審講評：輸在哪裡'}</b><ul>${rev.map((t) => `<li>${U.esc(t)}</li>`).join('')}</ul></div>` : ''}</div>
       <div class="du-ctrl"><button class="btn du-run" data-act="duelFast">快轉 ▶▶</button><button class="btn big primary du-next" data-act="duelFinal" hidden>繼續 ▶</button></div>
     </div>`, []);
@@ -2303,7 +2303,7 @@ if (typeof window !== 'undefined') Object.assign(window, { Duel239 });
       [/就在等你這句話了/, [['jump', 'shan']]],
       [/那俺可以吃五碗嗎/, [['jump', 'aniu']]],
     ] },
-    gate: { when: '客棧門口一下子站了', who: ['shenyan', 'jinling', 'ruyan'], item: { shenyan: 'book', ruyan: 'token' }, cue: [
+    gate: { when: '客棧門口同時來了', who: ['shenyan', 'jinling', 'ruyan'], item: { shenyan: 'book', ruyan: 'token' }, cue: [
       [/例行巡查/, [['item', 'shenyan', 'book', 2.2]]],
       [/我都聞到焦味/, [['headshake', 'jinling']]],
       [/這一項，我也會記下來/, [['item', 'shenyan', 'brush', 2]]],
@@ -2350,6 +2350,7 @@ if (typeof window !== 'undefined') Object.assign(window, { Duel239 });
       [/那是天機不可洩露/, [['emote', 'xuan', '汗', 1.4]]],
       [/這隻山雞給你，換一頓飯/, [['give', 'moyu', 'player', 'bundle']]],
       [/^……嗯。$/, [['nod', 'moyu']]],
+      [/可以算在雞的帳上嗎/, [['droop', 'xuan', 1.4]]],
       [/貧道一張符，啪/, [['item', 'xuan', 'talisman', 2], ['glow', 'xuan', '#ffe080', 1.8]]],
       [/我只射了一箭，牠就跑了/, [['item', 'moyu', 'arrow', 2.2]]],
     ] },
@@ -2987,10 +2988,12 @@ if (typeof window !== 'undefined') Object.assign(window, { Duel241 });
 //  ・演到一半自己換天氣的場面（Fest197.set({ wx })，像天門合起來才下雪），演完當天也跟著換（after）
 //  ・新的劇情寫到天氣：台詞特別的加進 TEXT，圖上不是晴天的加進 CG
 const Sky242 = {
-  DAY: { [SD(7, 7)]: 'sunny', [SD(8, 10)]: 'sunny', [SD(9, 9)]: 'sunny', [SD(12, 8)]: 'snow', [SD(12, 9)]: 'sunny', [SD(12, 10)]: 'snow' },
+  DAY: { [SD(3, 3)]: 'sunny', [SD(5, 5)]: 'sunny', [SD(7, 7)]: 'sunny',   // v245：上巳、端午也是晴天
+    [SD(8, 10)]: 'sunny', [SD(9, 9)]: 'sunny', [SD(12, 8)]: 'snow', [SD(12, 9)]: 'sunny', [SD(12, 10)]: 'snow' },
   // [台詞裡有這一句, 天氣, 後面還要連幾天]
   TEXT: [
-    [/傍晚下起了雨|七夕下起了雨|這幾天一直下雨，上游的船|連著下了三天的冷雨|下了三天大雨，桃溪漲水/, 'rain'],
+    [/傍晚下起了雨|七夕下起了雨|這幾天一直下雨，上游的船|連著下了三天的冷雨|下了三天大雨，桃溪漲水|九月初四，天一黑就下起了/, 'rain'],
+    [/九娘捧著木匣，坐在屋頂上/, 'sunny'],
     [/夜裡下了今年第一場大雪/, 'snow', 2],
     [/肩膀上都積了厚厚一層雪|雪片飄進熱氣裡/, 'snow'],
     [/昨晚下了一夜的春雨|一夜春雨過後/, 'cloudy'],
@@ -3022,9 +3025,250 @@ const Sky242 = {
     if (n[0] === 'dry') { if (/rain|snow/.test(G.weather)) Sky242.set('sunny'); return; }
     Sky242.set(n[0]); if (n[1]) G.sky242 = { wx: n[0], until: G.day + n[1] }; else if (G.sky242 && G.sky242.wx !== n[0]) delete G.sky242;
   },
+  // v246：演到外面那種圖上一定有月亮、星星、太陽的地方（放水燈的溪邊、看銀河的小土坡……），本來下著雨雪的就放晴
+  FAIR: new Set('knoll lamp_bank melon_shed stubble fisher_yard bridge_under alley_end osm_yard moon_bank autumn_peak peach_bank dragon_race race_boat qiqiao g3_creek g3_wade g2_hole creek_lamp moyu_snow qingya'.split(' ')),
+  place(id) { if (typeof G !== 'undefined' && G && /rain|snow/.test(G.weather || '') && Sky242.FAIR.has(id) && Sky242.ok()) Sky242.set('sunny'); },
   // 演完了：這一場自己換過天氣的，當天就是那個天氣
   after() { const wx = !Fest197.on('floor') && Fest197.on('wx'); if (wx && WEATHERS[wx] && Sky242.ok()) Sky242.set(wx); },
   // 新的一天（State.dayStart）：w 是照季節抽到的
   dawn(w) { const s = G.sky242; if (s && s.until >= G.day) return s.wx; delete G.sky242; return Sky242.DAY[G.day] || w; },
 };
 if (typeof window !== 'undefined') window.Sky242 = Sky242;
+
+// ===== [v245due] 夜晚頁最上面：過了這幾天就會錯過的事 =====
+// 用途：作者 2027-01-01 轉來的試玩意見「會讓夥伴永久離開的期限提醒可以更顯眼」。現在只有「蘇嵐的去留」這一件（三月初五～初九的夜裡要去聊）
+//  ・只寫看得到的樣子和日子，不寫該怎麼選；那天晚上已經跟他聊過別的，就不顯示（一晚只能聊一次）
+const DUE245 = [
+  { id: 'qing', on: () => Story.qingHesitate(), text: () => (G.day >= QING_DAY - 1 ? '明天就是三月初十，蘇嵐的花瓶錢要還清了。' : '蘇嵐這幾天晚上都一個人坐在後院，三月初十花瓶錢就還清了。'), btn: '去找蘇嵐' },
+];
+const Due245 = {
+  list() { return DUE245.filter((d) => State.available(d.id) && !(G.chattedToday && G.chattedToday[d.id]) && d.on()); },
+  html() {
+    try { return Due245.list().map((d) => `<div class="due245"><img class="pt" src="${portraitURL(LOOKS[d.id], 3)}" alt=""><span>${U.esc(d.text())}</span><button class="btn sm" data-act="chat" data-id="${d.id}" ${UI.why(State.apOK() ? '' : State.apWhy())}>${d.btn}</button></div>`).join(''); }
+    catch (e) { Dbg.err(e, 'v245due'); return ''; }
+  },
+};
+if (typeof window !== 'undefined') window.Due245 = Due245;
+
+// ===== [v246today] 電腦版早上左下角：今天可以做的事（Today246） =====
+// 用途：作者 2027-01-02 選的。電腦版早上的左下角本來只寫時令口味和本月踢館，下面空著一大塊
+//  ・一列一件事：圖、兩三個字、一句話。點一下就跳到做那件事的那一頁，那一格會亮一下。最多四列，沒有事的日子就只有一兩列
+//  ・只列今天真的做得到的（地方開放了、等級差不多、材料齊了）。主線、支線的句子就是劇情頁「○」那一行，還沒有人提示過的不寫
+//  ・手機和直拿的平板那一塊很小，不列（Today246.Q 要跟 extra.css 的 [v246today] 寫得一樣）
+//  ・要多列一種事：在 Today246.KINDS（不急的放 IDLE）加一個函式，回傳一列或好幾列
+//    { id 代號, w 先後（大的排前面）, pic 圖, k 兩三個字, t 一句話, go 點了做什麼, tip 滑鼠停上去看到的 }
+const Today246 = {
+  Q: '(min-width: 961px) and (min-height: 541px)',
+  MAX: 4,
+  rows: [], last: '', t: 0,
+  h: 0,   // 左下角那一塊現在多高（最下面的 ResizeObserver 量的）：夠高的時候「時令口味」「本月踢館」各一行，跟下面的列對齊
+
+  // 主線、支線走到哪一步要出門，去哪裡：「祕境:第幾層」從 0 數（-1 是最深的那一層），「gather:地點」是派人去採集。沒寫的步驟不列
+  GO: {
+    x1: { 3: 'tomb:1', 4: 'tomb:2' },
+    x2: { 2: 'quarry:4', 4: 'quarry:1', 5: 'tomb:5', 6: 'fox:4', 7: 'sword:4', 8: 'star:4', 9: 'xia:3' },
+    x3: { 3: 'river:0' },
+    x4: { 1: 'quarry:3' },
+    m2: { 1: 'tomb:0', 2: 'tomb:3', 3: 'tomb:2', 4: 'tomb:5', 5: 'tomb:4' },
+    m3: { 3: 'fox:3', 4: 'fox:4' },
+    s2: { 0: 'quarry:0', 1: 'quarry:2', 2: 'quarry:3', 4: 'quarry:3', 5: 'quarry:4', 6: 'quarry:4' },
+    s4: { 1: 'quarry:0' },
+    s6: { 1: 'quarry:2' },
+    s7: { 1: 'tomb:0' },
+    j1: { 1: 'market:0', 3: 'market:0' },
+    j2: { 1: 'river:0', 3: 'market:0' },
+    l_xiefu: { 1: 'quarry:3', 2: 'mech:3' },
+    l_yan: { 1: 'gather:mist', 2: 'sword:4' },
+    l_yaoguang: { 1: 'gather:snow', 2: 'star:4' },
+    l_lubu: { 1: 'gather:north', 2: 'hulao:3' },
+    h_yan: { 1: 'xia:1', 2: 'sword:4' },
+    h_yao: { 2: 'xia:3' },
+    s11: { 2: 'river:0' },
+    s14: { 2: 'market:0' },
+    s15: { 1: 'tomb:1' },
+    s17: { 3: 'jing:3' },
+    s18: { 1: 'gather:isle', 2: 'guixu:3' },
+    c3_zw: { 1: 'yunque:-1' },
+    c3_gq: { 0: 'xia:-1' },
+  },
+  // 隱藏祕境的專屬任務（story-12 的 hide245_○○）：找線索、找路、進去，季節過了就不列
+  hide(id, j) {
+    const a = HIDE245.A[id]; if (!Hide245.inSeason(id)) return null;
+    if (j === 1) return a.gather ? 'gather:' + a.gather[0] : null;
+    if (j === 2) return Hide245.need(id) ? null : a.host + ':' + Math.max(0, DUNGEONS[a.host].floors.findIndex((f) => f.id === a.hf));   // 名聲還不夠的不列
+    return j === 3 ? id + ':0' : j === 5 ? id + ':-1' : null;
+  },
+  // 去得了嗎：開放了，而且隊伍（少掌櫃和等級最高的三位平均）跟那一層的建議等級差不到 5 級
+  can(at) {
+    const [a, n] = at.split(':');
+    if (a === 'gather') { const l = LOCATIONS.find((x) => x.id === n); return !!l && Gather217.open(l) && !G.expeditions.some((e) => e.loc === n); }
+    const A = DUNGEONS[a]; if (!A || !Explore.unlocked(a).ok) return false;
+    const f = A.floors[+n < 0 ? A.floors.length + +n : +n] || A.floors[0];
+    return !!A.town || !(f.lv > Hide245.base() + 4);
+  },
+  // 同一天裡順序不變，隔天換別件排前面
+  rnd(k) { return ART26.hash(G.day + k) % 1000 / 1000; },
+  face(id) { return Auto217.face(id, 3); },
+
+  // 出門的事：夥伴的專屬任務、主線和支線、共同支線、沙漏之心
+  trips() {
+    if (!Story.unlocked('explore')) return [];
+    const L = [], can = Today246.can, tx = (s) => Hint100.txt(Gender.tx(String(s), 'narr')).replace(/。$/, '');
+    const put = (id, pic, k, t, tip, top) => L.push({ id, pic, k, t, tip: tip && (t.includes(tip) ? '' : `${tip}：${t}`), n: Today246.rnd(id) + (top ? 1 : 0), go: () => Today246.jump('story', `.quest[data-q42="${id}"]`) });
+    for (const id in MQ27_TASKS) {
+      if (!MQTask.live(id) || MQTask.done(id) || !State.available(id)) continue;
+      const t = MQTask.cur(id), nm = State.name(id);
+      if (t.type === 'visit') { if (!MQTask.visitOK(id) || !can(t.area + ':' + Math.max(0, DUNGEONS[t.area].floors.findIndex((f) => f.id === MQTask.floorOf(id, t))))) continue; }
+      else if (t.type === 'area') { if (!can(t.area + ':0')) continue; }
+      else if (t.type === 'work') { if (G.companions[id].job !== 'rest') continue; }
+      else if (t.type !== 'hunt') continue;   // 要去問別人的（talk），那個人會列在「今晚」
+      put('mq:' + id, Today246.face(id), nm, tx(Hint39.goal(id, t).replace(`帶著${nm}`, '想').replace(`讓${nm}`, '想').replace(/吧$/, '')), MATE_QUESTS[id].title);
+    }
+    const went = new Set();   // 主線、支線都叫人去同一層的時候只列一件（主線排在前面）
+    for (const q of QUESTS) {
+      if (!Veil.on(q) || Keep85.has(q.id)) continue;
+      const j = Hint100.pending(q), at = j < 0 ? null : q.h245 ? Today246.hide(q.h245, j) : (Today246.GO[q.id] || {})[j];
+      if (!at || went.has(at) || !can(at) || Veil.wait(q, q.steps[j])) continue;
+      const s = Veil.text(q, q.steps[j]); if (s === Veil.NONE) continue;
+      went.add(at);
+      put('q:' + q.id, iconImg('tab:story', 24), q.kind === 'main' ? '主線' : '支線', q.h245 && j === 3 ? `${tx(q.name)}的路已經開了，進去看看吧` : tx(s), tx(q.name), !!q.h245);
+    }
+    for (const k in ENSEMBLES) {
+      const e = ENSEMBLES[k], s = Ens.step(k), st = G.ens && G.ens[k];
+      if (!s || !s.field || !Ens.all(k) || (st && (st.field || st.day >= G.day)) || (s.cond && !s.cond()) || !can(s.field.area + ':0') || !e.cast.every((id) => State.available(id))) continue;
+      put('ens:' + k, Today246.face(e.cast[0]), '支線', tx((HINT39_ENS[k + '.' + Ens.n(k)] || Hint39.strip(s.hint)).replace(/[兩三四]個人/, Auto217.names(e.cast, 4))), e.name);
+    }
+    const F = G.final;
+    if (Final.started() && !F.done && !F.broken && !F.spared) {
+      const s = Final.steps().find((x) => x.vis && !x.d);
+      if (s && /迴廊|砂衛|步千山|守護靈/.test(s.t)) put('final', iconImg('moon', 24), '主線', tx(s.t), FINAL_NAME, true);
+    }
+    return L.sort((a, b) => b.n - a.n).map((r, i) => Object.assign(r, { w: [80, 60][i] || 30 - i }));
+  },
+
+  KINDS: {
+    // 再過幾天就錯過的（夜晚頁最上面也會提醒，見 Due245）
+    due: () => Due245.list().map((d) => { const nm = State.name(d.id); return { id: 'due', w: 100, pic: Today246.face(d.id), k: nm, t: d.text().replace(/。$/, '').replace(new RegExp('^' + nm), '').replace(nm + '的', ''), go: () => Today246.jump('story', '.quest[data-q42="q:s1"]') }; }),
+    inn() {
+      const n = State.nextLevel();
+      if (!n || !Story.unlocked('inn') || G.money < n.cost || G.stone < (n.stone || 0) || G.rep < n.rep || !Inn115.ok(G.innLevel + 1)) return null;
+      return { id: 'inn', w: 90, pic: iconImg('tab:inn', 24), k: '客棧', t: `可以升級為「${n.name}」了`, go: () => Today246.jump('inn', '.upgrade') };
+    },
+    // 今晚有話要說的人，排在白天要做的事後面（夜晚頁還會再提醒）。只有日常的心事、只剩練功夫的排到最後面
+    tonight() {
+      const M = State.joined().filter((id) => id !== 'player').map((id) => [id, MateQuest.mark(id) || (Ens.readyFor(id) ? 'ens' : '')]).filter((x) => x[1]);
+      const big = M.filter((x) => x[1] !== 'bond' && x[1] !== 'sk108').sort((a, b) => (b[1] === 'quest') - (a[1] === 'quest')), L = (big.length ? big : M).map((x) => x[0]);
+      if (!L.length) return null;
+      return { id: 'tonight', w: big.length ? 68 : 20, pic: iconImg('moon', 24), k: '今晚', t: `找${Auto217.names(L, 3)}聊聊`, go: () => {
+        const c = big.length && Today246.jump('story', () => document.querySelector(`#tab-body .quest[data-q42="mq:${L[0]}"]`) || document.querySelector('#tab-body .quest .mq-go'));
+        if (!c) Today246.jump('staff', () => Jump183.go(L[0]));
+      } };
+    },
+    trips: () => Today246.trips(),
+    farm() {
+      if (!Story.unlocked('farm')) return null;
+      const ripe = G.farm.filter((p) => p.crop && p.progress >= CROPS[p.crop].days).length, bare = G.farm.filter((p) => !p.crop).length;
+      if (!ripe && !bare) return null;
+      return { id: 'farm', w: ripe ? 75 : 50, pic: iconImg('tab:farm', 24), k: '田裡', t: ripe ? `有 ${ripe} 塊地可以收${bare ? `，${bare} 塊空著` : ''}` : `有 ${bare} 塊地空著`, go: () => Today246.jump('farm', '.plots') };
+    },
+    // 行商一個月只來兩三天，排在前面
+    market: () => Story.unlocked('market') && G.market && G.market.merchant && { id: 'market', w: 82, pic: iconImg('tab:market', 24), k: '市集', t: '行商今天來擺攤', go: () => { Mk43.sub = 'trader'; Today246.jump('market', '.mk43'); } },
+    tired() {
+      const L = State.joined().filter((id) => State.available(id) && G.companions[id].job && G.companions[id].job !== 'rest' && (Tired115.due(id) || Ops.staPct(id) < 0.25));
+      return L.length && { id: 'tired', w: 65, pic: iconImg('tab:staff', 24), k: '人手', t: `${Auto217.names(L, 3)}該休息了`, go: () => Today246.jump('staff', () => Jump183.go(L[0])) };
+    },
+    menu() {
+      const n = State.level().menu - G.menu.length;
+      return n > 0 && Object.keys(G.recipes).some((id) => !G.menu.includes(id)) && { id: 'menu', w: 55, pic: iconImg('tab:menu', 24), k: '菜單', t: `還可以再排 ${n} 道菜`, go: () => Today246.jump('menu', '.mslots') };
+    },
+  },
+  // 不急的，每天換著列；上面已經有四列就不用算
+  IDLE: {
+    wear() {
+      const n = Story.unlocked('staff') ? Wear217.plan(null, true).length : 0;
+      return n && { id: 'wear', w: 40, pic: iconImg('tab:staff', 24), k: '裝備', t: `庫房裡有 ${n} 件可以換上`, go: () => Today246.jump('staff', '[data-act=team217]') };
+    },
+    gather() {
+      if (!Story.unlocked('explore')) return null;
+      const L = Gather217.ready(); if (!L.length) return null;
+      const [id, l] = L[Math.floor(Today246.rnd('gather') * L.length)];
+      return { id: 'gather', w: 40, pic: iconImg('tab:explore', 24), k: '採集', t: `${State.name(id)}可以再去${l.name}`, go: () => Today246.jump('explore', () => { const b = document.querySelector(`#tab-body [data-act=explore][data-loc="${l.id}"]`); return b && b.closest('.loc'); }) };
+    },
+    make() {
+      if (!Story.unlocked('research')) return null;
+      const C = G.rumors.filter((r) => RECIPE[r.rid] && !G.recipes[r.rid] && Rumor32.full(r) && Rumor32.ings(r.rid).every((k) => (G.stock[k] || 0) > 0));
+      const B = Make111.open('brew') ? (G.brewRumors || []).filter((r) => !Brew.rumorLack(r.id).length) : [];
+      const t = [C.length ? `${C.length} 道新菜` : '', B.length ? `${B.length} 帖新藥` : ''].filter(Boolean).join('、');
+      return t && { id: 'make', w: 40, pic: iconImg('tab:research', 24), k: '製作', t: t + '的材料齊了', go: () => {
+        if (C.length) { UI.make111 = 'cook'; UI.rumorSel = C[0].rid; } else { UI.make111 = 'brew'; UI.brewSel = B[0].id; }
+        Today246.jump('research', '.rumor-li.on');
+      } };
+    },
+    forge() {
+      if (!Story.unlocked('research') || !Forge.on()) return null;
+      // 打出來有人用得上的才列，品階高的先
+      const R = Forge.recipes().filter((x) => Forge.known(x.id) && x.tier <= Forge.lv() && !Forge.owned(x) && !Forge.lacks(x).length).sort((a, b) => b.tier - a.tier)
+        .find((x) => Wear217.who({ w: 'weapon', a: 'armor', t: 'trinket' }[x.k], x.item).some((o) => o.up)); if (!R) return null;
+      return { id: 'forge', w: 40, pic: iconImg('tab:research', 24), k: '冶煉', t: `材料夠打「${Forge.d(R).name}」了`, go: () => { UI.make111 = 'forge'; Today246.jump('research', () => { const b = document.querySelector(`#tab-body [data-act=forge111][data-id="${R.id}"]`); return b && b.closest('.fg111'); }); } };
+    },
+    chest() {
+      const n = Chest42.readyAll().length;
+      return n && { id: 'chest', w: 40, pic: `<img class="pxicon" src="${Chest42.img('gold')}" alt="">`, k: '圖鑑', t: `有 ${n} 個寶箱可以開`, go: () => UI.act('bestiary', {}, null) };
+    },
+    rooms() {
+      const L = G.lodgers.filter((l) => l.checkout).map((l) => l.name);
+      return L.length && { id: 'rooms', w: 10, pic: iconImg('bed', 24), k: '客房', t: `${L.length > 3 ? L.slice(0, 3).join('、') + `等 ${L.length} 位` : L.join('、')}今天退房`, go: () => Today246.jump('inn', '.rooms') };
+    },
+  },
+
+  list() {
+    const L = [], add = (T) => { for (const k in T) { try { const r = T[k](); if (r) L.push(...[].concat(r)); } catch (e) { Dbg.err(e, 'v246today ' + k); } } };
+    add(Today246.KINDS);
+    if (L.filter((r) => r.w > 40).length < Today246.MAX) add(Today246.IDLE);
+    const s = (r) => r.w + (r.w === 40 ? Today246.rnd(r.id) : 0);
+    return L.sort((a, b) => s(b) - s(a)).slice(0, Today246.MAX);
+  },
+  wide() { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(Today246.Q).matches; },
+  html() {
+    clearTimeout(Today246.t);
+    Today246.rows = Today246.wide() ? Today246.list() : [];
+    return (Today246.last = `<div class="td246">${Today246.rows.length ? '<div>' : ''}${Today246.rows.map((r) => `<button type="button" class="td246-r" data-act="today246" data-id="${r.id}"${r.tip ? ` title="${U.esc(r.tip)}"` : ''}><i aria-hidden="true">${r.pic}</i><b>${U.esc(r.k)}</b><span>${U.esc(r.t)}</span><em aria-hidden="true">▸</em></button>`).join('')}${Today246.rows.length ? '</div>' : ''}</div>`);
+  },
+  // 換了菜單、收了菜、派了人之後重列（ui.js 的 UI.renderTabBody 會叫；整頁重畫的時候 html 已經列過就不再列）
+  refresh() {
+    clearTimeout(Today246.t);
+    if (typeof document === 'undefined' || !Today246.wide()) return;
+    Today246.t = setTimeout(() => {
+      const el = document.querySelector('#feed .td246'), was = Today246.last; if (!el || Game.phase !== 'prep') return;
+      const on = el.contains(document.activeElement) ? document.activeElement.dataset.id : '', h = Today246.html();
+      if (h !== was) { el.outerHTML = h; Today246.focus(on); }
+    }, 0);
+  },
+  focus(id) { const b = id && document.querySelector(`#feed .td246 [data-id="${id}"]`); if (b) b.focus({ preventScroll: true }); },
+  // 跳到那一頁，捲到那一格，亮一下（跟點畫面上的人一樣的 hl42）。找不到那一格就回傳 null
+  jump(tab, pick) {
+    UI.act('tab', { tab }, null);
+    const el = typeof pick === 'function' ? pick() : document.querySelector('#tab-body ' + pick); if (!el) return null;
+    const c = el.closest('.quest') || el, box = document.getElementById('tab-body');
+    c.scrollIntoView({ block: box && c.offsetHeight > box.clientHeight * 0.7 ? 'start' : 'center' });
+    c.classList.remove('hl42'); void c.offsetWidth; c.classList.add('hl42');
+    setTimeout(() => c.classList.remove('hl42'), 1800);
+    return c;
+  },
+};
+if (typeof window !== 'undefined') window.Today246 = Today246;
+UI.onAct('today246', function (a, ds) {
+  const r = Today246.rows.find((x) => x.id === ds.id); if (!r) return;
+  r.go();
+  if (!document.querySelector('#modal.show')) Today246.focus(ds.id);
+}, 'ui-08.js');
+Boot.onLoad(function () {
+  if (typeof window === 'undefined' || !window.matchMedia) return;
+  const q = window.matchMedia(Today246.Q);   // 視窗拉大、轉方向以後才夠寬的，馬上列出來
+  if (q.addEventListener) q.addEventListener('change', () => { if (G && Game.phase === 'prep') Today246.refresh(); });
+  const f = document.getElementById('feed'); if (!f || typeof ResizeObserver === 'undefined') return;
+  new ResizeObserver((L) => {
+    Today246.h = L[L.length - 1].contentRect.height;
+    const p = f.querySelector('.pi246'); if (p) p.classList.toggle('two', Today246.h >= 226);
+  }).observe(f);
+});

@@ -36,7 +36,7 @@ const Menu42 = {
     const ing = Object.keys(r.ing).map(k => {
       const have = G.stock[k] || 0, keep = keeps[k] || 0, want = r.ing[k], lack = State.free(k) < want, fr = State.freshN(k) >= want;
       const nm = (typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k] && INGREDIENTS[k].name) || (typeof HERBS !== 'undefined' && HERBS[k] && HERBS[k].name) || k;
-      return `<li class="${lack ? 'lack' : ''}">${iconImg(k, 24)}<b>${U.esc(nm)}${want > 1 ? `<i>×${want}</i>` : ''}</b><small>${lack && !keep ? '不夠' : '庫存'} ${have}${keep ? `・留 ${keep}` : ''}${fr ? '・🌱' : ''}</small></li>`;
+      return `<li class="${lack ? 'lack' : ''}">${ingImg(k, 24)}<b>${U.esc(nm)}${want > 1 ? `<i>×${want}</i>` : ''}</b><small>${lack && !keep ? '不夠' : '庫存'} ${have}${keep ? `・留 ${keep}` : ''}${fr ? '・🌱' : ''}</small></li>`;
     }).join('');
     const m = Math.floor(rec.mastery || 0);
     const src = typeof Cookbook !== 'undefined' && Cookbook.text ? Cookbook.text(id) : '';

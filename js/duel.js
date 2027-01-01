@@ -61,9 +61,9 @@ const EMPEROR = {
   },
   intro: '咱家奉旨前來。聖上聽說桃溪鎮有間「雲來客棧」名氣很大，今日特地帶御膳房來討教。',
   narr: '御膳房主廚們前來踢館！聖上親自品評，雙方各出三道菜。',
-  demand: () => ({ tags: U.shuffle([...TAGS]).slice(0, 2), cat: U.pick(DUEL_CATS),
-    hint: ['朕的御膳房，端出來的每一道都是五星的珍饈。不夠五星的菜，朕連筷子都不動。'],
-    special: (r) => r.tier >= 5 ? { mul: 1, note: '' } : r.tier === 4 ? { mul: 0.6, note: '不夠五星' } : { mul: 0.35, note: '不夠五星' } }),
+  demand: () => { const tags = U.shuffle([...TAGS]).slice(0, 2), cat = U.pick(DUEL_CATS); return { tags, cat,
+    hint: ['朕的御膳房，端出來的每一道都是五星的珍饈。不夠五星的菜，朕連筷子都不動。', `朕今天想吃${CAT_WORDS[cat]}，要${tags.map(t => TASTE_WORDS[t]).join('，又要')}的。`],   // v245
+    special: (r) => r.tier >= 5 ? { mul: 1, note: '' } : r.tier === 4 ? { mul: 0.6, note: '不夠五星' } : { mul: 0.35, note: '不夠五星' } }; },
   winLine: '……民間居然有這種手藝。聖上說要給你們題一塊匾。',
   loseLine: '聖上說，菜是好菜，只是還差了一口氣。來年再來嚐。',
   reward: { recipe: 'cloudfeast', money: 3000, rep: 300, tool: 'ladle' },
@@ -86,23 +86,83 @@ const DUEL_VARIETY = { dupCat: -12, three: 12, tired: 0.85 };
 const DUEL_MEAT = new Set(['pork', 'chicken', 'duck', 'beef', 'lamb', 'ham', 'fish', 'shrimp', 'crab', 'goldcarp', 'dragonshrimp', 'guibei', 'icecod', 'yinyu', 'tieshen', 'egg', 'xiaegg', 'thunderegg', 'wine', 'kaixuan']);   // 葷腥、蛋和酒
 const DUEL_TABOO = -20, DUEL_FEAT = 14, DUEL_NOFEAT = -8, DUEL_CLOSE = 0.92;
 const DUEL_FEAT_ING = ['chicken', 'fish', 'tofu', 'pork', 'shrimp', 'egg', 'mushroom', 'beef', 'duck', 'lamb', 'flour', 'rice'].filter(k => INGREDIENTS[k]);
-// 對手實力的倍率：m＝一周目各月；c2／c3＝二、三周目再乘上去；emperor＝御膳房；sp＝特別的對手（天璇等）
+// 對手的實力（v245 重做。作者 2027-01-01：「弱敵 60～80%、強敵 30～60%，依照情境與人物來做微調，有些可以設定成一定要買道具否則難贏」）
+//  ・ref：每一輪、每個月，一般的客棧三道菜加起來大約幾分（三次從頭玩的實況存檔加上模擬玩家算出來的；e 是御膳房）
+//  ・k：對手三道菜加起來大約是 ref 的幾倍 [弱, 平, 強]。十二月只有季冬（平）和御膳房（e）
+//    第一輪一月是第一次踢館、二月贏了甜姑才會加入，這兩個月放在範圍裡最好贏的那一頭（弱的八成、強的六成）
+//  ・follow：客棧的手藝比 ref 好或差多少，對手就跟著調多少（對手也是打聽過才上門的）。0 完全不跟，1 完全跟著走
+//  ・form：對手當天的手感，上下差多少（沒有這個的話，同一個人不是必贏就是必輸）
+//  ・sp：天璇、晏七味、食仙這些特別的對手，照他們自己的 power 乘上去
+//  ・第四輪以後照第三輪。改完要跑 docs/踢館勝率-2027-01-01/全部.sh 看勝率
 const DUEL_POWER = {
-  m: { 1: 1.0, 2: 1.45, 3: 2.08, 6: 1.99, 8: 1.69, 11: 1.67, 12: 1.62 },
-  c2: 1.0, c3: 1.05, emperor: 1.38, sp: 1.1,
-  // 二周目以後各月再乘的倍率（e＝年終御膳房）；有列的月份取代上面的 c2／c3，一周目不受影響
-  ng: {
-    2: { 1: 3.25, 2: 1.75, 3: 1.19, 6: 0.91, 8: 0.96, 11: 0.89, 12: 0.84, e: 0.93 },   // 30m：十二月（季冬）補上周目倍率
-    3: { 1: 3.4, 2: 1.81, 3: 1.23, 6: 0.98, 8: 1.04, 11: 0.92, 12: 0.88, e: 0.97 },
+  follow: 0.6, form: 0.07, sp: 1.1,
+  ref: {
+    1: { 1: 185, 2: 303, 3: 405, 6: 535, 8: 510, 11: 605, 12: 660, e: 580 },
+    2: { 1: 590, 2: 665, 3: 650, 6: 735, 8: 715, 11: 765, 12: 785, e: 760 },
+    3: { 1: 710, 2: 770, 3: 733, 6: 838, 8: 795, 11: 828, 12: 855, e: 842 },
+  },
+  k: {
+    1: { 1: [0.92, 0.945, 0.97], 2: [0.93, 0.95, 0.97], 3: [0.92, 0.95, 0.975], 6: [0.905, 0.91, 0.93], 8: [0.895, 0.9, 0.925], 11: [0.9, 0.905, 0.925], 12: [0, 0.92, 0], e: 0.94 },
+    2: { 1: [0.91, 0.925, 0.945], 2: [0.91, 0.925, 0.945], 3: [0.91, 0.925, 0.945], 6: [0.91, 0.92, 0.94], 8: [0.895, 0.91, 0.93], 11: [0.905, 0.915, 0.935], 12: [0, 0.93, 0], e: 0.95 },
+    3: { 1: [0.91, 0.925, 0.945], 2: [0.9, 0.925, 0.955], 3: [0.91, 0.925, 0.95], 6: [0.91, 0.92, 0.94], 8: [0.905, 0.915, 0.93], 11: [0.91, 0.92, 0.94], 12: [0, 0.93, 0], e: 0.955 },
   },
 };
-// 臨場道具：每道菜可以用一件（行商有賣；踢館、包場偶爾會送）
-const DUEL_KIT = {
-  spice: { name: '秘製香料', icon: '🧂', price: 600, desc: '這道菜「合口味」的分數再 +50%（沒對到口味也 +6）' },
-  plate: { name: '青花瓷盤', icon: '🍽', price: 800, desc: '擺盤 +16 分' },
-  tonic: { name: '醒神茶', icon: '🍵', price: 500, desc: '掌勺的人做這道菜的時候廚藝 +120，連續掌勺也不會累' },
+// 考題（v245）：主審另外出一題，做到了加分，沒做到扣分。每一種都剛好有一件臨場道具解得開，學會的菜夠多的話也可以自己解
+//  作者 2027-01-01：「道具需求我覺得不要，而是創造一些考題，然後道具剛好可以克服那個問題」
+//  ・第一輪從六月開始有，第二輪起每個月都有；弱的對手一半的機會沒有考題，強的對手專挑客棧會做的菜裡最少見的來考（pickExam）
+//  ・k 是哪一種，i 是哪一道。knot 沒有指定哪一道：主題食材幾乎每道菜都帶著忌口的口味（羊肉配上不准香）
+//  ・行商在比賽前一定帶著解得開的那一件（inn-01 的 Kitchen.roll），畫面上不寫是哪一件
+const DUEL_EXAM = {
+  hit: 12, miss: -24,
+  low: 0.5,                                                               // 弱的對手有考題的機會
+  draw: { low: 1, mid: 2, high: 4 },                                       // 抽幾題，挑比較難的（弱、平挑一題，強從最難的兩題裡挑）
+  W: { taste: 4, knot: 3, home: 1, veg: 1.5, star: 1, hand: 1 },         // 抽到每一種的比重
+  T: { 甜: ['甜的', 'honey'], 鮮: ['夠鮮', 'broth'], 香: ['夠香', 'sesame'], 補: ['能補身子', 'herbs'], 清: ['清爽', 'mint'], 醇: ['味道醇厚', 'wine'] },
+  share: 0.6,                                                             // knot：用那種食材的菜，六成以上都帶著忌口的口味才算
+  say: {
+    甜: '昨天晚上夢到一碗糖水，還沒喝到就醒了。今天{道}要做成甜的，補給我。',
+    鮮: '{道}要夠鮮。上一次那家也說自己的菜很鮮，我吃完了，還在等他們上菜。',
+    香: '這幾天我的鼻子不太通。{道}要是香到連我都聞得到，就算你們厲害。',
+    補: '剛才從門口走到這張桌子，我歇了兩次。{道}做一樣能補身子的給我吧。',
+    清: '這兩天吃了三頓酒席。昨天夜裡打了一個嗝，還是前天的肉。{道}要清爽的。',
+    醇: '{道}味道要醇厚。最好是晚上回去躺下了，嘴裡還嚐得到的那一種。',
+    veg: '家裡有長輩生病，我答應過替他吃一個月的素，今天是第二十九天。{道}不要放肉。',
+    star: '窗戶外面擠了那麼多人，脖子都伸長了。{道}要端出{星}星以上的菜，不要讓人家白站。',
+    hand: '你們店裡誰的手藝最好，鎮上每個人都知道。{道}換別人做，那一位站在旁邊，一句話都不准說。',
+    home: '我小時候吃過一次{菜}菜，回來講給大家聽，沒有人相信有那麼好吃。{道}就做這個，讓他們看看我沒有說謊。',
+  },
+  knot: {
+    'lamb:香': '昨天晚上住的地方，隔壁就是烤羊肉攤，香得我一整夜沒有睡。今天的羊肉不准香。',
+    'beef:香': '牛肉一下鍋就香，換個不會做菜的人來煮也香，這怎麼比？今天不要香的，可是牛肉還是得讓我吃到。',
+    'shrimp:香': '爆香的蝦子，我一吃就停不下來，上次是讓人扶著回去的。今天蝦子要有，別再那麼香了。',
+    'shrimp:鮮': '蝦子不鮮要怎麼做？我也想知道，所以才出這一題。',
+    'fish:鮮': '吃魚都講究一個鮮字。今天把這個字拿掉，看看你們還剩下什麼本事。',
+    'tofu:鮮': '豆腐自己沒有味道，大家就一直往裡面加鮮的。有沒有人問過豆腐？今天不要鮮。',
+    'chicken:鮮': '雞湯喝太多了，現在聞到那個鮮味就飽。雞肉要有，別的味道隨你們。',
+    'egg:香': '蛋一碰到熱油就香，太便宜它了。今天不准香，看誰想得出別的做法。',
+    'pork:香': '豬肉不是煎就是烤，滿屋子都是香味。今天換個做法，讓我安靜地吃一塊肉。',
+    'flour:香': '麵粉一進油鍋就香，我閉著眼睛都會。今天要用它，可是不准香。',
+  },
 };
-const DUEL_KIT_ORDER = ['spice', 'plate', 'tonic'];
+const DUEL_FLESH = new Set([...DUEL_MEAT].filter(k => !['egg', 'xiaegg', 'thunderegg', 'wine'].includes(k)));   // 素菜那一題不能用的（蛋和酒可以）
+// 臨場道具：每道菜可以用一件（行商有賣；踢館、包場偶爾會送）
+//  v245（作者：「把這道料理的香味去除，換成X味」「把這道料理添加甜味」）：add 多一個口味，from／to 換掉一個口味，
+//    veg 肉換成豆皮，star 看起來高一顆星，home 算成主審（或異鄉客）想念的地方口味。效果都在 Duel.dishAs。sm 是排菜時寫在道具旁邊的
+const DUEL_KIT = {
+  spice: { name: '秘製香料', icon: '🧂', price: 600, desc: '「合口味」的分數 +50%' },
+  plate: { name: '青花瓷盤', icon: '🍽', price: 800, star: true, sm: '高一顆星', desc: '擺盤 +16 分，看起來高一顆星' },
+  tonic: { name: '醒神茶', icon: '🍵', price: 500, sm: '廚藝 +120', desc: '掌勺的人廚藝 +120，也不會累' },
+  honey: { name: '桂花蜜', icon: '🍯', price: 450, add: '甜', sm: '加甜', desc: '多一個「甜」味' },
+  broth: { name: '老母雞高湯', icon: '🍲', price: 450, add: '鮮', sm: '加鮮', desc: '多一個「鮮」味' },
+  sesame: { name: '小磨麻油', icon: '🏺', price: 450, add: '香', sm: '加香', desc: '多一個「香」味' },
+  herbs: { name: '燉補藥包', icon: '🌿', price: 450, add: '補', sm: '加補', desc: '多一個「補」味' },
+  mint: { name: '薄荷露', icon: '🌱', price: 500, from: '香', to: '清', sm: '香換成清', desc: '「香」味換成「清」味' },
+  wine: { name: '陳年花雕', icon: '🍶', price: 500, from: '鮮', to: '醇', sm: '鮮換成醇', desc: '「鮮」味換成「醇」味' },
+  curd: { name: '冰糖奶酪', icon: '🥥', price: 500, from: '辣', to: '甜', sm: '辣換成甜', desc: '「辣」味換成「甜」味' },
+  tofuskin: { name: '素料豆皮', icon: '🥬', price: 500, veg: true, sm: '肉換成豆皮', desc: '魚和肉都換成豆皮' },
+  sauce: { name: '各地醬料盒', icon: '🧰', price: 600, home: true, sm: '換地方口味', desc: '調成評審想念的地方口味' },
+};
+const DUEL_KIT_ORDER = ['spice', 'plate', 'tonic', 'honey', 'broth', 'sesame', 'herbs', 'mint', 'wine', 'curd', 'tofuskin', 'sauce'];
 // 副審：fn(x) 回傳加減分。x = { r 菜, mastery 熟練, cook 廚藝, need 這道菜要的手藝, dm 題目, arg }
 const DUEL_JUDGES = {
   gourmet: { name: '老饕', icon: '🥢', pref: '吃的是火候。練熟的菜加分，生疏的扣分', fn: (x) => x.mastery >= 80 ? 14 : x.mastery >= 50 ? 6 : x.mastery < 30 ? -10 : 0 },
@@ -128,6 +188,7 @@ const DUEL_DRAW_LINES = {
   蜜三刀: '一樣甜，誰也沒贏誰。方子在下先收著，下次把糖再熬久一點。',
   金鈴: '平手……？金鼎樓跟一間客棧平手？……這件事，你們不准到處講！',
   慧明禪師: '善哉。兩邊的菜分不出高下。貧僧回去再想一想，是哪裡還沒想通。',
+  阮三娘: '平手。水上一半、岸上一半，這樣也好，回去不用被大妞笑了。',
   一粒: '一、一樣的分數？那師父算是贏回來了，還是沒有贏回來啊……',
   御膳房總管: '平手？咱家在宮裡當差這麼多年，還沒碰過這種事。回去以後，這一場比試的紀錄可不好寫。',
   天廚子: '平手。天下第二跟你們打成平手，那我這個第二還算不算數，得回去重新想一想。',
@@ -154,13 +215,17 @@ const Duel = {
     }
     // v100：忌口不抽時令、節慶喜歡的口味，也不抽「這一類菜幾乎都帶」的口味（例如點了甜品就不忌甜）
     if (base.taboo === undefined) base.taboo = !plain && (ng ? m >= 3 : m >= 6) ? this.pickTaboo(base, m) : null;
-    if (base.feat === undefined) base.feat = !plain && (ng ? m >= 6 : m >= 8) ? U.pick(DUEL_FEAT_ING) : null;
     if (base.sig == null) { base.sig = U.randInt(0, 2); base.weak = (base.sig + U.randInt(1, 2)) % 3; }
     // v46：每道菜各點一個種類（自己有一套說法或特殊規則的題目照舊，只看 base.cat）
     if (base.want === undefined) base.want = plain || base.hint || base.special || !base.cat ? null : this.makeWant(base, m);
     // v133：對手的主廚掌勺第幾道（不一定是開胃）、這一場的主審是誰（表在 inn-06.js 的 v133judge）
     if (base.lead == null) base.lead = typeof Judge133 !== 'undefined' ? Judge133.pickLead() : 0;
     if (base.mj === undefined) base.mj = typeof Judge133 !== 'undefined' ? Judge133.pick(m) : null;
+    // v245：考題、主題食材（考題抽到 knot 的時候，主題食材就是兜在一起的那一種）
+    const feat = !plain && (ng ? m >= 6 : m >= 8);
+    if (base.exam === undefined) base.exam = plain || base.feat !== undefined || !(ng || m >= 6) ? null : this.pickExam(base, m, feat);
+    if (base.feat === undefined) base.feat = !feat ? null : base.exam && base.exam.k === 'knot' ? base.exam.f : this.pickFeat(base.taboo);
+    if (base.exam && base.exam.k === 'hand' && base.lead === base.exam.i) base.lead = (base.lead + 1) % 3;   // 對手的主廚也不能做那一道
     return base;
   },
   makeWant(base, m) {
@@ -187,6 +252,81 @@ const Duel = {
     if (!L.length) L = TAGS.filter(t => !base.tags.includes(t));
     return L.length ? U.pick(L) : null;
   },
+  // v245：主題食材跟忌口是不是兜在一起（用那種食材的菜，六成以上都帶著忌口的口味）
+  isKnot(feat, taboo) {
+    if (!feat || !DUEL_EXAM.knot[`${feat}:${taboo}`]) return false;
+    const L = RECIPES.filter(r => r.ing[feat] && !r.duel100), n = L.filter(r => r.tags.includes(taboo)).length;
+    return L.length - n >= 2 && n >= L.length * DUEL_EXAM.share;
+  },
+  // 挑主題食材：不要跟忌口兜在一起（兜在一起的是考題，在 pickExam）
+  pickFeat(taboo) {
+    const easy = DUEL_FEAT_ING.filter(k => !this.isKnot(k, taboo));
+    return U.pick(easy.length ? easy : DUEL_FEAT_ING);
+  },
+  // ---------- 考題（v245） ----------
+  // 抽幾題，留下客棧會做的菜裡最少做得到的那一題；弱的對手一半沒有
+  pickExam(base, m, feat) {
+    const E = DUEL_EXAM, t = base.special ? 'high' : m === 12 ? 'mid' : (typeof Duel31 !== 'undefined' && Duel31.tier(m)) || 'mid';
+    if (t === 'low' && Math.random() >= E.low) return null;
+    const own = G && G.recipes ? Object.keys(G.recipes).filter(id => RECIPE[id]).sort((a, b) => this.worth(b) - this.worth(a)).slice(0, 12) : [];
+    const hands = G && G.companions ? this.chefs().length : 0, ng = this.cycleN() >= 2;
+    const make = {
+      knot: () => { const L = feat ? DUEL_FEAT_ING.filter(k => this.isKnot(k, base.taboo)) : []; return L.length ? { k: 'knot', f: U.pick(L) } : null; },
+      taste: (i) => { const L = Object.keys(E.T).filter(x => x !== base.taboo && !base.tags.includes(x) && !(base.want && this.tabooCat(base.want[i], x))); return L.length ? { k: 'taste', i, t: U.pick(L) } : null; },
+      home: (i) => ({ k: 'home', i, c: U.pick(REGIONAL) }),
+      veg: (i) => ({ k: 'veg', i }),
+      star: (i) => (base.special ? null : { k: 'star', i, n: ng ? 5 : 4 }),
+      hand: (i) => (hands >= 4 ? { k: 'hand', i } : null),
+    };
+    const bag = Object.keys(E.W).flatMap(k => Array(Math.round(E.W[k] * 2)).fill(k)), got = [];
+    for (let n = 0; n < 40 && got.length < E.draw[t]; n++) { const x = make[U.pick(bag)](U.randInt(0, 2)); if (x) got.push(x); }
+    if (!got.length) return null;
+    const easy = (x) => (x.k === 'hand' ? 5 : own.filter(id => this.examOk(x, RECIPE[id], null, x.k === 'knot' ? { taboo: base.taboo, feat: x.f } : base)).length);
+    return U.pick(got.map(x => [x, easy(x)]).sort((a, b) => a[1] - b[1]).slice(0, t === 'high' ? 2 : 1))[0];
+  },
+  worth(id) { return RECIPE[id].tier * 14 + ((G.recipes[id] || {}).mastery || 0) * DUEL_MASTERY.k; },
+  // 手藝最好的那一位（不算道具）
+  bestHand() { const L = this.chefs(); return L.length ? L.reduce((a, b) => (this.cookOf(b) > this.cookOf(a) ? b : a)) : null; },
+  // 這道菜（用過道具以後的樣子）有沒有做到考題。knot 看哪一道都可以；hand 看掌勺的人
+  examOk(x, r, chef, dm) {
+    return x.k === 'taste' ? r.tags.includes(x.t)
+      : x.k === 'knot' ? !!r.ing[dm.feat] && !r.tags.includes(dm.taboo)
+      : x.k === 'veg' ? !Object.keys(r.ing).some(k => DUEL_FLESH.has(k))
+      : x.k === 'star' ? r.tier >= x.n
+      : x.k === 'home' ? r.cuisine === x.c
+      : chef !== this.bestHand();
+  },
+  // 解得開這一題的道具
+  examKit(x, taboo) { return !x ? null : x.k === 'taste' ? DUEL_EXAM.T[x.t][1] : x.k === 'knot' ? (taboo === '鮮' ? 'wine' : 'mint') : { veg: 'tofuskin', star: 'plate', home: 'sauce', hand: 'tonic' }[x.k]; },
+  // 考題寫成短短一句（牌子、情報、講評用）
+  examText(x, dm = this.dm) {
+    if (!x) return '';
+    if (x.k === 'knot') return `${INGREDIENTS[dm.feat].name}不能有「${dm.taboo}」味`;
+    const at = DUEL_COURSE[x.i].name;
+    return at + (x.k === 'taste' ? `要${DUEL_EXAM.T[x.t][0]}` : x.k === 'veg' ? '不能有肉' : x.k === 'star' ? `要${'一二三四五'[x.n - 1]}星以上` : x.k === 'home' ? `要${x.c}菜` : `不能由${State.name(this.bestHand())}掌勺`);
+  },
+  examLine(x, dm) {
+    if (x.k === 'knot') return DUEL_EXAM.knot[`${dm.feat}:${dm.taboo}`];
+    return DUEL_EXAM.say[x.k === 'taste' ? x.t : x.k].replace('{道}', `${DUEL_COURSE[x.i].name}那道`).replace('{星}', '一二三四五'[(x.n || 1) - 1]).replace('{菜}', x.c || '');
+  },
+  // 用了道具以後，這道菜變成什麼樣子（口味、食材、星級、菜系）。難易度不變；沒用道具就是原本那道
+  dishAs(r, k, dm = this.dm) {
+    const K = k && DUEL_KIT[k]; if (!r || !K || !(K.add || K.from || K.veg || K.star || K.home)) return r;
+    let { tags, ing, tier, cuisine } = r;
+    if (K.add && !tags.includes(K.add)) tags = [...tags, K.add];
+    if (K.from && tags.includes(K.from)) tags = [...new Set(tags.map(t => (t === K.from ? K.to : t)))];
+    if (K.veg && Object.keys(ing).some(x => DUEL_FLESH.has(x))) { ing = Object.fromEntries(Object.entries(ing).filter(([x]) => !DUEL_FLESH.has(x))); ing.tofu = ing.tofu || 1; }
+    if (K.star) tier = Math.max(tier, Math.min(5, tier + 1));
+    if (K.home) cuisine = this.homeOf(dm) || cuisine;
+    return Object.assign({}, r, { tags, ing, tier, cuisine, diff: r.diff || r.tier });
+  },
+  homeOf(dm) { const x = dm && dm.exam, s = dm && (dm.side || []).find(a => a.id === 'homesick'); return x && x.k === 'home' ? x.c : s ? s.arg : null; },
+  // 這件道具用在這道菜上有沒有用（排菜時用不上的不給選）
+  kitFits(k, rid, dm = this.dm) {
+    const K = DUEL_KIT[k], r = RECIPE[rid]; if (!K) return false; if (!r) return !K.home || !!this.homeOf(dm);
+    return K.add ? !r.tags.includes(K.add) : K.from ? r.tags.includes(K.from) : K.veg ? Object.keys(r.ing).some(x => DUEL_FLESH.has(x)) : K.home ? !!this.homeOf(dm) && this.homeOf(dm) !== r.cuisine : true;
+  },
+  kitIcon(k, size = 22) { return typeof I38 !== 'undefined' && I38.has('k38:' + k) ? I38.img('k38:' + k, size) : DUEL_KIT[k].icon; },
   // 這道菜的種類有沒有對上（i：第幾道；沒指定第幾道時，三道裡有人點就算）
   catFit(r, dm, i) {
     if (dm.want) return (i != null ? dm.want[i] === r.cat : dm.want.includes(r.cat)) ? DUEL_CATFIT : 0;
@@ -197,12 +337,20 @@ const Duel = {
   // 打聽到幾成：0 只知道主審的題目｜1 知道副審的偏好｜2 還知道對手的招牌菜與弱項（特別的對手一律看得到）
   //  v133：照 Kitchen.level 算（十二月打聽到的是另一位對手的話，當作沒打聽過）
   intel() { return this.sp ? 2 : typeof Kitchen !== 'undefined' ? Kitchen.level(this.m) : ((G.duelIntel && G.duelIntel[this.m]) || 0); },
-  // 對手的實力（隨月份、周目提高）
+  // 對手的實力。每月的對手照 DUEL_POWER 的 ref、k 算，再看客棧的手藝跟著調一部分；特別的對手照自己的 power
   power() {
-    const P = this.ch.power, K = DUEL_POWER, c = this.cycleN();
-    if (this.sp) return P * K.sp;
-    const ng = c >= 2 ? (K.ng[Math.min(3, c)] || {})[this.emperor ? 'e' : this.m] : 0;
-    return P * (this.emperor ? K.emperor : (K.m[this.m] || 1)) * (ng || (c >= 3 ? K.c3 : c >= 2 ? K.c2 : 1));
+    const K = DUEL_POWER, c = U.clamp(this.cycleN(), 1, 3), m = this.emperor ? 'e' : this.m;
+    if (this.sp) return this.ch.power * K.sp;
+    const R = K.ref[c], k = K.k[c], t = this.ch._tier === 'low' ? 0 : this.ch._tier === 'high' ? 2 : 1;
+    const ref = R[m] || R[12], kk = k[m] || k[12], mine = this.kitchen();
+    return ref * (Array.isArray(kk) ? kk[t] : kk) / 3.31 * (1 + K.follow * (U.clamp(mine / ref, 0.5, 1.6) - 1)) * U.rand(1 - K.form, 1 + K.form);
+  },
+  // 客棧今天端得出來的三道菜，照這次的題目大約幾分（排最好的陣容，不算考題和臨場道具）
+  kitchen() {
+    const kit = G.duelKit, full = this.fullIntel, dm = this.dm;
+    G.duelKit = {}; this.fullIntel = true; this.dm = Object.assign({}, dm, { exam: null });
+    try { const L = this.autoLineup(true); return L && L.length === 3 ? this.scoreLineup(L).reduce((a, x) => a + x.total, 0) : 0; }
+    finally { G.duelKit = kit; this.fullIntel = full; this.dm = dm; }
   },
   kitN(k) { return (G.duelKit && G.duelKit[k]) || 0; },
   giveKit(k, n = 1) { G.duelKit = G.duelKit || {}; G.duelKit[k] = (G.duelKit[k] || 0) + n; return `${DUEL_KIT[k].name}×${n}`; },
@@ -215,8 +363,10 @@ const Duel = {
     const L = [];
     if (dm.taboo) L.push(`先說好，我今天不碰「${dm.taboo}」的東西。${TASTE_WORDS[dm.taboo]}的菜就別端上來了。`);
     if (dm.feat) L.push(`還有，今天的主題是「${INGREDIENTS[dm.feat].name}」。三道菜裡總得讓我吃到它。`);
-    return L;
+    if (dm.exam) L.push(this.examLine(dm.exam, dm));   // v245：考題
+    return L.map(t => this.zhen(t));
   },
+  zhen(t) { return this.emperor && !this.sp ? t.replace(/我(?!們)/g, '朕') : t; },   // 十二月當主審的是聖上，出題和講評都自稱「朕」
   // v133：每月的主審輪流換人（MAIN_JUDGE133）；聖上、步千山這種自己帶評審的照舊
   judge() {
     if (this.ch && this.ch.judge) return this.ch.judge;
@@ -247,7 +397,7 @@ const Duel = {
     const fight = !this.sp && this.ch.fight && typeof Arena !== 'undefined';
     const pre = this.emperor ? EMPEROR.pre : !this.sp && m === 12 ? STORY.finalDuel : [];
     const lines = [...pre,
-      ...(pre.length ? [] : [['narr', '「砰」的一聲，客棧的門被人一把推開，門板撞在牆上又彈了回來。']]),
+      ...(pre.length || (this.ch.pre31 || []).length ? [] : [['narr', Talk245.fresh('館', Talk245.COME)]]),   // v245：對手有自己開場的不再說；句子輪流
       [{ name: this.ch.name, look: this.ch.look }, this.ch.intro],
       ['narr', this.ch.narr ? this.ch.narr : fight ? `${this.ch.title}・${this.ch.name}前來踢館！【戰鬥系踢館】這回不比廚藝，比拳腳。` : `${this.ch.title}・${this.ch.name}前來踢館！【經營系踢館】雙方各派三位廚師、各出三道菜，總分高的一方獲勝！`],
     ];
@@ -255,14 +405,14 @@ const Duel = {
     this.setup();
     const J = this.judge();
     if (this.introLines) lines.push(...this.introLines());   // v46：介紹今天的評審
-    lines.push([J, '先說說我今天想吃什麼。'], ...this.hintLines(this.dm).map(t => [J, t]));
+    lines.push([J, this.zhen('先說說我今天想吃什麼。')], ...this.hintLines(this.dm).map(t => [J, t]));
     UI.dialog(lines, () => this.pickUI());
   },
 
   setup() {
     const m = this.m;
     let base;
-    if (this.ch.demand) base = this.extendDemand(this.ch.demand(), m, !!this.sp && !this.ch.panel);
+    if (this.ch.demand) base = this.extendDemand(Object.assign(this.ch.demand(), this.sp ? { exam: null } : {}), m, !!this.sp && !this.ch.panel);   // 特別的挑戰者沒有考題（事先打聽不到，來不及準備）
     else { G.duelDemand = G.duelDemand || {}; base = this.extendDemand(G.duelDemand[m] || (G.duelDemand[m] = this.makeDemand(m)), m); }
     this.dm = this.fullDemand(base);
     this.slots = [{}, {}, {}];
@@ -281,7 +431,7 @@ const Duel = {
     keep(r => !fest[r.id] || fest[r.id] === this.m);
     if (this.ch.name === '慧明禪師') keep(r => !Object.keys(r.ing).some(k => DUEL_MEAT.has(k)));
     if (dm.taboo) keep(r => !r.tags.includes(dm.taboo));   // 對手也知道主審的忌口
-    const fit = (r) => r.tags.filter(t => dm.tags.includes(t)).length * 2 + (this.catFit(r, dm) ? 2 : 0) + (dm.feat && r.ing[dm.feat] ? 1.5 : 0) + Math.random();
+    const fit = (r) => r.tags.filter(t => dm.tags.includes(t)).length * 2 + (this.catFit(r, dm) ? 2 : 0) + (dm.feat && r.ing[dm.feat] ? 1.5 : 0) + (Dish245.use(r.id) === 'duel' ? 0.6 : 0) + Math.random();   // v245：上門踢館的人，多半帶著材料難找的菜
     // 每道菜先算好一次分數再排（分數裡有亂數，在比較時才算會排不準）
     const F = new Map(pool.map(r => [r, fit(r)])), sorted = [...pool].sort((a, b) => F.get(b) - F.get(a));
     const picks = sorted.slice(0, 3);
@@ -291,23 +441,32 @@ const Duel = {
       for (let i = 0; i < 3; i++) { const r = sorted.find(x => !out.includes(x) && x.cat === dm.want[i]) || sorted.find(x => !out.includes(x)); if (r) out.push(r); }
       if (out.length === 3) picks.splice(0, 3, ...out);
     }
+    // v245：對手也要過考題。帶得出對的菜就換上；帶不出來的，弱的對手就失手，其他的會用一件道具
+    const ex = dm.exam, kits = [null, null, null], lowFoe = this.ch._tier === 'low';
+    if (ex && ex.k === 'knot') { if (!picks.some(r => r.ing[dm.feat])) { const r = sorted.find(x => x.ing[dm.feat] && !picks.includes(x)); if (r) picks[0] = r; } }
+    else if (ex && ex.k !== 'hand' && !this.examOk(ex, picks[ex.i], null, dm)) {
+      const r = sorted.find(x => !picks.includes(x) && (!dm.want || x.cat === dm.want[ex.i]) && this.examOk(ex, x, null, dm)), k = this.examKit(ex, dm.taboo);
+      if (r) picks[ex.i] = r; else if (!lowFoe && this.examOk(ex, this.dishAs(picks[ex.i], k, dm), null, dm)) kits[ex.i] = k;
+    }
     const team = this.ch.team || [this.ch.name, `${this.ch.name}的大徒弟`, `${this.ch.name}的二徒弟`];
     // v133：主廚（team[0]）掌勺第 dm.lead 道，其他兩道照順序給徒弟；徒弟有自己的長相
     const lead = Number.isFinite(dm.lead) ? dm.lead : 0, who = [0, 1, 2].filter(k => k !== lead);
     const seat = [0, 1, 2].map(i => (i === lead ? 0 : who.indexOf(i) + 1));
     const cook = Math.min(100, 30 + P * 0.42), mastery = Math.min(100, 35 + P * 0.4);
-    return picks.map((r, i) => {
+    return picks.map((r0, i) => {
+      const r = this.dishAs(r0, kits[i], dm);
       // 招牌菜特別強、弱項比較弱；副審也會替對手的菜打分
       const k = i === dm.sig ? 1.15 : i === dm.weak ? 0.86 : 1;
       const base = Math.round(P * k * U.rand(0.95, 1.05));
       const t = seat[i], look = t === 0 || typeof Judge133 === 'undefined' ? this.ch.look : Judge133.helperLook(this.ch, team[t], t);
-      const o = Object.assign({ rid: r.id, chef: team[t], look, lead: t === 0, sig: i === dm.sig, weak: i === dm.weak }, this.oppParts(r, base, P, i));
+      const o = Object.assign({ rid: r.id, kit: kits[i], chef: team[t], look, lead: t === 0, sig: i === dm.sig, weak: i === dm.weak }, this.oppParts(r, base, P, i));
       if (o.sig) o.parts.push(['招牌菜', 0]);
       let score = base;
       const add = (k2, v) => { if (v) { o.parts.push([k2, v]); score += v; } };
       for (const s of dm.side || []) add(`〈${this.sideName(s)}〉`, DUEL_JUDGES[s.id].fn({ r, mastery, cook, need: 18 + (r.diff || r.tier) * 12, dm, arg: s.arg }));
       if (dm.taboo && r.tags.includes(dm.taboo)) add('犯忌口', DUEL_TABOO);
       if (dm.feat && r.ing[dm.feat]) add('主題食材', DUEL_FEAT);
+      if (ex && (ex.k === 'knot' ? this.examOk(ex, r, null, dm) : ex.i === i)) { const ok = ex.k === 'hand' || this.examOk(ex, r, null, dm); add(ok ? '解開考題' : '沒解開考題', ok ? DUEL_EXAM.hit : DUEL_EXAM.miss); }
       if (DUEL_COURSE[i].w !== 1) add(`${DUEL_COURSE[i].name}加權`, Math.round(score * (DUEL_COURSE[i].w - 1)));
       o.score = Math.max(5, score);
       return o;
@@ -343,11 +502,11 @@ const Duel = {
   needOf(rid) { const r = RECIPE[rid]; return 18 + (r.diff || r.tier) * 12; },   // 這道菜要的手藝（v13 看難易度）：難度一 30、難度五 78
   // o：這道菜在陣容裡的狀況 { i 第幾道, kit 臨場道具, tired 同一位廚師連做, dupCat 種類重複, three 一桌三味, noFeat 三道都沒用主題食材, blind 不算副審（不知道偏好時的估分） }
   score(rid, chef, dm = this.dm, o = {}) {
-    const r = RECIPE[rid], rec = G.recipes[rid] || { mastery: 0 }, c = G.companions[chef];
+    const r0 = RECIPE[rid], r = this.dishAs(r0, o.kit, dm), rec = G.recipes[rid] || { mastery: 0 };   // v245：用了道具的菜，口味、食材、星級會變
     const tb = State.toolBonus();
     const cook = this.cookOf(chef, o.kit), need = this.needOf(rid);
     const P = [];
-    P.push(['品級', r.tier * 14]);
+    P.push(['品級', r0.tier * 14]);
     const ms = Math.round(rec.mastery * DUEL_MASTERY.k); if (ms) P.push(['熟練', ms]);
     if (rec.mastery < DUEL_MASTERY.raw) P.push(['生疏', -Math.round((DUEL_MASTERY.raw - rec.mastery) * DUEL_MASTERY.rawK)]);
     const tm = r.tags.filter(t => dm.tags.includes(t)).length;
@@ -366,6 +525,9 @@ const Duel = {
     // v25：副審、忌口、主題食材、菜色搭配、臨場道具
     if (!o.blind) for (const s of dm.side || []) { const v = DUEL_JUDGES[s.id].fn({ r, mastery: rec.mastery, cook, need, dm, arg: s.arg }); if (v) P.push([`〈${this.sideName(s)}〉`, v]); }
     if (dm.taboo && r.tags.includes(dm.taboo)) P.push(['犯忌口', DUEL_TABOO]);
+    const ex = dm.exam;   // v245：考題
+    if (ex && ex.k === 'knot') { if (this.examOk(ex, r, chef, dm)) P.push(['解開考題', DUEL_EXAM.hit]); }
+    else if (ex && o.i === ex.i) P.push(this.examOk(ex, r, chef, dm) ? ['解開考題', DUEL_EXAM.hit] : ['沒解開考題', DUEL_EXAM.miss]);
     if (dm.feat && r.ing[dm.feat]) P.push(['主題食材', DUEL_FEAT]); else if (dm.feat && o.noFeat) P.push(['沒用主題食材', DUEL_NOFEAT]);
     if (o.dupCat) P.push(['菜色重複', DUEL_VARIETY.dupCat]);
     if (o.three) P.push(['一桌三味', DUEL_VARIETY.three]);
@@ -382,7 +544,7 @@ const Duel = {
   },
   // 整個陣容互相影響的部分：種類重複、一桌三味、主題食材、連續掌勺
   lineupOpts(slots = this.slots, dm = this.dm) {
-    const rs = slots.map(s => s.rid && RECIPE[s.rid]);
+    const rs = slots.map(s => s.rid && this.dishAs(RECIPE[s.rid], s.kit, dm));
     const full = rs.every(Boolean);
     const three = full && new Set(rs.map(r => r.cat)).size === 3 && new Set(rs.map(r => r.cuisine)).size === 3;
     const noFeat = !!dm.feat && full && !rs.some(r => r.ing[dm.feat]);
@@ -432,11 +594,24 @@ const Duel = {
       }
       top = best;
     }
-    const left = {}; for (const k of DUEL_KIT_ORDER) left[k] = this.kitN(k);
-    for (const i of [2, 1, 0]) {
-      const r = RECIPE[top[i].rid], tm = r.tags.filter(t => dm.tags.includes(t)).length;
-      const k = left.spice && tm >= 2 ? 'spice' : left.plate ? 'plate' : left.spice && tm ? 'spice' : left.tonic ? 'tonic' : null;
-      if (k) { top[i].kit = k; left[k]--; }
+    // v245：手上的道具和考題：一道一道試「換菜、換人、換道具」，有進步就換（最多三輪）
+    const kits = DUEL_KIT_ORDER.filter(k => this.kitN(k) > 0);
+    if (!kits.length && !dm.exam) return top;
+    if (dm.exam) { const d = dishes.filter(id => !best.includes(id) && this.examOk(dm.exam, RECIPE[id], null, dm)).sort((a, b) => this.worth(b) - this.worth(a)).slice(0, 2); best.push(...d); }
+    const sum = (L) => { const O = this.lineupOpts(L, dm); return L.reduce((a, x, i) => a + this.score(x.rid, x.chef, dm, Object.assign(O[i], so)).total, 0); };
+    let cur = sum(top);
+    for (let n = 0; n < 3; n++) {
+      let up = false;
+      const tryIt = (L) => { const v = sum(L); if (v > cur + 0.5) { cur = v; top = L; up = true; } };
+      for (const i of [2, 1, 0]) {
+        const was = top;
+        for (const rid of best) {
+          if (was.some((x, j) => j !== i && x.rid === rid)) continue;
+          for (const k of [null, ...kits]) if (!k || (this.kitFits(k, rid, dm) && this.kitN(k) > top.filter((x, j) => j !== i && x.kit === k).length)) tryIt(top.map((x, j) => (j === i ? { rid, chef: x.chef, kit: k || undefined } : x)));
+        }
+        for (const c of chefs) { const j = top.findIndex(x => x.chef === c); if (j !== i) tryIt(top.map((x, q) => (q === i ? Object.assign({}, x, { chef: c }) : q === j ? Object.assign({}, x, { chef: top[i].chef }) : x))); }
+      }
+      if (!up) break;
     }
     return top;
   },
@@ -467,7 +642,7 @@ const Duel = {
   // 臨場道具：點一下換下一種（手上有、別道菜還沒用掉的），最後回到不用
   pickKit(i) {
     const s = this.slots[+i]; if (!s) return;
-    const free = (k) => this.kitN(k) - this.slots.filter((x, j) => j !== +i && x.kit === k).length > 0;
+    const free = (k) => this.kitFits(k, s.rid) && this.kitN(k) - this.slots.filter((x, j) => j !== +i && x.kit === k).length > 0;
     const order = [null, ...DUEL_KIT_ORDER.filter(free)];
     s.kit = order[(order.indexOf(s.kit || null) + 1) % order.length] || undefined;
     this.pickUI();
@@ -521,6 +696,7 @@ const Duel = {
     }
     if (P.some(p => p['犯忌口'])) L.push(`有菜犯了主審的忌口「${dm.taboo}」。`);
     if (P.some(p => p['沒用主題食材'])) L.push(`三道菜都沒用到主題食材「${INGREDIENTS[dm.feat].name}」。`);
+    if (dm.exam && (dm.exam.k === 'knot' ? !P.some(p => p['解開考題']) : P.some(p => p['沒解開考題']))) L.push(`主審的考題沒有解開：${this.examText(dm.exam, dm)}。`);
     if (P.some(p => p['菜色重複'])) L.push('有兩道菜的種類一樣。三道菜的種類、菜系都不同的話，壓軸還會多「一桌三味」的加分。');
     const mt = R.reduce((s, rd) => s + RECIPE[rd.rid].tier, 0) / 3, ot = R.reduce((s, rd) => s + RECIPE[rd.opp.rid].tier, 0) / 3;
     if (mt + 0.5 < ot) L.push(`對手端的是平均 ${ot.toFixed(1)} 星的菜，你的是 ${mt.toFixed(1)} 星。`);
@@ -550,6 +726,8 @@ const Duel = {
     }
     if (P['犯忌口']) return hi ? `「${nm}做得很好，可是我說過今天不碰「${dm.taboo}」的。」` : `「我說過今天不碰「${dm.taboo}」的。」`;
     if (P['手藝不足'] && P['手藝不足'] <= DUEL_BADHAND) return hi ? `「${nm}是好菜。掌勺的人手再穩一點，就更好了。」` : `「${nm}是好菜，可惜火候差太多，掌勺的人手藝還撐不起它。」`;
+    if (P['沒解開考題']) return hi ? `「${nm}很好吃。可是我剛才出的題，是說給牆壁聽的嗎？」` : `「我不是說了嗎？${this.examText(dm.exam, dm)}。」`;   // v245
+    if (P['解開考題'] && !lo) return mine ? (hi ? `「我出題的時候，還以為沒有人做得出來。……${nm}，再給我一口。」` : `「嗯，${nm}過關了。我出的那一題，你們有聽進去。」`) : hi ? `「好一道${nm}！這一題，他們也沒有被難倒。」` : `「${nm}照我的題目做了，味道還差一點。」`;
     if (!dm.hint) {
       const tm = P['合口味'] || 0, cf = P['合種類'] || 0;
       if (tm && cf) {

@@ -253,6 +253,7 @@ const State = {
       partner: null, away: {}, left: {},
       // v6：戰鬥藥品、自動補血比例、祕境傳聞、來投宿的傳說人物
       potions: { salve: 3 }, healAt: 0.5, tactic: 'balanced', mapRumors: {}, xiaTold: null, visitors: [],
+      mqLen245: 1,   // 專屬支線已經是補到五步的編號（讀檔見 migrate）
     };
     START_RECIPES.forEach(id => g.recipes[id] = { mastery: 0, cooked: 0 });
     State.addCompanion(g, 'player');
@@ -263,7 +264,7 @@ const State = {
     g.companions.qing.job = 'waiter';
     for (let i = 0; i < INN_LEVELS[1].plots; i++) g.farm.push({ crop: null, progress: 0 });
     // 每月踢館日
-    for (let m = 1; m <= 12; m++) g.duelDays[m] = m === 12 ? 9 : U.randInt(3, 8);
+    for (let m = 1; m <= 12; m++) g.duelDays[m] = m === 12 ? 9 : U.randInt(m === 8 || m === 11 ? 5 : 3, 8);   // v245：八月、十一月的壓軸要用到行商賣的東西，行商初四才來
     State.syncRooms(g);
     return g;
   },
@@ -388,6 +389,18 @@ const State = {
     for (const [id, [i, n]] of Object.entries({ jiu: [3, 4], shan: [3, 4], tie: [2, 5], baizhi: [2, 3], lubu: [2, 4], haire: [2, 3], mohui: [2, 3] })) {
       const s = g.mqT && g.mqT[id];
       if (s && s.i === i && s.t !== 'visit') { if (s.c < n) s.c = 0; s.t = 'visit'; }
+    }
+    // v245（作者 2027-01-01）：只有三、四步的專屬支線補到五步。舊存檔的步數換成新的編號：走完的照樣算走完，走到一半的接著走（剛好停在新步驟前面的會演到新的那一步）
+    //   { 誰: [原本幾步, 新步驟插在原本的第幾步前面（從 0 數）…] }，MOVED 是任務跟著往後移的那幾步
+    if (!g.mqLen245) {
+      g.mqLen245 = 1;
+      const MOVED = { miao: [3, 4], shan: [3, 4], moyu: [3, 4], hongxiao: [2, 4], laohuai: [2, 4] };
+      for (const [id, [len, ...at]] of Object.entries({ lian: [4, 2], mo: [4, 3], miao: [4, 3], shan: [4, 3], moyu: [4, 3], aniu: [4, 3], sunpo: [4, 2], hongxiao: [3, 2, 2], xiaoqi: [3, 2, 2], qiushui: [3, 2, 2], laohuai: [3, 1, 2] })) {
+        const n = g.mq && g.mq[id];
+        if (n > 0) g.mq[id] = Math.min(n, len) + at.filter(x => x < n).length;
+        const s = g.mqT && g.mqT[id], m = MOVED[id];
+        if (s && m && s.i === m[0]) s.i = m[1];
+      }
     }
     if (g.dungeon.flags.mineRats === undefined) g.dungeon.flags.mineRats = g.dungeon.reach.quarry ? 0 : 1;   // 礦坑第一場的老鼠：去過的舊存檔不再出現
     if (g.xiaTold === undefined) g.xiaTold = g.mapRumors && g.mapRumors.r_xia ? g.day : null;   // 流霞仙島：以前的版本一加入就說了，已經聽過的照舊去得了（isle.js 的 XiaRoute）
@@ -558,6 +571,12 @@ const State = {
   // v16：店裡需要的人手（掌勺、跑堂、櫃檯、雜役）
   staffNeed() { return State.level().staff || 0; },
   staffNow() { return STAFF_JOBS.reduce((s, j) => s + State.jobCount(j), 0); },
+  // v245：灶台空著、店裡又有人在休息而且還有力氣掌勺，就提醒一句（沒有人掌勺另外有一句）
+  idleStove() {
+    const n = State.jobCount('cook'), st = State.level().stoves;
+    if (!n || n >= st || !State.joined().some(id => State.available(id) && G.companions[id].job === 'rest' && Ops.staPct(id) >= 0.35 && State.effAttr(id, 'cook').cook >= 20)) return '';
+    return `灶台有 ${st} 個，今天只排了 ${n} 個人掌勺。`;
+  },
   staffShort() { return Math.max(0, State.staffNeed() - State.staffNow()); },
   setJob(id, job) {
     const c = G.companions[id];
@@ -1239,13 +1258,15 @@ const State = {
     let maxT = m >= 8 ? 5 : m >= 4 ? 4 : 3;
     if (maxT === 5 && l.type !== 'immortal') maxT = 4;
     const done = l.events || [];
-    const evs = LODGER_EVENTS.filter(e => (!e.types || e.types.includes(l.type)) && (!e.cond || e.cond(x)) && !done.includes(e.id));
+    let evs = LODGER_EVENTS.filter(e => (!e.types || e.types.includes(l.type)) && (!e.cond || e.cond(x)) && !done.includes(e.id));
+    const fresh = evs.filter(e => Explore.evRest('lodge:' + e.id) >= 0.3);   // v245：這十天別的住客說過的事先不說
+    if (fresh.length) evs = fresh;
     const typed = evs.filter(e => e.types);
     const lodgerOk = (r) => typeof Cookbook === 'undefined' || Cookbook.ok(r, 'lodger');   // v13：住客只教「住客傳授」類的家鄉菜
     const homeRecipes = RECIPES.filter(r => !G.recipes[r.id] && r.cuisine === l.home && r.tier <= maxT && lodgerOk(r));
     // 一道菜都教不了的時候，原本擲到「菜譜」也會變成閒聊；直接算進閒聊，先擲好的結果才不會落空
     const anyRecipe = homeRecipes.length > 0 || RECIPES.some(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q));
-    const omen = Omen240.odds();   // v240：各地頭目騷動的傳聞（inn-06），隔幾天才有一則；有的時候少聊一點家常
+    const omen = Omen240.odds() + Hide245.odds();   // v240：各地頭目騷動的傳聞（inn-06），隔幾天才有一則；有的時候少聊一點家常
     const odds = [
       ['recipe', homeRecipes.length ? 3 : anyRecipe ? 0.8 : 0],
       ['rumor', 1.6],
@@ -1291,16 +1312,14 @@ const State = {
       if (!r) { const pool = RECIPES.filter(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q)); r = pool.length ? U.pick(pool) : null; }
       if (r) {
         State.learn(r.id);
-        const ings = Object.keys(r.ing).map(k => INGREDIENTS[k].name).join('、');
-        lines.push([sp, `到了我們${CUISINES[r.cuisine].region}，沒吃過「${r.name}」等於白走一趟。`]);
-        lines.push([sp, `做法嘛，要用${ings}……來，我說給你聽。`]);
+        for (const t of Talk245.teach(l, r)) lines.push([sp, t]);   // v245：照身分、是不是自己的家鄉菜挑說法（story-12）
         lines.push(['narr', `學會了新菜「${r.name}」（${r.cuisine}・${r.cat}）！`]);
         return { lines, event: null };
       }
     }
     if (kind === 'event') {
       const def = U.weighted((typed.length && l.talks === 1 ? typed : evs).map(e => [e, e.weight]));
-      done.push(def.id);
+      done.push(def.id); Explore.evMark('lodge:' + def.id);
       const ev = def.make(x);
       ev.who = sp;
       lines.push([sp, State.lodgerSay(l)]);
@@ -1329,7 +1348,7 @@ const State = {
       return { lines, event: null };
     }
     if (kind === 'omen') {
-      const L = Omen240.tell(sp);
+      const L = Hide245.tell(sp) || Omen240.tell(sp);
       if (L) return { lines: L, event: null, omen: true };
     }
     if (kind === 'rumor') {

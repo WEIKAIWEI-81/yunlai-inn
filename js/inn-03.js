@@ -298,9 +298,9 @@ const Brew = {
     const f = sel && Brew.def(sel);
     if (f) {
       const ks = Object.keys(f.ing), L = Brew.rumorLack(sel), has = ks.filter(k => Brew.have(k) > 0);
-      const chip = (k) => { const n = f.ing[k], h = Brew.have(k), lack = h < n; return `<span class="rn ${lack ? 'lack' : 'ok'}">${iconImg(k, 20)}${Brew.name(k)}${n > 1 ? `×${n}` : ''}<small>${lack ? '不夠' : '有 ' + h}</small></span>`; };
+      const chip = (k) => { const n = f.ing[k], h = Brew.have(k), lack = h < n; return `<span class="rn ${lack ? 'lack' : 'ok'}">${ingImg(k, 20)}${Brew.name(k)}${n > 1 ? `×${n}` : ''}<small>${lack ? '不夠' : '有 ' + h}</small></span>`; };
       need = `<div class="rumor-need"><span>要用：</span>${ks.map(chip).join('')}
-        <button class="btn sm ${L.length ? '' : 'primary'}" data-act="brewRumorFill" ${has.length ? '' : 'disabled'}>${L.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${L.length ? '<button class="btn sm" data-act="brewRumorBuy">購買不足的材料</button>' : ''}</div>`;
+        <button class="btn sm" data-act="brewRumorFill" ${has.length ? '' : 'disabled'}>${L.length ? '把有的放進鍋裡' : '全部放進鍋裡'}</button>${L.length ? '<button class="btn sm" data-act="brewRumorBuy">購買不足的材料</button>' : ''}</div>`;
     }
     return `<h3>聽來的藥方</h3><ul class="rumors pick">${li}</ul>${need}`;
   },
@@ -808,7 +808,7 @@ const Shop39 = {
   merchantHTML() {
     const x = G.market && G.market.gear39; if (!x) return '';
     const d = Shop39.defs[x.kind]()[x.id]; if (!d) return '';
-    return `<h3>行商・稀世${Shop39.KIND_NAME[x.kind]}</h3><div class="shop-list gr46-list">${Shop39.card(x.kind, d, { btn: `<button class="btn sm" data-act="buyGear39" ${x.sold || G.money < x.price ? 'disabled' : ''}>${x.sold ? '已售出' : `${x.price.toLocaleString()} 文`}</button>` })}</div>`;
+    return `<h3>行商・稀世${Shop39.KIND_NAME[x.kind]}</h3><div class="shop-list gr46-list">${Shop39.card(x.kind, d, { btn: `<button class="btn sm" data-act="buyGear39" ${x.sold ? 'disabled' : UI.lack({ money: x.price })}>${x.sold ? '已售出' : `${x.price.toLocaleString()} 文`}</button>` })}</div>`;
   },
 };
 

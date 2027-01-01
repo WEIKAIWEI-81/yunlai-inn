@@ -149,7 +149,7 @@ const BX_WEAK = { need: 3, deep: 15 };
 const Bestiary = {
   sel: null,
   urls: {},
-  ids() { return Object.keys(ENEMIES); },
+  ids() { return Object.keys(ENEMIES).filter((id) => Hide245.foeOk(id)); },   // v245：還沒開過的隱藏祕境先不列
   book() { if (!G.bestiary) G.bestiary = {}; return G.bestiary; },
   get(id) { return (G && G.bestiary && G.bestiary[id]) || null; },
   rec(id) { const B = Bestiary.book(); return B[id] || (B[id] = { s: 1, k: 0, d: {} }); },
@@ -315,7 +315,7 @@ const Bestiary = {
     const e = Bestiary.get(id), d = ENEMIES[id];
     if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 5, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
     const where = Bestiary.where(id).map(w => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
-    const mech0 = d.boss && BOSS_MECH[d.mech] ? `<div class="bx-mech"><b>頭目特性【${BOSS_MECH[d.mech].name}】</b>${BOSS_MECH[d.mech].tip}</div>` : '';
+    const MI = d.mechInfo || BOSS_MECH[d.mech], mech0 = d.boss && MI ? `<div class="bx-mech"><b>頭目特性【${MI.name}】</b>${MI.tip}</div>` : '';
     const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '');   // v16
     const head = `<img class="bx-big" src="${Bestiary.sprite(id, 5)}" alt="">`;
     if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>

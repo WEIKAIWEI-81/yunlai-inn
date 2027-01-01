@@ -925,7 +925,7 @@ const Keep85 = {
   // 三周目的深層和雲海天闕要等 Heaven.sync 才接進 DUNGEONS，這裡直接算進去，每一輪的標準才會一樣
   farmable() {
     const S = new Set(), add = (fl) => { for (const f of (fl || [])) for (const e of ((f && f.enemies) || [])) S.add(Array.isArray(e) ? e[0] : e); };
-    for (const a in DUNGEONS) add(DUNGEONS[a].floors);
+    for (const a in DUNGEONS) if (!DUNGEONS[a].hide245) add(DUNGEONS[a].floors);
     if (typeof DEEP !== 'undefined') add(Object.values(DEEP));
     if (typeof YUNQUE !== 'undefined' && YUNQUE) add(YUNQUE.floors);
     return S;
@@ -933,7 +933,7 @@ const Keep85 = {
   need(id, farm) { return (ENEMIES[id].boss || !farm.has(id)) ? 1 : BX85_NEED; },
   // v100：圖鑑一項要收的每一格：妖物、異種、頭目的每一種變化（got：收了沒有）
   beastList() {
-    const B = G.bestiary || {}, ids = Object.keys(ENEMIES), farm = Keep85.farmable(), out = [];
+    const B = G.bestiary || {}, ids = Object.keys(ENEMIES).filter((id) => !Hide245.mine(id)), farm = Keep85.farmable(), out = [];
     for (const id of ids) out.push({ kind: 'mon', id, name: ENEMIES[id].name, got: ((B[id] && B[id].k) || 0) >= Keep85.need(id, farm) });
     if (typeof Elite86 !== 'undefined') for (const id of ids) if (Elite86.isVar(id)) { const e = Elite86.get(id); out.push({ kind: 'elite', id, name: Elite86.name(id), got: !!(e && e.k > 0) }); }
     if (typeof VAR97 !== 'undefined' && VAR97.all) for (const v of VAR97.all()) out.push({ kind: 'var', id: v.id, c: v.c, name: ENEMIES[v.id].name + '・' + v.name, got: VAR97.beaten(v.id, v.c) });
@@ -1028,7 +1028,7 @@ const Keep85 = {
       Layers.add('Cycle.summaryHTML', 'v85keep', function (rec) {
         const h = sm0.apply(this, arguments), s = rec && rec.carry && rec.carry.side85, n = s && s.ids ? Object.keys(s.ids).length : 0;
         if (typeof h !== 'string' || !n) return h;
-        const row = `<div class="ih-row on sum"><b>✓ 支線</b><span class="ih-cost">做完的支線 ${n} 條</span><small>之後每一輪都算完成，劇情不會再發生一次</small></div>`;
+        const row = `<div class="ih-row on sum"><b>✓ 支線</b><span class="ih-cost">做完 ${n} 條</span><small>之後每一輪都算完成，劇情不會再發生一次</small></div>`;
         return h.replace(/(<div class="ih-list">[\s\S]*?)(<\/div>\s*<p class="hint">這一輪)/, `$1${row}$2`);
       }, Cycle);
     }
@@ -1087,7 +1087,7 @@ const Keep85 = {
           if (!G.final && !(G.c85 && G.c85.cele != null) && !(G.dex128 && G.dex128.cele != null) && typeof Collect2 !== 'undefined' && Collect2.done()) {
             G.c85 = { cele: G.day };
             G.dex128 = G.dex128 || {}; G.dex128.cele = G.day;
-            if (typeof UI !== 'undefined' && UI.modal) return UI.modal(Final.celebrateHTML(), [{ text: '確定', cls: 'primary', fn: go }], { noClose: true });
+            if (typeof UI !== 'undefined' && UI.modal) return UI.modal(Final.celebrateHTML(), [{ text: '知道了', fn: go }], { noClose: true });
           }
           const F = G.final;
           if (Keep85.callStage()) {

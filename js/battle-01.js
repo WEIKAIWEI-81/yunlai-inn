@@ -467,7 +467,7 @@ const Gear = {
     const users = Gear.usersHTML(who, mode);
     let btn = '';
     if (mode === 'on') btn = `<button class="btn sm" data-act="${S.off}" data-id="${id}">卸下</button>`;
-    else if (mode === 'free') btn = `<button class="btn sm primary" data-act="${S.on}" data-id="${id}" data-${S.arg}="${k}">裝備</button>`;
+    else if (mode === 'free') btn = `<button class="btn sm" data-act="${S.on}" data-id="${id}" data-${S.arg}="${k}">裝備</button>`;
     else if (mode === 'taken') btn = who.length > 1 ? '<button class="btn sm g136-more" data-act="gearFrom" aria-expanded="false">拿來</button>' : who.map(h => `<button class="btn sm" ${Gear.takeAttr(id, h, slot, k)}>拿來</button>`).join('');
     // v217：跟身上這件比，差最多的兩項寫在按鈕上面（主要的能力有差就排前面），換之前就看得出來
     const now = S.defs()[c[S.key]];
@@ -631,12 +631,12 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       const only = Gear.onlyShop().map(w => {
         const d = WEAPONS[w];
         const p = Gear.bpPrice(w);   // v158：賣圖紙
-        return Shop39.card('weapon', d, { pre: '圖紙・', note: d.tier > Forge.lv() ? `<span class="red">要 ${d.tier} 級冶煉爐</span>` : '', btn: `<button class="btn sm" data-act="buyOnly" data-id="${w}" ${G.money < p ? 'disabled' : ''}>${U.n(p)} 文</button>` });
+        return Shop39.card('weapon', d, { pre: '圖紙・', note: d.tier > Forge.lv() ? `<span class="red">要 ${d.tier} 級冶煉爐</span>` : '', btn: `<button class="btn sm" data-act="buyOnly" data-id="${w}" ${UI.lack({ money: p })}>${U.n(p)} 文</button>` });
       }).join('');
       if (only) h += `<h3 title="姜鐵兒替夥伴畫的專屬兵器圖紙，買了到冶煉頁打造，只有本人能用">鐵匠鋪・量身打造</h3><div class="shop-list gr46-list">${only}</div>`;
       const rows = Gear.shopList().map(t => {
         const d = TRINKETS[t];
-        return Shop39.card('trinket', d, { own: Gear.owned(t), btn: `<button class="btn sm" data-act="buyTrinket" data-id="${t}" ${G.money < d.price ? 'disabled' : ''}>${U.n(d.price)} 文</button>` });
+        return Shop39.card('trinket', d, { own: Gear.owned(t), btn: `<button class="btn sm" data-act="buyTrinket" data-id="${t}" ${UI.lack({ money: d.price })}>${U.n(d.price)} 文</button>` });
       }).join('');
       return h + `<h3 title="每人可戴一件：加戰鬥能力、真氣，有的能決定出手先後">飾品攤</h3><div class="shop-list gr46-list">${rows}</div>`;
     }, UI);

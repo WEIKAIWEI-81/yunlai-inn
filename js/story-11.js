@@ -3126,7 +3126,7 @@ const FatherNews178 = {
       ['narr', '你端出兩碗麵。一碗放在叔父面前，另一碗盛在那只舊碗裡，擺在旁邊的空位上。'],
       ['uncle', '……鹹了。'],
       ['narr', '叔父低著頭，把整碗麵都吃完了，連一口湯都沒有剩。'],
-      ['player', ward ? '（爹這個字，我總共只叫過一次。）' : '（爹這個字，我到最後都沒有當面叫過。）'],
+      ['player', ward ? (Saga.vein() ? '（爹這個字，我總共只叫過一次。）' : '（爹這個字，我總共只叫過兩次。）') : '（爹這個字，我到最後都沒有當面叫過。）'],
     ];
   },
 };
@@ -3630,7 +3630,7 @@ if (typeof window !== 'undefined') window.Pair184 = Pair184;
 const PAIR184_TEXT = {
   // ---------- 劍無歸、瑤光 ----------
   star: {
-    think: '劍無歸的劍氣和瑤光的星光沒辦法待在同一個屋簷下。請選一位留下來，另一位就會離開。',
+    get think() { return `${Pair184.who('yan')}的劍氣和${Pair184.who('yaoguang')}的星光沒辦法待在同一個屋簷下。請選一位留下來，另一位就會離開。`; },   // v245：還沒報過名字的不寫名字
     opt: {
       yan: () => `${Pair184.who('yan')}留下，${Pair184.who('yaoguang')}回摘星台`,
       yaoguang: () => `${Pair184.who('yaoguang')}留下，${Pair184.who('yan')}回孤峰`,
@@ -4372,7 +4372,7 @@ const Fest196 = {
     shan: '俺這盞是給一個老兄弟的。以前走鏢，中秋都是俺跟他蹲在路邊，分一塊餅。',
     jiu: '月亮奴家看過幾百回了。一群人擠在溪邊分餅吃，倒還是第一次。',
     tie: '這盞是給我爹的，我在上面畫了一座爐子！畫得不像也沒關係啦，他摸得出來。',
-    xuan: '貧道給師父也寫了一盞。字寫太多，燈差一點沉下去！',
+    get xuan() { return MateQuest.n('xuan') >= 3 ? '貧道放了兩盞。一盞給娘，一盞給師父。給師父的字寫太多，差一點沉下去！' : '貧道給師父也寫了一盞。字寫太多，燈差一點沉下去！'; },   // v245：上過墳以後
     jinling: '哼，這月餅的皮烤得太厚了。……那一塊你不吃的話，給我。',
     shenyan: '我娘每年都要放一盞。今年她走不動，我替她放。',
     ruyan: '這種晚上最適合說書了。今天不說，我想聽你們說。',
@@ -6945,6 +6945,9 @@ if (typeof window !== 'undefined') window.Home202 = Home202;
   // v241：客棧蓋得比評價高的（Endings.rankOut 記在 innNow），看到的是大樓，開頭那一句不能說店裡沒變、總算有點樣子
   const big = (stars) => () => Endings.innNow > stars, F = (stars) => INN_RANKS.find((r) => r.stars === stars).lines[0];
   swap202(F(2), 1, big(2), () => '嗯……房子蓋得這麼氣派，叔父剛才差一點走過頭。鎮上的人也都認得這塊招牌了。');
+  // v245：名聲和客棧都夠了，只差踢館
+  swap202(F(2), 1, () => Endings.innNow > 2 && Saga52.busy(), () => '嗯……房子蓋得這麼氣派，叔父剛才差一點走過頭。一路上也聽到好多人在說這間店的菜。');
+  swap202(L(2), 1, () => Saga52.busy(), () => (shut() ? '不過嘛，上門踢館的，你們贏的還沒有輸的多。要是還有明年，我們再加把勁吧。' : '不過嘛，上門踢館的，你們贏的還沒有輸的多。明年再加把勁。'));
   swap202(F(1), 1, big(1), () => '……房子修過了，比叔父出門的時候體面多了。可是叔父一路問過來，還沒有幾個人說得出這間店的名字。');
 }
 
@@ -7280,8 +7283,8 @@ STORY_DAYS.push(
   // ---------- 季節 ----------
   const winter = () => State.season() === 3;
   // 槐伯：冬天的桃樹
-  Order35.step('laohuai', 1, [{ when: winter, get lines() { return rep(Q.laohuai.steps[1].lines, ['後院的小桃樹葉子捲了邊。', '天一冷，後院的小桃樹還沒落葉，葉子就先捲了邊。']); } }]);
-  Order35.step('laohuai', 2, [{ when: winter, get lines() { return rep(Q.laohuai.steps[2].lines,
+  Order35.step('laohuai', 2, [{ when: winter, get lines() { return rep(Q.laohuai.steps[2].lines, ['後院的小桃樹葉子捲了邊。', '天一冷，後院的小桃樹還沒落葉，葉子就先捲了邊。']); } }]);
+  Order35.step('laohuai', 4, [{ when: winter, get lines() { return rep(Q.laohuai.steps[4].lines,
     ['小桃樹捲邊的葉子舒展開了。枝頭上掛著一顆小桃子，還是青的。', '別家的桃樹早就掉光了葉子。後院這一棵靠著灶房的暖牆，槐伯又替它圍了三層稻草，捲邊的葉子舒展開了。枝頭上掛著一顆小桃子，還是青的。'],
     ['結果了！第一年就結果了！', '結果了！大冷天的，它居然結果了！']); } }]);
   Order35.bond('laohuai', 2, [{ when: winter, get lines() { return rep(BOND_EVENTS.laohuai[2].lines, ['後院那棵小桃樹，開了第一朵花。{季:|別家的桃樹都結果了，它才剛開花。|都入秋了，它才剛開花。|}', '天冷得連水缸都結了一層薄冰。靠著灶房那面暖牆，後院那棵小桃樹，開了第一朵花。']); } }]);

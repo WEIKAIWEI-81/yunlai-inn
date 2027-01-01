@@ -125,9 +125,9 @@ const RECIPES = [
   R('steamfish',   '清蒸鮮魚',   '南溟', '蒸燉', { fish: 1 }, 36, 18, ['鮮', '清'], 2, '#d8d8c0'),
   R('redbeansoup', '紅豆沙',     '南溟', '甜品', { redbean: 1, sugar: 1 }, 20, 15, ['甜'], 2, '#a04a4a'),
   R('wonton',      '鮮蝦雲吞',   '南溟', '飯麵', { shrimp: 1, flour: 1, pork: 1 }, 52, 18, ['鮮'], 3, '#f8f0e0'),
-  R('hargow',      '水晶蝦餃',   '南溟', '點心', { shrimp: 1, flour: 1, bamboo: 1 }, 48, 16, ['鮮'], 3, '#f8f0f0'),
+  R('hargow',      '水晶蝦餃',   '南溟', '點心', { shrimp: 1, flour: 1, bamboo: 1 }, 70, 16, ['鮮'], 4, '#f8f0f0'),
   R('charsiu',     '蜜汁叉燒',   '南溟', '燒烤', { pork: 1, sugar: 1, wine: 1 }, 54, 25, ['香', '甜'], 3, '#c04030'),
-  R('roastduck',   '脆皮燒鴨',   '南溟', '燒烤', { duck: 1, sugar: 1 }, 60, 30, ['香', '甜'], 3, '#a05a20'),
+  R('roastduck',   '脆皮燒鴨',   '南溟', '燒烤', { duck: 1, sugar: 1 }, 82, 30, ['香', '甜'], 4, '#a05a20'),
   R('lotusleaf',   '荷葉糯米雞', '南溟', '蒸燉', { glutinous: 1, chicken: 1, mushroom: 1 }, 46, 24, ['香', '鮮'], 3, '#80a050'),
   R('slowsoup',    '老火靚湯',   '南溟', '湯羹', { pork: 1, lotusroot: 1, dates: 1 }, 42, 40, ['鮮', '補'], 3, '#d0a070'),
   R('honeysesame', '蜜汁煎堆',   '南溟', '甜品', { honey: 1, glutinous: 1, sesame: 1 }, 64, 16, ['甜', '香'], 3, '#e8b040'),
@@ -138,8 +138,8 @@ const RECIPES = [
   R('sweetfish',   '糖醋魚',     '煙水', '炒菜', { fish: 1, sugar: 1 }, 46, 22, ['甜', '鮮'], 2, '#d06040'),
   R('sugarlotus',  '糯米糖藕',   '煙水', '甜品', { lotusroot: 1, glutinous: 1, sugar: 1 }, 34, 30, ['甜'], 2, '#e0a0b0'),
   R('yangzhou',    '煙水炒飯',   '煙水', '飯麵', { rice: 1, egg: 1, shrimp: 1, ham: 1 }, 40, 14, ['香', '鮮'], 3, '#f0d070'),
-  R('lionhead',    '清燉獅子頭', '煙水', '蒸燉', { pork: 2, egg: 1, veg: 1 }, 52, 35, ['鮮', '香'], 3, '#d8b090'),
-  R('boiledsilk',  '大煮乾絲',   '煙水', '湯羹', { tofu: 1, ham: 1, shrimp: 1 }, 48, 20, ['鮮', '清'], 3, '#f0e0b0'),
+  R('lionhead',    '清燉獅子頭', '煙水', '蒸燉', { pork: 2, egg: 1, veg: 1 }, 74, 35, ['鮮', '香'], 4, '#d8b090'),
+  R('boiledsilk',  '大煮乾絲',   '煙水', '湯羹', { tofu: 1, ham: 1, shrimp: 1 }, 70, 20, ['鮮', '清'], 4, '#f0e0b0'),
   R('crabbun',     '蟹黃湯包',   '煙水', '點心', { crab: 1, flour: 1, pork: 1 }, 96, 22, ['鮮'], 4, '#f8e0b0'),
   R('osmcake',     '桂花糕',     '煙水', '甜品', { osmanthus: 1, flour: 1, sugar: 1 }, 96, 20, ['甜', '香'], 4, '#f8e8a0'),
   // —— 鼎嶽 ——
@@ -149,7 +149,7 @@ const RECIPES = [
   R('dezhouchicken','鼎嶽扒雞',  '鼎嶽', '蒸燉', { chicken: 1, sugar: 1 }, 50, 30, ['香'], 3, '#c08040'),
   R('braisedbeef', '醬牛肉',     '鼎嶽', '蒸燉', { beef: 1, wine: 1 }, 50, 35, ['香', '醇'], 3, '#8a3a2a'),
   R('muttonsoup',  '羊肉湯',     '鼎嶽', '湯羹', { lamb: 1, radish: 1 }, 44, 30, ['鮮', '補'], 3, '#f0e8d8'),
-  R('hundredtofu', '百花豆腐',   '鼎嶽', '蒸燉', { tofu: 1, shrimp: 1, egg: 1 }, 54, 20, ['鮮', '香'], 3, '#f8e8c0'),
+  R('hundredtofu', '百花豆腐',   '鼎嶽', '蒸燉', { tofu: 1, shrimp: 1, egg: 1 }, 76, 20, ['鮮', '香'], 4, '#f8e8c0'),
   R('eightsoup',   '八寶珍湯',   '鼎嶽', '湯羹', { mushroom: 1, chicken: 1, shrimp: 1, bamboo: 1 }, 110, 40, ['鮮', '補'], 4, '#e0a050'),
   // —— 蓬海 ——
   R('porkrice',    '滷肉飯',     '蓬海', '飯麵', { rice: 1, pork: 1 }, 28, 14, ['香'], 2, '#8a5030'),
@@ -165,10 +165,10 @@ const RECIPES = [
   R('tangyuan',    '雲澤湯圓',   '雲澤', '甜品', { glutinous: 1, sesame: 1, sugar: 1 }, 26, 14, ['甜'], 2, '#f8f8f0'),
   R('teashrimp',   '茶香蝦仁',   '雲澤', '炒菜', { shrimp: 1, tea: 1 }, 60, 16, ['鮮', '清'], 3, '#f0c0a0'),
   R('drunkchicken','醉雞',       '雲澤', '蒸燉', { chicken: 1, wine: 1 }, 58, 30, ['醇', '香'], 3, '#f0e0c0'),
-  R('westlakefish','雲澤醋魚',   '雲澤', '蒸燉', { fish: 1, vinegar: 1, sugar: 1 }, 54, 22, ['甜', '鮮'], 3, '#c87040'),
-  R('dongpo',      '醉墨燜肉',     '雲澤', '蒸燉', { pork: 2, wine: 1 }, 58, 40, ['醇', '香'], 3, '#a03a1a'),
+  R('westlakefish','雲澤醋魚',   '雲澤', '蒸燉', { fish: 1, vinegar: 1, sugar: 1 }, 76, 22, ['甜', '鮮'], 4, '#c87040'),
+  R('dongpo',      '醉墨燜肉',     '雲澤', '蒸燉', { pork: 2, wine: 1 }, 80, 40, ['醇', '香'], 4, '#a03a1a'),
   R('yanduxian',   '醃篤鮮',     '雲澤', '湯羹', { pork: 1, ham: 1, bamboo: 1 }, 58, 40, ['鮮'], 3, '#f0e0c0'),
-  R('beggarchicken','叫化雞',    '雲澤', '燒烤', { chicken: 1, mushroom: 1, wine: 1 }, 68, 45, ['香', '醇'], 3, '#a07040'),
+  R('beggarchicken','叫化雞',    '雲澤', '燒烤', { chicken: 1, mushroom: 1, wine: 1 }, 86, 45, ['香', '醇'], 4, '#a07040'),
   R('zongzi',      '鹹肉粽',     '雲澤', '點心', { glutinous: 1, pork: 1, bamboo: 1 }, 30, 30, ['香'], 2, '#7a9a4a'),
   R('nuerhong',    '女兒紅',     '雲澤', '茶酒', { glutinous: 1, wine: 1, sugar: 1 }, 48, 4, ['醇', '甜'], 3, '#b86a30'),
   // —— 蒼嶺 ——
@@ -219,16 +219,17 @@ const START_RECIPES = ['noodle', 'friedrice', 'greens', 'tofusoup', 'tea', 'bun'
 //   四級 20000 文、石材 40、名聲 1800 → 25000、50、2000。天數在 v115pace.js 的 INN115
 // v245（作者 2026-12-31「也一起調高」）：升級的名聲 150／500／2000／4000／5500 → 180／700／2200／4400／5700，祕境和採集地的名聲也一起調（legends.js、abyss.js、heaven.js、v92gather.js）。
 //   算法跟客棧評價一樣（chronicle.js 開頭）：試玩那一輪哪一天達到原本的門檻，就看踢館和包場都達標時同一天會有多少名聲
+// v246（作者 2027-01-01「升第三階名聲需求+200 第四階+500 第五階+800 第六階+1200」）：700／2200／4400／5700 → 900／2700／5200／6900，第二級 180 不變
 // v163（作者 2026-12-20）：灶台一、二級 1 個，三、四級 2 個，五、六級 3 個（掌勺的人數上限跟著灶台走）
 const INN_LEVELS = [
   null,
   { name: '簡陋小店', tables: [2, 2, 2],                   menu: 4, rooms: 2, stoves: 1, plots: 2, cost: 0,     rep: 0,    stone: 0,  roomPrice: 30 },
   { name: '溫馨食肆', tables: [2, 2, 2, 2],                menu: 5, rooms: 3, stoves: 1, plots: 4, cost: 1500,  rep: 180,  stone: 8,  roomPrice: 45 },
-  { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 700,  stone: 20, roomPrice: 60 },
-  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 25000, rep: 2200, stone: 50, roomPrice: 80 },
-  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 50000, rep: 4400, stone: 100, roomPrice: 110 },
+  { name: '熱鬧酒家', tables: [4, 2, 2, 4, 2, 2],          menu: 6, rooms: 4, stoves: 2, plots: 4, cost: 5000,  rep: 900,  stone: 20, roomPrice: 60 },
+  { name: '大客棧',   tables: [4, 2, 4, 4, 2, 2, 4, 2],    menu: 7, rooms: 6, stoves: 2, plots: 6, cost: 25000, rep: 2700, stone: 50, roomPrice: 80 },
+  { name: '天下名樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4], menu: 8, rooms: 8, stoves: 3, plots: 6, cost: 50000, rep: 5200, stone: 100, roomPrice: 110 },
   // v20：二周目起才能擴建的第六級（作者 2026-12-22 由三周目提早）；一樓擺不下的桌子放在二樓（畫面可以切換一樓／二樓）
-  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 5700, stone: 100, roomPrice: 150, cycle: 2 },
+  { name: '雲來仙樓', tables: [4, 2, 4, 4, 2, 4, 2, 4, 4, 4, 4, 4], menu: 9, rooms: 10, stoves: 3, plots: 8, cost: 150000, rep: 6900, stone: 100, roomPrice: 150, cycle: 2 },
 ];
 // v16：店越大要的人手越多——staff：店裡（掌勺、跑堂、櫃檯、雜役）至少要幾個人；waiter／cleaner：這兩個職位最多幾人
 Object.assign(INN_LEVELS[1], { staff: 3, waiter: 3, cleaner: 2 });
@@ -244,7 +245,7 @@ const ROOM_BUILDS = [{ cost: 600, stone: 15, lv: 2 }, { cost: 1800, stone: 35, l
 
 // v245：後三階 1200／2500／5000 → 1500／4000／8000，跟著客棧評價的二星、三星、五星走（以前九月初就寫「天下第一」，年底卻只有兩顆星）
 const REP_TITLES = [
-  [0, '無名小店'], [180, '小有名氣'], [700, '鎮上名店'], [1500, '遠近馳名'], [4000, '名動一方'], [8000, '天下第一'],
+  [0, '無名小店'], [180, '小有名氣'], [900, '鎮上名店'], [1500, '遠近馳名'], [4000, '名動一方'], [8000, '天下第一'],
 ];
 
 // ---------------- 裝潢 ----------------
@@ -263,6 +264,9 @@ const DECORS = [
   // v163（作者 2026-12-20）：洗碗台，洗碗越來越快（Dish163 讀 wash）
   { id: 'sink',     name: '洗碗台',   cost: 300,   lv: 1, desc: '洗碗速度 +30%',        wash: 0.3,
     up: [{ lv: 3, cost: 1200, desc: '洗碗速度 +60%', wash: 0.6 }, { lv: 5, cost: 3000, stone: 10, desc: '洗碗速度 +70%', wash: 0.7 }, { inn: 6, cost: 8000, stone: 20, desc: '洗碗速度 +100%', wash: 1.0 }] },
+  // v245（作者 2027-01-01「出菜盤可以依照裝潢購買一起成長，最大 10 個」）：出菜口本來 5 個，客棧二級起每一級可以多做一個（Sim.passMax、SCENE.passAt 讀 plates）
+  { id: 'tray',     name: '出菜盤',   cost: 600,   lv: 2, desc: '出菜口 5 → 6 個',      plates: 1,
+    up: [{ lv: 3, cost: 1500, desc: '出菜口 7 個', plates: 2 }, { lv: 4, cost: 4000, desc: '出菜口 8 個', plates: 3 }, { lv: 5, cost: 9000, desc: '出菜口 9 個', plates: 4 }, { inn: 6, cost: 18000, desc: '出菜口 10 個', plates: 5 }] },
   { id: 'lantern',  name: '紅燈籠',   cost: 150,   lv: 1, desc: '來客 +2%',             guests: 0.02,
     up: [{ lv: 2, cost: 250, desc: '來客 +4%，滿意度 +0.5', guests: 0.04, sat: 0.5 }, { lv: 4, cost: 400, desc: '來客 +5%，滿意度 +1', guests: 0.05, sat: 1 }, { inn: 6, cost: 1500, desc: '來客 +7%，滿意度 +1.5', guests: 0.07, sat: 1.5 }] },
   { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4,
@@ -639,7 +643,7 @@ const BUSINESS_EVENTS = [
     }),
   },
   {
-    id: 'special', weight: 2,
+    id: 'special', weight: 2, cond: () => Object.keys(G.recipes).length > G.menu.length + 1,   // v245：會做的幾乎都在菜單上的頭幾天不出現
     make: (ctx) => {
       const tag = TAGS[Math.floor(Math.random() * TAGS.length)];
       const r = ctx.findCookable(tag);
@@ -1043,6 +1047,7 @@ const NIGHT_EVENTS = [
     choices: [
       { text: '上前喝止', req: () => x.attr('str') >= 40, reqText: '需要體魄 ≥ 400',
         fn: () => { x.rep(6); return `${x.name}三拳兩腳就把盜墓賊打得連滾帶爬，鏟子和布袋丟了一地，人全跑光了。布袋裡還有東西。（獲得 ${x.treasure()}，名聲 +6）`; } },
+      x.with('shenyan') ? { text: '讓沈硯出面', fn: () => { x.rep(3); return '沈硯繞到後面堵住路，亮出腰牌。盜墓賊看到捕快，腿都軟了，一個都沒跑掉。（名聲 +3）'; } } :   // v245：捕快就在隊伍裡
       { text: '悄悄去報官', fn: () => { x.rep(3); return '你們悄悄退開，去找了官差過來，把盜墓賊逮了個正著。官差還問了你們是哪一家客棧的人。（名聲 +3）'; } },
       { text: '當作沒看見', fn: () => '多一事不如少一事，你們裝作沒看見，從旁邊繞了過去。' },
     ] }) },
@@ -1076,7 +1081,7 @@ const NIGHT_EVENTS = [
         } },
       { text: '下次吧', fn: () => '人太多了，改天再來。' },
     ] }) },
-  { id: 'acrobat', spots: ['market'], weight: 1.5, make: (x) => ({
+  { id: 'acrobat', spots: ['market'], weight: 1.5, cond: () => !/rain|snow/.test(World.wx('market')), make: (x) => ({
     title: '街頭雜耍', text: '噴火、頂碗、走鋼索……雜耍班子每表演完一樣，人群裡就是一陣叫好。',
     choices: [
       { text: '打賞（-10 文）', req: () => x.G.money >= 10, reqText: '銀兩不足', fn: () => { x.money(-10); x.aff(4); return `雜耍班子都在收繩索了，${x.name}還站在原地，伸長了脖子往棚子裡看，捨不得走。（好感 +4）`; } },
@@ -1090,7 +1095,7 @@ const NIGHT_EVENTS = [
         fn: () => { x.booking(2); return `${x.name}把雲來客棧的招牌、飯菜、被褥全都誇了一遍，旅人們商量了一下，說明天就來投宿！（明天投宿旅客 +2）`; } },
       { text: '遞上客棧的名帖', fn: () => { x.booking(1); return '有個人把名帖收進懷裡，說明天會來看看。（明天投宿旅客 +1）'; } },
     ] }) },
-  { id: 'riverlantern', spots: ['river'], weight: 2, make: (x) => ({
+  { id: 'riverlantern', spots: ['river'], weight: 2, cond: () => !/rain|snow/.test(World.wx('river')), make: (x) => ({
     title: '放河燈', text: '溪邊有人在放河燈。河燈一盞接一盞順著水漂過去，拐過彎就看不見了。',
     choices: [
       { text: '一起放一盞', fn: () => { x.aff(6); return `你們各自寫下心願，把河燈放進水裡。你問${x.name}寫了什麼，對方趕緊轉過頭，假裝在數水上的燈。（好感 +6）`; } },
@@ -1100,7 +1105,7 @@ const NIGHT_EVENTS = [
     title: '落水孩童', text: '「救命啊！」溪水裡有個孩子，水面上只看得到兩隻手在拚命拍水！',
     choices: [
       { text: `讓${x.name}下水救人`, req: () => x.attr('speed') >= 25 || x.attr('str') >= 25, reqText: '需要身法 ≥ 250 或體魄 ≥ 250',
-        fn: () => { x.rep(12); x.money(80); x.aff(3); return `${x.name}鞋都沒脫就跳進溪裡，把孩子托上了岸。孩子的爹娘趕了過來，一個抱著孩子哭，一個硬把 80 文塞到你們手裡，推都推不掉。（名聲 +12、80 文、好感 +3）`; } },
+        fn: () => { x.rep(12); x.money(80); x.aff(3); if (x.who === 'shan') return '鐵山站在岸邊，臉一下子就白了。他咬著牙，閉上眼睛，一步一步走進水裡，把孩子舉得高高的走回岸上。孩子的爹娘趕了過來，一個抱著孩子哭，一個硬把 80 文塞到你們手裡。鐵山坐在石頭上，兩條腿抖了好久才停。（名聲 +12、80 文、好感 +3）'; return `${x.name}鞋都沒脫就跳進溪裡，把孩子托上了岸。孩子的爹娘趕了過來，一個抱著孩子哭，一個硬把 80 文塞到你們手裡，推都推不掉。（名聲 +12、80 文、好感 +3）`; } },
       { text: '大聲呼救', fn: () => { x.rep(3); return '附近的漁夫聽見喊聲，趕過來伸出竹篙，把孩子救了起來。（名聲 +3）'; } },
     ] }) },
   { id: 'goldglint', spots: ['river'], weight: 1.5, make: (x) => ({
@@ -1160,7 +1165,7 @@ const LODGER_LINES = {
 
 // 住客交談事件：ctx 由 State.lodgerCtx() 提供
 const LODGER_EVENTS = [
-  { id: 'loan', types: ['scholar'], weight: 3, cond: (x) => !(x.l.look && x.l.look.fig && x.l.look.fig.outfit === 'kid'), make: (x) => ({
+  { id: 'loan', types: ['scholar'], weight: 3, cond: (x) => !(x.l.look && (x.l.look.g === 'f' || (x.l.look.fig && x.l.look.fig.outfit === 'kid'))), make: (x) => ({
     title: '落難書生', text: `${x.l.name}把空錢袋翻過來給你看，臉紅到了脖子：「不瞞您說，在下的盤纏被扒手偷走了……能不能借在下 100 文進京趕考？等在下考中了，一定加倍奉還！」`,
     choices: [
       { text: '借錢給對方（-100 文）', req: () => x.G.money >= 100, reqText: '銀兩不足',
@@ -1194,7 +1199,7 @@ const LODGER_EVENTS = [
         fn: () => { x.money(-100); if (Math.random() < 0.75) x.later(10, { money: 210, text: `${x.l.name}送回了 210 文。` }); else x.later(10, { text: `${x.l.name}的生意賠了，100 文也拿不回來了。` }); return '商人把錢收進袖子裡，笑著說：「掌櫃的果然謹慎。」'; } },
       { text: '不了，謝謝', fn: () => '商人把手收回袖子裡：「那真是可惜了。」' },
     ] }) },
-  { id: 'runaway', types: ['lady'], weight: 3, cond: (x) => !(x.l.look && x.l.look.g === 'm'), make: (x) => ({
+  { id: 'runaway', types: ['lady'], weight: 3, cond: (x) => !(x.l.look && (x.l.look.g === 'm' || x.l.look.n === '丫鬟')), make: (x) => ({
     title: '逃婚的千金', text: `${x.l.name}絞著手帕，眼眶紅紅的：「家裡要把我嫁給一個連面都沒見過的人……能不能讓我在這裡多躲幾天？」`,
     choices: [
       { text: '讓對方安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。一家人關起門談了半個時辰，出來的時候，家裡的人答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她擦了擦眼淚，又哭又笑：「謝謝掌櫃！」（多收房錢 ${U.n(paid)} 文）`; } },
@@ -1262,7 +1267,7 @@ const LODGER_EVENTS = [
   { id: 'ghoststory', types: null, weight: 1, cond: (x) => !x.G.flags.ruinsHint, make: (x) => ({
     title: '古墓傳說', text: `${x.l.name}把燈調暗了才開口，說起鎮外荒山古墓的事。聽說墓裡埋著前朝將軍的寶物，晚上還有人看見鬼火……`,
     choices: [
-      { text: '聽完這個故事', fn: () => { x.G.flags.ruinsHint = true; x.sat(5); return '（夜間探索時，可以前往「荒山古墓」探險了）'; } },
+      { text: '聽完這個故事', fn: () => { x.G.flags.ruinsHint = true; x.sat(5); const no = AreaMemo.lack('tomb'); return no ? `（荒山古墓${no}，才去得了）` : '（夜間探索時，可以前往「荒山古墓」探險了）'; } },
     ] }) },
 ];
 

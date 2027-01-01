@@ -1466,7 +1466,7 @@ const CLIMATE = {
 };
 // v235：露天的樓層各會飄什麼。r 跟著鎮上下雨下雪、l 花瓣、螢火、落葉跟著季節、c 終年積雪的山上（鎮上下雨，那裡下的是雪）
 //   礦坑、墓室、水底當然不飄；摘星台在雲海上面、流霞仙島遠在海外，都不跟著鎮上的天氣
-const WORLD_OUTDOOR = {}; for (const [k, ids] of [['rl', 'market mk_gate mk_dock river q1 g1 g2 g3 g4 f1 f2 f3 f4 f5 j4b'], ['r', 'h1 h2 h2b h3 h4 gx3'], ['rc', 'j1 j2 j2b j3 j4']]) for (const id of ids.split(' ')) WORLD_OUTDOOR[id] = k;
+const WORLD_OUTDOOR = {}; for (const [k, ids] of [['rl', 'market mk_gate mk_dock river q1 g1 g2 g3 g4 f1 f2 f3 f4 f5 j4b'], ['r', 'h1 h2 h2b h3 h4 h4b h5 gx3'], ['rc', 'j1 j1b j2 j2b j3 j4']]) for (const id of ids.split(' ')) WORLD_OUTDOOR[id] = k;
 
 const World = {
   on() { return typeof G !== 'undefined' && G && G.weather != null; },
@@ -1545,14 +1545,11 @@ const World = {
     try { const out = re0.apply(this, arguments); return typeof out === 'string' ? `${out}（${c.name}）` : out; } finally { loc.loot = keep; }
   }, State);
   // —— 畫面：戶外的地點跟著天氣、季節飄東西 ——
-  const dr0 = Layers.below('Explore.draw', 'v26world', Explore);
-  Layers.add('Explore.draw', 'v26world', function (g) {
-    const out = dr0.apply(this, arguments);
+  // 雨（w 是 'rain'）、雪（'snow'）；晴天照季節 s 飄花瓣、螢火、落葉（-1 就什麼都不飄）。夜探和劇情地點（art-07 的 Stage140.drawMap）都用這一支
+  World.fall = (g, w, s) => {
+    const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+    g.save();
     try {
-      const r = Explore.run, fid = r && !r.arena && World.on() && r.fi >= 0 ? (Explore.floorDef() || {}).id : null, kind = WORLD_OUTDOOR[fid]; if (!kind) return out;
-      const t = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000, w = World.wx(fid), s = kind.includes('l') ? State.season() : -1;
-      const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-      g.save();
       if (w === 'rain') {
         g.fillStyle = 'rgba(20,30,60,.16)'; g.fillRect(0, 0, 320, 180);
         // 遠的雨絲細又淡，近的長又亮，順著同一個方向斜斜地下
@@ -1568,7 +1565,14 @@ const World = {
       else if (s === 1) { for (let i = 0; i < 12; i++) { const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + i * 2.1)); g.fillStyle = `rgba(200,255,140,${a.toFixed(2)})`; const x = rnd(i, 1) * 320 + Math.sin(t * 0.5 + i) * 10, y = 60 + rnd(i, 2) * 100 + Math.cos(t * 0.7 + i * 1.7) * 6; g.fillRect(Math.round(x), Math.round(y), 1, 1); } }
       else if (s === 2) { for (let i = 0; i < 12; i++) { g.fillStyle = rnd(i, 5) > 0.5 ? 'rgba(220,140,50,.9)' : 'rgba(200,90,40,.9)'; const y = (rnd(i, 2) * 180 + t * (16 + rnd(i, 3) * 10)) % 180, x = (rnd(i, 1) * 320 + t * 20 + Math.sin(t * 1.4 + i) * 10) % 320; g.fillRect(Math.round(x), Math.round(y), 2, 2); } }
       else if (s === 3) { g.fillStyle = 'rgba(200,215,240,.08)'; g.fillRect(0, 0, 320, 180); }
-      g.restore();
+    } finally { g.restore(); }
+  };
+  const dr0 = Layers.below('Explore.draw', 'v26world', Explore);
+  Layers.add('Explore.draw', 'v26world', function (g) {
+    const out = dr0.apply(this, arguments);
+    try {
+      const r = Explore.run, fid = r && !r.arena && World.on() && r.fi >= 0 ? (Explore.floorDef() || {}).id : null, kind = WORLD_OUTDOOR[fid]; if (!kind) return out;
+      World.fall(g, World.wx(fid), kind.includes('l') ? State.season() : -1);
     } catch (e) { Dbg.err(e); }
     return out;
   }, Explore);

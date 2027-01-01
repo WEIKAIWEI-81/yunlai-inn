@@ -143,9 +143,9 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
       h = h.replace(/<div class="collect collect2 locked">[\s\S]*?<\/div>/, '')
         .replace(/<h3>夥伴的專屬支線[\s\S]*?<\/h3>/, '').replace(/<h3>共同支線[\s\S]*?<\/h3>/, '');
       // 按鈕旁的小字：只留數字，放進按鈕裡
-      h = h.replace(/(<button class="btn" data-act="bestiary">[^<]*)<\/button><small>已收集 (\d+)／(\d+)[^<]*<\/small>/, '$1 <small>$2/$3</small></button>')
+      h = h.replace(/(<button class="btn" data-act="bestiary">[^<]*)<\/button><small>已收集 (\d+)[／\/](\d+)[^<]*<\/small>/, '$1 <small>$2/$3</small></button>')
         .replace(/(<button class="btn" data-act="journal">[^<]*)<\/button><small>[\s\S]*?<\/small>/, '$1</button>')
-        .replace(/(<button class="btn" data-act="gallery">[^<]*)<\/button><small>已解鎖 (\d+)／(\d+)[^<]*<\/small>/, '$1 <small>$2/$3</small></button>');
+        .replace(/(<button class="btn" data-act="gallery">[^<]*)<\/button><small>已解鎖 (\d+)[／\/](\d+)[^<]*<\/small>/, '$1 <small>$2/$3</small></button>');
       // 「還有 N 段故事尚未開始」移到支線最後
       const side = h.indexOf('<h3>支線'), love = h.indexOf('<h3>感情線');
       if (side >= 0 && love > side) {
@@ -566,7 +566,7 @@ if (typeof Explore !== 'undefined') {
     const top = body0 ? body0.scrollTop : 0;
     UI.modal(`<h2>帶誰去${a.name}？</h2>
       <div class="p33">${P33.notes(a)}${team}${set}
-      ${ids.length ? `<div class="p33-auto"><b class="p33-h">夥伴<small>同行 ${sel.length}／${max}</small></b><button class="fchip" data-act="mate217">幫我挑</button>${Wear217.btnHTML('fchip')}</div>` : ''}<div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div></div>`,
+      ${ids.length ? `<div class="p33-auto"><b class="p33-h">夥伴<small>同行 ${sel.length}/${max}</small></b><button class="fchip" data-act="mate217">幫我挑</button>${Wear217.btnHTML('fchip')}</div>` : ''}<div class="p33-list">${ids.map(card).join('') || '<p class="hint">沒有能同行的夥伴</p>'}</div></div>`,
       [{ text: '返回', fn: () => Explore.openAreas() }, { text: `出發 ▶（${sel.length ? sel.map(id => State.name(id)).join('、') : '獨自'}${warpTo ? `・直達第 ${warpTo + 1} 層` : ''}）`, cls: 'primary', disabled: low, fn: () => Explore.begin(areaId, sel, warpTo) }],
       { wide: true, cls: 'p33-box' + (again ? ' p33-again' : '') });
     if (typeof document === 'undefined') return;

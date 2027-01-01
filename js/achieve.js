@@ -47,7 +47,7 @@ const Collect2 = {
   done() { const it = Collect2.items(); return it.length > 0 && it.every(i => i.have >= i.total); },
   html() {
     const it = Collect2.items(), all = it.length > 0 && it.every(i => i.have >= i.total);
-    return `<details class="collect collect2" ${all ? 'open' : ''}><summary>📜 萬象之卷 ${all ? '・<b>萬象歸一！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 種圖鑑收齊`}</summary>
+    return `<details class="collect collect2" ${all ? 'open' : ''}><summary>📜 萬象之卷${all ? '・<b>萬象歸一！</b>' : `・${it.filter(i => i.have >= i.total).length}/${it.length} 種圖鑑收齊`}</summary>
       <div class="col-grid">${it.map(i => `<button class="col-item ${i.have >= i.total ? 'ok' : ''}" data-act="dx128tab" data-k="${i.key}"><b>${i.name}</b><span>${i.have}/${i.total}</span><i style="width:${Math.round(i.have / Math.max(1, i.total) * 100)}%"></i></button>`).join('')}</div></details>`;
   },
 };

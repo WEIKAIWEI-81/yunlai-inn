@@ -23,6 +23,9 @@ Object.assign(ENEMIES, {
   xiacarp:     { name: '躍瀑金鯉', spr: 'dog',    L: 86,  tags: ['beast', 'spirit'], atk: 1.1, drop: ['goldcarp', 0.15], pal: { o: '#2a0e08', a: '#f0a030', b: '#c86a18', c: '#ff6a7a', e: '#1a0808', w: '#fff0d0', y: '#ffd870' } },
   deepeel:     { name: '吞舟海鰻', spr: 'lizard', L: 119, tags: ['beast'], atk: 1.1, hp: 1.1, drop: ['dragonkelp', 0.12], pal: { o: '#02060a', a: '#1e3a48', b: '#0e2028', c: '#60f0d0', e: '#fff060', w: '#c8e8f0' } },
   maskshade:   { name: '無面伶影', spr: 'ghost',  L: 132, tags: ['spirit'], def: 1.1, drop: ['jinghua', 0.12], pal: { o: '#0a0610', a: '#f0ecf4', b: '#2a1a3a', c: '#6a3a8a', e: '#3a1a3a', h: '#c8b8d0', r: '#c83a5a', w: '#e8e0f0' } },
+  // v245：孤峰劍冢、摘星台多出來的那一層
+  irongoat:    { name: '鐵角岩羊', spr: 'dog',    L: 63,  tags: ['beast'], atk: 1.1, hp: 1.05, def: 1.1, drop: ['lamb', 0.3], pal: { o: '#10131c', a: '#c8ccd4', b: '#8b93a2', c: '#5e6676', e: '#ffc040', k: '#6c7688', w: '#f2f5fa', y: '#a8b2c4' } },
+  lampdoll:    { name: '掌燈星偶', spr: 'soldier', L: 71, tags: ['stone'], atk: 1.05, hp: 1, def: 1.1, pal: { o: '#0c0a1e', a: '#3a3f84', b: '#262a5e', c: '#8a5040', e: '#ffe890', h: '#eccaa0', k: '#16142e', r: '#e08c70', w: '#fff6d0', y: '#d8b050' } },
   clockturtle: { name: '負漏玄龜', spr: 'golem',  L: 198, tags: ['stone', 'spirit'], c3: true, _v31: true, def: 1.25, hp: 1.1, atk: 0.9, drop: ['cloudtea', 0.15], pal: { o: '#0a0c08', a: '#4a6a5a', b: '#2a3a30', c: '#c89a48', e: '#ffe8a0', w: '#a0d8ff' } },
 });
 if (typeof C3_ENEMIES !== 'undefined' && !C3_ENEMIES.includes('clockturtle')) C3_ENEMIES.push('clockturtle');
@@ -34,12 +37,14 @@ if (typeof BESTIARY_INFO !== 'undefined') Object.assign(BESTIARY_INFO, {
   xiacarp: '逆著飛霞瀑往上跳的金鯉。傳說跳得上瑤池的那一條會化成蛟，所以誰擋在前面，牠們就撞誰。',
   deepeel: '住在鯨骨裡的大海鰻，身子能把整條迴廊繞一圈。那頭巨鯨的骨頭，就是牠一口一口啃乾淨的。',
   maskshade: '戲台上的影子，戴著一張沒有五官的面具。牠演誰，面具上就會慢慢長出誰的臉。',
+  irongoat: '住在孤峰上的岩羊，草不夠吃，就去啃鐵索上的鏽，啃久了，角也長成了鐵的。橋那麼窄，牠走在上面從來不讓路。',
+  lampdoll: '星官留下來的木偶，每天晚上提著燈，把殿裡的燈一盞一盞點起來。看到有人走進來，就當成是來偷星星的。',
   clockturtle: '背著一只銅漏壺的老龜，一步一滴，替天闕記著日子。走得雖然慢，日子卻一天也沒有記錯過。',
 });
 if (typeof ENEMY_STATUS !== 'undefined') Object.assign(ENEMY_STATUS, { starmoth: 'weak', maskshade: 'seal' });
 
 // ---------- 新妖物的造型 ----------
-if (typeof MON_FORM !== 'undefined') Object.assign(MON_FORM, { gearspider: 'spider', swordcrow: 'crow', wardrum: 'drum', xiacarp: 'carp', maskshade: 'mask', deepeel: 'eel', starmoth: 'moth', clockturtle: 'clockturtle' });
+if (typeof MON_FORM !== 'undefined') Object.assign(MON_FORM, { gearspider: 'spider', swordcrow: 'crow', wardrum: 'drum', xiacarp: 'carp', maskshade: 'mask', deepeel: 'eel', starmoth: 'moth', clockturtle: 'clockturtle', irongoat: 'goat245', lampdoll: 'lampdoll245' });
 (function () {
   if (typeof MonArt === 'undefined') return;
   const FLY = ['moth', 'mask'], fl0 = Layers.below('MonArt.flying', 'v39floors', MonArt);
@@ -85,16 +90,31 @@ const FLOORS39 = {
     enemies: [['clockturtle', 1], ['skyguard', 0], ['thunderroc', -1]], special: {} } },
 };
 const INS39 = {};   // 祕境 → 補上那一層的位置（＝原本頭目那一層的位置）
+// v245（作者 2027-01-01「劍心崖跟摘星台的前面，再穿插一張圖，讓秘境長度合理」）：第一層和第二層之間再插一層，兩座都變成五層
+//   接在 FLOORS39 那一層插好以後；舊存檔走過第二層的，層數往後挪一層（Floors39.fix，只做一次）。圖在 art-10 的 v245floor，路上的事件在 story-12 的 v245floorev
+const FLOORS245 = {
+  sword: { after: 'j1', f: { id: 'j1b', name: '鐵索寒橋', lv: 63, nodes: 3, ambush: 0.2,
+    desc: '兩座山峰中間只拉著四條鐵索，上面鋪著結了霜的木板。鐵索上掛滿了斷劍，風一吹，整座橋叮叮噹噹地響。',
+    loot: [{ k: 'curio', id: 'sword', p: 0.2 }, { k: 'item', id: 'lamb', p: 0.25, n: [1, 1] }, { k: 'stone', p: 0.35, n: [3, 6] }, { k: 'money', p: 0.3, n: [30, 90] }, { k: 'potion', id: 'salve', p: 0.12, n: [1, 1] }],
+    enemies: [['irongoat', 63], ['swordwisp', 61], ['swordghost', 62]], special: {} } },
+  star: { after: 'x1', f: { id: 'x1b', name: '司星廢殿', lv: 71, nodes: 3,
+    desc: '古道頂端的一座大殿，屋頂塌了一半，星光直接照在地上。牆上是一格一格的小抽屜，每一格都寫著一顆星星的名字。',
+    loot: [{ k: 'item', id: 'tea', p: 0.3, n: [1, 2] }, { k: 'item', id: 'osmanthus', p: 0.2, n: [1, 1] }, { k: 'curio', id: 'inkstone', p: 0.15 }, { k: 'curio', id: 'crystal', p: 0.15 }, { k: 'potion', id: 'salve', p: 0.12, n: [1, 1] }],
+    enemies: [['lampdoll', 71], ['starfox', 69], ['jaderabbit', 70]], special: {} } },
+};
+const INS245 = {};   // 祕境 → 這一層插在第幾個
 const Floors39 = {
   floorsOf(area) { return area === 'yunque' ? (typeof YUNQUE !== 'undefined' && YUNQUE ? YUNQUE.floors : null) : (DUNGEONS[area] && DUNGEONS[area].floors); },
   bossIndex(floors, ev) { return floors.findIndex((x) => Object.values(x.special || {}).includes(ev)); },
   // 舊存檔：走過原本頭目那一層的，層數往後挪一層
   fix(g) {
-    if (!g || g._floors39) return g;
-    const D = g.dungeon;
-    if (D && D.reach) for (const a in INS39) if ((D.reach[a] || 0) > INS39[a]) D.reach[a] += 1;
-    for (const t of [...(g.teams || []), ...(g.teamPrev || [])]) if (t && INS39[t.area] != null && t.fi >= INS39[t.area]) t.fi += 1;
-    g._floors39 = 1;
+    if (!g || (g._floors39 && g._floors245)) return g;
+    const D = g.dungeon, push = (M) => {
+      if (D && D.reach) for (const a in M) if ((D.reach[a] || 0) > M[a]) D.reach[a] += 1;
+      for (const t of [...(g.teams || []), ...(g.teamPrev || [])]) if (t && M[t.area] != null && t.fi >= M[t.area]) t.fi += 1;
+    };
+    if (!g._floors39) { const M = {}; for (const a in INS39) M[a] = INS39[a] - (INS245[a] != null ? 1 : 0); push(M); g._floors39 = 1; }   // INS39 記的是兩層都插好以後的位置
+    if (!g._floors245) { push(INS245); for (const m of g.tmaps || []) if (m && INS245[m.a] != null && m.f >= INS245[m.a]) m.f += 1; g._floors245 = 1; }   // 藏寶圖也記著第幾層
     return g;
   },
 };
@@ -115,6 +135,12 @@ const Floors39 = {
     fl.splice(i, 0, f);
     INS39[area] = i;
   }
+  const at245 = {};
+  for (const area in FLOORS245) {
+    const S = FLOORS245[area], fl = DUNGEONS[area].floors, i = fl.findIndex((x) => x.id === S.after) + 1; if (i < 1 || fl.some((x) => x.id === S.f.id)) continue;
+    const f = Object.assign({}, S.f); f.cost = Math.round((fl[i - 1].cost + fl[i].cost) / 2);
+    fl.splice(i, 0, f); INS245[area] = i; if (INS39[area] >= i) INS39[area] += 1; at245[DUNGEONS[area].name] = i;
+  }
   if (typeof Bestiary !== 'undefined') Bestiary._where = null;
   if (typeof Explore !== 'undefined') Explore._bossFloor = null;
 
@@ -122,7 +148,9 @@ const Floors39 = {
   const byName = {};
   for (const a in INS39) { const A = a === 'yunque' ? YUNQUE : DUNGEONS[a]; if (A) byName[A.name] = a; }
   const fixText = (s) => (typeof s !== 'string' ? s : s.replace(/「([^」]+)」第 (\d+) 層/g, (m, nm, n) => {
-    const a = byName[nm]; return a && +n - 1 >= INS39[a] ? `「${nm}」第 ${+n + 1} 層` : m;
+    const a = byName[nm]; if (!a) return m;
+    let k = +n - 1; if (k >= INS39[a] - (INS245[a] != null ? 1 : 0)) k++; if (INS245[a] != null && k >= INS245[a]) k++;   // 先補頭目前面那一層，再補 v245 那一層
+    return `「${nm}」第 ${k + 1} 層`;
   }));
   if (typeof QUESTS !== 'undefined') for (const q of QUESTS) for (const st of q.steps || []) {
     for (const k of ['text', 'hint']) {
@@ -142,7 +170,7 @@ const Floors39 = {
   const mg0 = Layers.below('State.migrate', 'v39floors', State);
   if (mg0) Layers.add('State.migrate', 'v39floors', function (g) { const out = mg0.apply(this, arguments); try { Floors39.fix(out || g); } catch (e) { Dbg.err(e); } return out; }, State);
   const ng0 = Layers.below('State.newGame', 'v39floors', State);
-  if (ng0) Layers.add('State.newGame', 'v39floors', function () { const g = ng0.apply(this, arguments); if (g) g._floors39 = 1; return g; }, State);
+  if (ng0) Layers.add('State.newGame', 'v39floors', function () { const g = ng0.apply(this, arguments); if (g) g._floors39 = g._floors245 = 1; return g; }, State);
 })();
 
 ;
