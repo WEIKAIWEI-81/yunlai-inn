@@ -1973,6 +1973,8 @@ UI.onAct(['mkt152', 'mkt152r', 'mkt152clear'], function (a, ds, el) {
 //  ・夜裡住客的抉擇（UI.choiceEvent）也一樣演；頭目事件（要放頭目提示）、無頭測試、營業中的突發事件照舊用視窗
 //  ・這幾段對話不另外記進劇情紀錄（v42talk 的 evWrap 已經整段記了）
 //  ・畫面上的人：art-08.js 的 Act159
+//  ・2027-01-02（作者「夜市裡的陸小七跟加入的陸小七，服裝好像不太一樣」）：事件寫 who: { 少年: 'xiaoqi' }，這個路人其實就是那位夥伴，長相用他本人的；
+//    名牌先寫「少年」，他自己說出名字以後才換成名字
 const NPC159 = [
   // [比對的字, 客人類型, 挑哪一種樣子]。look 是指定的樣子；類型寫 'none' 的不是看得到臉的人，他們的話留在旁白裡
   [/聲音|倒影|碎片|白狐|亡兵|亡魂|[它牠](?!們)/, 'none', {}],
@@ -2021,6 +2023,8 @@ const Talk159 = {
   // 路人的樣子：同一段事件裡同一個稱呼用同一張臉
   npc(label, type, want) {
     if (Talk159.cache[label]) return Talk159.cache[label];
+    const real = Talk159.who && Talk159.who[label];
+    if (real) return (Talk159.cache[label] = { name: label, look: LOOKS[real], real });
     let look = null;
     try {
       const T = GUEST_TYPES[type];
@@ -2177,7 +2181,11 @@ const Talk159 = {
       if (!who) { nar += p.raw; continue; }
       nar = Talk159.trimLead(nar);
       flush();
-      for (const q of Talk159.pages(p.q)) out.push([who, q]);
+      for (const q of Talk159.pages(p.q)) {
+        const nm = who.real && COMPANIONS[who.real].name;   // 還沒報名字的夥伴：說出名字的那一句起，名牌換成名字
+        if (nm && who.name !== nm && q.includes(nm)) who = Talk159.cache[who.name] = Object.assign({}, who, { name: nm });
+        out.push([who, q]);
+      }
       prev = who; if (who !== 'player') np = who;
     }
     flush();
@@ -2193,7 +2201,7 @@ const Talk159 = {
   quiet(lines) { try { if (Talk42.skip) Talk42.skip.add(lines); } catch (e) { Dbg.err(e, 'Talk159.quiet'); } return lines; },
   // o.sp：夜裡住客的事件，「他」找不到人時就是這位住客
   play(ev, done, o) {
-    Talk159.cache = {}; Talk159.sp = (o && o.sp) || null; Talk159.last = null;
+    Talk159.cache = {}; Talk159.sp = (o && o.sp) || null; Talk159.last = null; Talk159.who = ev.who || null;
     // v233：寫了 acts 的事件（瑤池星影）整段在走位舞台上演，演完才執行第一個選項
     if (ev.acts) {
       Stage140.reset(); Stage140.out = true;

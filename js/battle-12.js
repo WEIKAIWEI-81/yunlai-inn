@@ -90,7 +90,7 @@ const BOSS245 = {
   },
   // A 每一輪攻擊的倍率、soft 比較好打穿幾倍（BOSS117.SOFT），2027-01-01 用全戰鬥模擬器調過（隊伍比起點高五級，大約贏一半）
   T: {
-    whiteape: { A: { 1: 0.82, 2: 0.82, 3: 1.05, 4: 1.39 }, ing: 'fengcha', tk: 'chasui', bgm: 'swordsoul', aura: '#f0d890', adds: ['teamonkey', 'sheathling'], ab: ['cheer', '折了一根茶枝丟給%s'], sk: '敲鞘喚猴',
+    whiteape: { A: { 1: 0.82, 2: 0.82, 3: 1.05, 4: 1.39 }, ing: 'fengcha', tk: 'chasui', song: '白眉老猿', syn: 'swordsoul', aura: '#f0d890', adds: ['teamonkey', 'sheathling'], ab: ['cheer', '折了一根茶枝丟給%s'], sk: '敲鞘喚猴',
       mi: { name: '快枝', tip: '白眉老猿的樹枝快得只看得見影子，每回合會打兩下。' }, fury: '這碗要涼了。快走。',
       move: { name: '千鞘歸一', kind: 'pierce', look: '樹上的鞘一把接一把響了起來。老猿把樹枝收到腰間，膝蓋彎了下去。', desc: '用樹枝使出那位劍客最得意的一劍，護體也擋不住，被刺中的人有一陣子放不出招式。', icon: ['m_onesword', ['#c8a060', '#5c3a1c', '#fff4d0']] },
       ph: { tf: '把鬍子往肩後一甩，從樹上摘下一把劍，拔了出來', line: '他說，不准再拿劍。……他在路上，看不到。', aura: { k: ['blade', 'spark'], c: ['#f0d890', '#5c7c3c', '#ffffff'] } },
@@ -99,7 +99,7 @@ const BOSS245 = {
         hurt: ['唔。手，很穩。', '這一下，像他。'], rage: ['不准看後面！', '（老猿一拍樹幹，滿樹的鞘都響了）'], low: ['再，擋一下。再一下。', '（牠退到樹根前面，還是不肯讓開）'],
         charge: ['（牠把樹枝橫在膝蓋前面，閉上眼睛）'], stun: ['（手一抖，茶碗掉在地上）'], evade: ['急什麼。'], summon: ['小的們，茶先放下。'],
         die: ['……好。不擋了。'], flee: ['下次，別再來了。'] } },
-    gloomkite: { A: { 1: 0.7, 2: 0.7, 3: 1.08, 4: 1.68 }, ing: 'yunrong', tk: 'fengxian', bgm: 'qianhui', aura: '#9c98e0', adds: ['papswallow', 'centikite'], ab: ['poison', '沾到了舊紙上的毒墨！'], sk: '收線',
+    gloomkite: { A: { 1: 0.7, 2: 0.7, 3: 1.08, 4: 1.68 }, ing: 'yunrong', tk: 'fengxian', song: '萬言紙鳶', syn: 'qianhui', aura: '#9c98e0', adds: ['papswallow', 'centikite'], ab: ['poison', '沾到了舊紙上的毒墨！'], sk: '收線',
       mi: { name: '無根之風', tip: '萬言紙鳶全是紙做的，刀劍還沒碰到，風就先把它帶開了。' }, fury: '『不等了。』『不等了！』',
       move: { name: '萬言壓身', kind: 'curse', look: '幾百張狀子上的字一個一個亮了起來，開始往你們身上貼。', desc: '一百年沒有人收的狀子全貼到你們身上，被貼到的人有一陣子放不出招式。', icon: ['m_萬言掃雲', ['#a8a0e8', '#6c64a8', '#ffffff']] },
       ph: { tf: '胸口那塊空白裂開了，底下露出一層又一層更舊的紙', line: '『等一下。』『等一下。』『再等一下。』', aura: { k: ['mist', 'wisp', 'shard'], c: ['#9c98e0', '#2c2848', '#f0f0ff'] } },
@@ -108,7 +108,7 @@ const BOSS245 = {
         hurt: ['（一張紙掉下來，上面寫著「求大人看一眼」）', '（竹骨斷了一根，它拿舊線纏兩圈，又撐了起來）'], rage: ['『呈上去了！』『呈上去了！』', '『小孩子不要吵！』'], low: ['『有沒有人，在看？』'],
         charge: ['（幾百張紙全往後收，收成了細細的一束）'], stun: ['（線纏住了，在半空中轉圈）'], evade: ['（翻了個身，從刀口旁邊飄過去）'], summon: ['（遠處的樹林裡，又飛起來了幾隻）'],
         die: ['（風停了。紙一張一張鬆開來）'], flee: ['『明天再來。』'] } },
-    facemaster: { A: { 1: 0.71, 2: 0.71, 3: 1.42, 4: 1.23 }, ing: 'xiyuanou', tk: 'banzhui', bgm: 'qianhui', aura: '#e0a8ff', adds: ['shadowwu', 'sleeverobe'], ab: ['heal', '替%s補上一張新的臉'], sk: '催場',
+    facemaster: { A: { 1: 0.71, 2: 0.71, 3: 1.42, 4: 1.23 }, ing: 'xiyuanou', tk: 'banzhui', song: '千面班主', syn: 'qianhui', aura: '#e0a8ff', adds: ['shadowwu', 'sleeverobe'], ab: ['heal', '替%s補上一張新的臉'], sk: '催場',
       mi: { name: '越唱越急', tip: '戲唱得越久，千面班主的鑼鼓就越急，攻擊力也跟著往上加。' }, fury: '鼓皮要打破了！快，把這一折打完！',
       move: { name: '大軸', kind: 'storm', hits: 6, mul: 0.43, verb: '換上一張臉打了過來', verb2: '又換了一張臉打過來', look: '鑼鼓越敲越快，他手上一次拿起了六張臉。', desc: '一口氣演完六個人的戲，每一張臉都要打上一下。', icon: ['m_manymasks', ['#e0b048', '#4c3470', '#ffffff']] },
       ph: { tf: '把臉上的面具一張一張摘下來，底下還是面具', line: '鑼鼓不准停！後面還有人沒有走！', aura: { k: ['wisp', 'bubble', 'spark'], c: ['#e0a8ff', '#3894cc', '#fff4c0'] } },
@@ -117,7 +117,7 @@ const BOSS245 = {
         hurt: ['好！這一下才像打架！', '（臉上裂了一張，他換了下一張）'], rage: ['不夠狠！船夫哪有這樣手軟的！', '（戲台底下的水，跟著鑼鼓一起跳）'], low: ['這張臉……是誰的來著……'],
         charge: ['（他走了一個圓場，站到戲台正中央）'], stun: ['（忘詞了）'], evade: ['這一步，戲裡有的。'], summon: ['跑龍套的，上！'],
         die: ['好。這一折……打完了。'], flee: ['客官慢走，明晚請早。'] } },
-    oldclam: { A: { 1: 0.95, 2: 0.95, 3: 0.95, 4: 1.45 }, soft: { 1: 1.9, 2: 1.9, 3: 1.9, 4: 1.5 }, ing: 'yueyagua', tk: 'shenzhu', bgm: 'xiadragon', aura: '#d0b8f0', adds: ['sandfennec', 'glassscorp'], ab: ['heal', '吐了一口霧蓋在%s身上'], sk: '影子市集',
+    oldclam: { A: { 1: 0.95, 2: 0.95, 3: 0.95, 4: 1.45 }, soft: { 1: 1.9, 2: 1.9, 3: 1.9, 4: 1.5 }, ing: 'yueyagua', tk: 'shenzhu', song: '望海老蜃', syn: 'xiadragon', aura: '#d0b8f0', adds: ['sandfennec', 'glassscorp'], ab: ['heal', '吐了一口霧蓋在%s身上'], sk: '影子市集',
       mi: { name: '千年老殼', tip: '老蜃的殼很厚，刀劍很難打進去。殼被敲開以後，過幾回合又會合起來。', brk: '，殼被撬開了一條縫', re: '%s把殼又合了起來。' }, fury: '天要亮了。……再陪吾坐一會兒。',
       move: { name: '海市重樓', kind: 'ward', rounds: 3, look: '牠張開殼，吐出好長好長的一口氣，城門、城牆一層一層升了起來。', desc: '一座城擋在牠前面，打上去的力道會被吃掉一大半；樓蓋好以後整座壓下來，牠自己也補回一些生命。', icon: ['m_吐樓', ['#d0b0f0', '#9080c0', '#fff4d0']] },
       ph: { tf: '把殼完全打開了，裡面亮著一顆很大的珠子', line: '海走了，船走了。汝等，也要把他們帶走麼？', aura: { k: ['mirage', 'mist', 'bubble'], c: ['#e8c8f0', '#8c7ca0', '#ffe8c0'] } },
@@ -126,7 +126,7 @@ const BOSS245 = {
         hurt: ['殼，裂了一點。不礙事。', '（一陣霧從殼縫裡漏出來，城牆淡了一角）'], rage: ['不准醒！誰都不准醒！', '（整座城晃了一下，又站穩了）'], low: ['霧……快不夠了……'],
         charge: ['（牠深深吸了一口氣，四周的沙都往牠那裡流）'], stun: ['（殼夾到了自己）'], evade: ['汝打中的，是影子。'], summon: ['來客人了。'],
         die: ['……有水的聲音。'], flee: ['不喝水也好。外面，很渴的。'] } },
-    bonekeeper: { A: { 1: 0.66, 2: 0.54, 3: 0.92, 4: 0.85 }, ing: 'guidengjiao', tk: 'yinchengtuo', bgm: 'ferrylord', aura: '#70ffd0', adds: ['paperlad', 'hungryghost'], ab: ['cheer', '往%s的秤盤裡添了一錠鬼銀'], sk: '催債',
+    bonekeeper: { A: { 1: 0.66, 2: 0.54, 3: 0.92, 4: 0.85 }, ing: 'guidengjiao', tk: 'yinchengtuo', song: '稱骨掌櫃', syn: 'ferrylord', aura: '#70ffd0', adds: ['paperlad', 'hungryghost'], ab: ['cheer', '往%s的秤盤裡添了一錠鬼銀'], sk: '催債',
       mi: { name: '銀貨兩訖', tip: '稱骨掌櫃什麼都要算清楚，被刀劍拳腳打中的時候，會把一部分傷害退回來。', refl: '被他照價退了回來' }, fury: '天快亮了，本號要打烊。各位的帳，一次結清！',
       move: { name: '骨重三錢', kind: 'drain', look: '他把長秤舉過頭頂，秤盤裡浮出你們的影子。', desc: '把全隊放上秤盤，秤走大家的生命力，補到自己身上。', icon: ['m_秤桿點命', ['#c4d0dc', '#70ffd0', '#f0d880']] },
       ph: { tf: '撕掉了身上的長衫，底下是一副用當票糊起來的骨架', line: '忘了有什麼不好！老夫當年，第一個當的就是自己！', aura: { k: ['pages', 'flame', 'mist'], c: ['#70ffd0', '#1c5a56', '#f0d880'] } },
@@ -135,7 +135,7 @@ const BOSS245 = {
         hurt: ['壞了本號的東西，照價賠。', '（掉了一根肋骨，他撿起來秤了秤，放進抽屜）'], rage: ['老夫是在做好事！', '（牆上幾千個小抽屜一起打開，又一起關上）'], low: ['帳……對不上了……'],
         charge: ['（他撥了一下算盤，聲音停在最後一顆珠子上）'], stun: ['（秤砣掉在自己的腳上）'], evade: ['差一錢，差一錢。'], summon: ['夥計，送客。'],
         die: ['老夫……叫什麼來著……'], flee: ['想清楚了，隨時再來。'] } },
-    moontoad: { A: { 1: 1.05, 2: 1.11, 3: 1.16, 4: 0.79 }, ing: 'yuegonggui', tk: 'yutuchu', bgm: 'skywolf', aura: '#fff0a0', adds: ['herbrabbit', 'osmansprite'], ab: ['heal', '把嘴裡的月光分了一口給%s'], sk: '招月影',
+    moontoad: { A: { 1: 1.05, 2: 1.11, 3: 1.16, 4: 0.79 }, ing: 'yuegonggui', tk: 'yutuchu', song: '吞月金蟾', syn: 'skywolf', aura: '#fff0a0', adds: ['herbrabbit', 'osmansprite'], ab: ['heal', '把嘴裡的月光分了一口給%s'], sk: '招月影',
       mi: { name: '滿腹月光', tip: '吞月金蟾的肚子裡都是月光，每隔幾回合就會整個吐出來。' }, fury: '嗝。……裝不下了。全都吐給{你}們！',
       move: { name: '吐月', kind: 'blast', look: '牠的肚子越來越亮，亮得看得見裡面有一個彎彎的影子。', desc: '把肚子裡的月光一口氣吐出來，照到的人之後幾回合身上還會一直發冷。', dot: '月光還冷冷地照在身上', col: '#c8d8ff', icon: ['m_eclipse', ['#fff0a0', '#6c4c14', '#ffffff']] },
       ph: { tf: '的肚子脹得更大了，池子裡的月亮又少了一塊', line: '苦的，吾吃了三千年。甜的，再讓吾吃一口。……嗝。', aura: { k: ['bubble', 'ring', 'spark'], c: ['#fff0a0', '#a06c1c', '#ffffff'] } },
@@ -144,7 +144,7 @@ const BOSS245 = {
         hurt: ['（打了一個嗝，吐出一小片月光）', '肚子……不要打肚子……'], rage: ['還要！再多一點！', '（池子裡的水整個鼓了起來）'], low: ['好撐……好撐啊……'],
         charge: ['（牠的腮幫子鼓得跟月亮一樣圓）'], stun: ['（舌頭打結了）'], evade: ['（撲通一聲，跳進水裡又冒出來）'], summon: ['兔子，再搗一臼來！'],
         die: ['嗝——！……啊，輕了。'], flee: ['走了也好。甜的，帶回去吧。'] } },
-    oldbear: { A: { 1: 0.88, 2: 0.63, 3: 0.95, 4: 0.88 }, ing: 'dongcangmi', tk: 'xiongnuan', bgm: 'lavagolem', aura: '#ffd888', adds: ['sleepbadger', 'dozeshroom'], ab: ['cheer', '翻了個身，把%s吵得更清醒'], sk: '叫來夢遊的',
+    oldbear: { A: { 1: 0.88, 2: 0.63, 3: 0.95, 4: 0.88 }, ing: 'dongcangmi', tk: 'xiongnuan', song: '眠山老熊', syn: 'lavagolem', aura: '#ffd888', adds: ['sleepbadger', 'dozeshroom'], ab: ['cheer', '翻了個身，把%s吵得更清醒'], sk: '叫來夢遊的',
       mi: { name: '二十年沒有睡', tip: '老熊熬了二十年，脾氣一回合比一回合大，攻擊力也會一直往上加。' }, fury: '（牠兩隻手一起抓住自己的頭，吼得整座山都在掉石頭）',
       move: { name: '搖山', kind: 'blast', look: '牠站了起來，頭頂到了洞頂，石頭開始一顆一顆往下掉。', desc: '整個身體往地上一坐，石頭砸向全隊，被砸到的人之後幾回合還會一直發疼。', dot: '被石頭砸到的地方還在發疼', col: '#d8b070', icon: ['m_slam', ['#c89860', '#4c3420', '#fff0c0']] },
       ph: { tf: '背上的小松樹整棵抖了起來，眼睛紅得像兩塊炭', line: '（牠吼到一半停下來，回頭聽了聽那幾張床，才把剩下的吼完）', aura: { k: ['ember', 'mist', 'spark'], c: ['#ffd888', '#6c4020', '#c8f0a0'] } },
@@ -153,7 +153,7 @@ const BOSS245 = {
         hurt: ['（牠退了半步，先回頭看了看後面的床）', '（青苔掉了一塊，牠看都沒看）'], rage: ['（牠一掌拍在地上，睡著的野獸全都跳了一下）'], low: ['（牠的眼皮一直往下掉，又硬撐開來）'],
         charge: ['（牠吸了一口氣，滿地的乾草都往牠那邊跑）'], stun: ['（牠站著睡著了一下子）'], evade: ['（牠晃了一下，剛好沒有打到）'], summon: ['（牠一吼，幾隻閉著眼睛的獾搖搖晃晃地走了過來）'],
         die: ['（牠坐了下來，靠著牆，一隻手還擋在床的前面）'], flee: ['（牠沒有追，又走回第一張床，把耳朵貼了下去）'] } },
-    nianbeast: { A: { 1: 1.11, 2: 0.98, 3: 1.69, 4: 1.3 }, ing: 'chennianrou', tk: 'niantongling', bgm: 'wargeneral', aura: '#ffb060', adds: ['crackerling', 'doorgod'], ab: ['cheer', '在%s旁邊放了一串鞭炮'], sk: '叫門',
+    nianbeast: { A: { 1: 1.11, 2: 0.98, 3: 1.69, 4: 1.3 }, ing: 'chennianrou', tk: 'niantongling', song: '年獸', syn: 'wargeneral', aura: '#ffb060', adds: ['crackerling', 'doorgod'], ab: ['cheer', '在%s旁邊放了一串鞭炮'], sk: '叫門',
       mi: { name: '一年兩次', tip: '年獸撞完一次門，馬上又會撞第二次，每回合都會打兩下。' }, fury: '（銅鈴響得很急，天邊已經開始發白）',
       move: { name: '爆竹除舊', kind: 'storm', hits: 6, mul: 0.43, verb: '踩過來的地方炸開了一團火', verb2: '又炸開了一團火', look: '牠用後腳在鹽地上刨了刨，腳底下開始冒火星。', desc: '在廣場上來回狂奔，踩過的地方都會炸開，打在隊伍各處。', icon: ['m_噼啪連響', ['#f05840', '#a02c24', '#fff4c0']] },
       ph: { tf: '全身的紅毛都豎了起來，每一根毛尖上都點著一點火', line: '（銅鈴響了十二下。牠回頭看了看那些關著的門，把頭壓得更低）', aura: { k: ['flame', 'ember', 'spark'], c: ['#ffb060', '#b83430', '#fff0d0'] } },
@@ -178,12 +178,10 @@ const BOSS245 = {
     BOSS_LOOT[id] = () => [`飾品「${TRINKETS[B.tk].name}」`, `${INGREDIENTS[B.ing].name} ×3`, '名聲 +120'];
     // 兵器、防具、飾品照第幾輪給：第一輪三階，第二輪四階，再往後五階
     LOOT52[id] = { get w() { return Math.min(5, 2 + Math.min(3, Cycle.n())); }, get t() { return Math.min(5, 2 + Math.min(3, Cycle.n())); }, get a() { return Math.min(5, 2 + Math.min(3, Cycle.n())); } };
-    // 頭目曲：沒有自己的，借一首氣氛像的
-    if (typeof BGM_BOSS !== 'undefined' && BGM_BOSS[B.bgm]) {
-      const k = 'b_' + id, s = 'b_' + B.bgm;
-      BGM_BOSS[id] = BGM_BOSS[B.bgm]; BGM_TRACKS[k] = BGM_BOSS[id]; BGM_RESTART.push(k);
-      if (typeof SYN_TRACKS !== 'undefined' && SYN_TRACKS[s]) SYN_TRACKS[k] = SYN_TRACKS[s];
-    }
+    // 頭目曲：song 是 BGM 資料夾裡的檔名（2027-01-02 起每一位都有自己的曲子）；程式合成的音樂沒有這八首，借 syn 那位頭目的
+    const k = 'b_' + id, s = 'b_' + B.syn;
+    BGM_BOSS[id] = BGM_TRACKS[k] = B.song; BGM_RESTART.push(k);
+    if (SYN_TRACKS[s]) SYN_TRACKS[k] = SYN_TRACKS[s];
   }
 })();
 
@@ -220,14 +218,14 @@ const HIDE245 = {
   // 首領的生命：等級 → 三個人一起打的時候有多少（docs/頭目血量照等級-2026-12-31.md 那條線，兩個人去是三分之二）
   HP: [[40, 1000], [50, 1700], [58, 2760], [64, 3120], [75, 3640], [86, 4090], [98, 4480], [108, 4760], [112, 4900], [118, 5160], [125, 5520], [134, 5890], [143, 6250], [150, 6560], [160, 7010], [168, 7420], [176, 7930], [180, 8250], [186, 8750], [200, 11600], [212, 13200]],
   A: {
-    ha: { s: 0, main: 'sunpo', host: 'river',  hf: 'river', way: 'map',  gather: ['mist'],   boss: 'whiteape',   ing: 'fengcha',     curio: 'h245_qiao' },
-    hb: { s: 0, main: 'mo', host: 'tomb',   hf: 'g2',    way: 'map',  gather: ['bamboo'], boss: 'gloomkite',  ing: 'yunrong',     curio: 'h245_yuan' },
-    hc: { s: 1, main: 'ruyan', host: 'river',  hf: 'river', way: 'map',  gather: ['creek'],  boss: 'facemaster', ing: 'xiyuanou',    curio: 'h245_piao' },
-    hd: { s: 1, main: 'aishan', host: 'quarry', hf: 'q4',    way: 'camp', mate: ['aishan'], dish: (r) => r.cuisine === '沙海' || !!r.ing.cumin, foe: 'sandfennec', boss: 'oldclam', ing: 'yueyagua', curio: 'h245_ling' },
-    he: { s: 2, main: ['shenyan', 'moyu'], ng: true, host: 'tomb',   hf: 'g3',    way: 'map',  gather: ['creek'],  boss: 'bonekeeper', ing: 'guidengjiao', curio: 'h245_dang' },
-    hf: { s: 2, main: 'tiangu', host: 'fox',    hf: 'f3',    way: 'camp', mate: ['tiangu'], dish: (r) => !!r.ing.osmanthus || !!r.ing.yuegonggui || /桂|月餅/.test(r.name), foe: 'herbrabbit', boss: 'moontoad', ing: 'yuegonggui', curio: 'h245_jiu' },
-    hg: { s: 3, main: 'huiming', host: 'quarry', hf: 'q3',    way: 'map',  gather: ['snow'],   boss: 'oldbear',    ing: 'dongcangmi',  curio: 'h245_tao' },
-    hh: { s: 3, main: 'xueshou', ng: true, host: 'guixu', hf: 'gx1', way: 'camp', mate: ['xueshou'], dish: (r) => (r.tags || []).includes('辣'), foe: 'crackerling', boss: 'nianbeast', ing: 'chennianrou', curio: 'h245_qian' },
+    ha: { s: 0, song: '藏鋒茶谷', main: 'sunpo', host: 'river',  hf: 'river', way: 'map',  gather: ['mist'],   boss: 'whiteape',   ing: 'fengcha',     curio: 'h245_qiao' },
+    hb: { s: 0, song: '紙鳶雲原', main: 'mo', host: 'tomb',   hf: 'g2',    way: 'map',  gather: ['bamboo'], boss: 'gloomkite',  ing: 'yunrong',     curio: 'h245_yuan' },
+    hc: { s: 1, song: '水榭戲園', main: 'ruyan', host: 'river',  hf: 'river', way: 'map',  gather: ['creek'],  boss: 'facemaster', ing: 'xiyuanou',    curio: 'h245_piao' },
+    hd: { s: 1, song: '蜃樓綠洲', main: 'aishan', host: 'quarry', hf: 'q4',    way: 'camp', mate: ['aishan'], dish: (r) => r.cuisine === '沙海' || !!r.ing.cumin, foe: 'sandfennec', boss: 'oldclam', ing: 'yueyagua', curio: 'h245_ling' },
+    he: { s: 2, song: '中元鬼市', main: ['shenyan', 'moyu'], ng: true, host: 'tomb',   hf: 'g3',    way: 'map',  gather: ['creek'],  boss: 'bonekeeper', ing: 'guidengjiao', curio: 'h245_dang' },
+    hf: { s: 2, song: '桂月蟾宮', main: 'tiangu', host: 'fox',    hf: 'f3',    way: 'camp', mate: ['tiangu'], dish: (r) => !!r.ing.osmanthus || !!r.ing.yuegonggui || /桂|月餅/.test(r.name), foe: 'herbrabbit', boss: 'moontoad', ing: 'yuegonggui', curio: 'h245_jiu' },
+    hg: { s: 3, song: '冬眠谷', main: 'huiming', host: 'quarry', hf: 'q3',    way: 'map',  gather: ['snow'],   boss: 'oldbear',    ing: 'dongcangmi',  curio: 'h245_tao' },
+    hh: { s: 3, song: '歲除鹽村', main: 'xueshou', ng: true, host: 'guixu', hf: 'gx1', way: 'camp', mate: ['xueshou'], dish: (r) => (r.tags || []).includes('辣'), foe: 'crackerling', boss: 'nianbeast', ing: 'chennianrou', curio: 'h245_qian' },
   },
 };
 Object.assign(DUNGEONS, {
@@ -661,7 +659,7 @@ if (typeof window !== 'undefined') Object.assign(window, { HIDE245, Hide245, BOS
     for (const k of ['brief', 'full', 'text']) Object.defineProperty(R, k, { get() { return Hide245.tale(id).rumor[k] + (k === 'text' ? Hide245.note(id) : ''); }, set() {}, enumerable: true, configurable: true });
     RUMOR162.PLACE['r245_' + id] = H.host;
     KEY101.skip.push(id); PATH109.SKIP.push(id);
-    BGM_AREA_ALIAS[id] = BGM_AREA_ALIAS[H.host] || H.host;
+    BGM_TRACKS[id] = H.song; SYN_TRACKS[id] = SYN_TRACKS[BGM_AREA_ALIAS[H.host] || H.host];   // 祕境曲：song 是 BGM 資料夾裡的檔名；程式合成的音樂借外面那座祕境的
     BGM_TIER[id] = 2;
   }
   GenderText.add(MAP_RUMORS);

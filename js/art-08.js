@@ -2162,7 +2162,7 @@ const Act159 = {
   // 旁白不寫名字、只寫樣子的人（還沒報上名字的夥伴）；路人的稱呼另外看 NPC159
   MAN: /((?<!其)[他她](?!們)|對方|那人|青年|武將|大漢|船老大|守燈的人|和尚|女子|男子|女人|男人|那雙腳)/g,
   PARTY: /(你們?|妳|同伴|夥伴|大家)/g,
-  keyOf(w) { return typeof w === 'object' ? (w && (w.look || w.stand) && !w.narr ? 'o:' + w.name : null) : w; },
+  keyOf(w) { return typeof w === 'object' ? (w && (w.look || w.stand) && !w.narr ? w.real || 'o:' + w.name : null) : w; },   // real：還沒報名字的夥伴（ui-07 的 Talk159.who）
   lookOf(w) {
     if (!w || w === 'narr' || w === 'player' || w === 'mate') return null;
     if (typeof w === 'object') return w.narr || w.noact ? null : w.look || (w.stand ? w : null);   // noact：人物由別的地方畫（v206 鏡淵的倒影）；stand：會說話的小妖，見 beast
