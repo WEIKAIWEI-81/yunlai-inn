@@ -20,7 +20,7 @@ const BESTIARY_INFO = {
   cavelord: '地底暗河邊的大蜥蜴，體型比人還長，鱗片紅得發黑。',
   crystalgolem: '水晶石窟裡的晶石吸了地氣，自己長出了手腳，走起路來叮叮作響。',
   scorpion: '尾巴長著紫色晶刺的蠍子。被牠螫一下，整條手臂會麻到天亮。',
-  lavalizard: '在熔岩裡游泳的蜥蜴。據說牠吐出的火，能把辣椒烤成「火鳳椒」。',
+  lavalizard: '在熔岩裡游泳的小螭龍。據說牠吐出的火，能把辣椒烤成「火鳳椒」。',
   emberling: '熔岩深淵裡飄蕩的火焰精魂，飄到哪裡，哪裡就燒起來。',
   lavagolem: '岩漿裹著黑曜石，長成了巨人，盤踞在熔岩深淵最深處。',
   // 古墓
@@ -284,10 +284,13 @@ const Bestiary = {
   },
 
   // ---------- 介面 ----------
+  // 精緻畫法的圖先放大兩倍再讓瀏覽器平滑縮到格子裡（網址後面的 #fine 給 extra.css 認），細的地方才不會縮到碎掉
+  FINE: 2,
   sprite(id, scale, dark) {
     const key = id + ':' + scale + (dark ? ':d' : '');
     if (Bestiary.urls[key]) return Bestiary.urls[key];
-    const src = typeof MonArt !== 'undefined' ? MonArt.sprite(id, ENEMIES[id] && ENEMIES[id].boss ? 40 : (Explore.foeW ? Math.max(24, Explore.foeW(id) / 2) : 24), 0) : Explore.enemySprite(id);   // v25：新版怪物貼圖
+    const fine = Ink248.D[id];   // v248：精緻畫法的照牠在戰場上的大小畫；泡在岩漿裡的首領有另一張全身的（full）
+    const src = MonArt.sprite(id, fine ? (fine.full || fine).w / 2 : ENEMIES[id] && ENEMIES[id].boss ? 40 : Math.max(24, Explore.foeW(id) / 2), 0);   // v25：新版怪物貼圖
     // v43：新圖四邊有留白，裁到身體實際的範圍（正方形），圖鑑裡才不會變小
     let sx = 0, sy = 0, sw = src.width;
     if (src.pad43) {
@@ -296,11 +299,11 @@ const Bestiary = {
       for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 >= 0) { sw = Math.min(W, Math.max(base, x1 - x0 + 1, y1 - y0 + 1)); sx = Math.max(0, Math.min(W - sw, Math.round((x0 + x1 + 1 - sw) / 2))); sy = Math.max(0, Math.min(W - sw, Math.round((y0 + y1 + 1 - sw) / 2))); }
     }
-    const k = Math.max(1, Math.round(16 * scale / sw));
+    const k = fine ? Bestiary.FINE : Math.max(1, Math.round(16 * scale / sw));
     return (Bestiary.urls[key] = PX.toURL(sw * k, sw * k, (g, c) => {
       g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
       if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#2a2230'; g.fillRect(0, 0, c.width, c.height); }
-    }));
+    }) + (fine ? '#fine' : ''));
   },
   tagChips(id) { return (ENEMIES[id].tags || []).filter(t => TAG_NAME[t]).map(t => `<span class="bx-tag ${t}">${TAG_NAME[t] || t}</span>`).join(''); },
   card(id) {
@@ -313,11 +316,11 @@ const Bestiary = {
   detail(id) {
     if (!id) return `<div class="bx-detail empty"><p class="hint">點一隻妖物看詳細</p></div>`;
     const e = Bestiary.get(id), d = ENEMIES[id];
-    if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 5, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
+    if (!e) return `<div class="bx-detail"><img class="bx-big" src="${Bestiary.sprite(id, 8, true)}" alt=""><div><h3>？？？</h3><p class="hint">還沒遇過這種妖物。</p></div></div>`;
     const where = Bestiary.where(id).map(w => `${w.name}<small>Lv ${w.lv}</small>`).join('、') || '？？？';
     const MI = d.mechInfo || BOSS_MECH[d.mech], mech0 = d.boss && MI ? `<div class="bx-mech"><b>頭目特性【${MI.name}】</b>${MI.tip}</div>` : '';
     const mech = mech0 + (d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '');   // v16
-    const head = `<img class="bx-big" src="${Bestiary.sprite(id, 5)}" alt="">`;
+    const head = `<img class="bx-big" src="${Bestiary.sprite(id, 8)}" alt="">`;
     if (!e.k) return `<div class="bx-detail">${head}<div><h3>${d.name}${d.boss ? '<span class="bx-boss">頭目</span>' : ''}</h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div><div class="bx-row"><b>出沒</b>${where}</div>${mech}
       <p class="hint">打倒之後才會記下習性與掉落物。</p></div></div>`;

@@ -4756,19 +4756,20 @@ Play140.S.push(...PLAY140);
           [/把那隻布老虎放在桌上/, [onTab('p:g1tiger', 'W')]],
           [/你收下了布老虎/, [['hide', 'p:g1tiger'], ['item', 'player', 'bundle', 2.4], ['droop', 'player', 2]]],
           // 假結局：沙漏之心
-          [/沙漏之心只剩下拾光一個人/, [scene('hourglass_heart', [['shiguang', 118, 160, 'R']], [['seq', ['wait', 0.4], ['droop', 'shiguang', 2]]], 1425)], 'with'],
+          [/沙漏之心只剩下拾光一個人/, [scene('hourglass_heart', [['p:sisui249', 160, 150], ['shiguang', 112, 160, 'R']], [['seq', ['wait', 0.4], ['droop', 'shiguang', 2]]], 1425)], 'with'],
           ...MONO238,
           // 第二次以後的假結局沒有圖：沙漏又自己倒了過來
           [/沙漏又自己倒了過來/, [scene('hourglass_heart', [['shiguang', 134, 160, 'R']], [['quake', 1.4, 2.4], ['flash', '#ffd880', 0.9]], 1425)], 'with'],
           ...ENDS]),
         // v238：戀人出遊演完，轉回來只剩拾光那段獨白的時候（ui-06 的 trip），一亮起來就在沙漏之心
         X(/^十二月初十，子時。(沙漏之心|最後一粒砂)/, 'hourglass_heart', 1425, {}, () => [], [
-          [/沙漏之心只剩下拾光一個人/, flow([['wait', 0.4], ['droop', 'shiguang', 2]]), 'with'],
+          [/沙漏之心只剩下拾光一個人/, flow([['put', 'p:sisui249', { x: 160, y: 150 }], ['wait', 0.4], ['droop', 'shiguang', 2]]), 'with'],
           [/沙漏又自己倒了過來/, [['quake', 1.4, 2.4], ['flash', '#ffd880', 0.9]], 'with'],
           ...MONO238], { open: { shiguang: { x: 124, y: 160, face: 'R' } } }),
         //   走過仙盟或玄冥宗那條路的，獨白前面還有三句講往後的事：先看門口那盞燈籠，說到子時再換過去
         X(/^仙脈(封死了|完全敞開了)/, 'front', 1420, { wx: 'snow' }, () => [], [
-          [/^十二月初十，子時。/, [scene('hourglass_heart', [['shiguang', 124, 160, 'R']], [], 1425)], 'with'],
+          [/^十二月初十，子時。沙漏之心/, [scene('hourglass_heart', [['p:sisui249', 160, 150], ['shiguang', 112, 160, 'R']], [], 1425)], 'with'],   // v249：司歲留下來的東西（art-12）
+          [/^十二月初十，子時。最後/, [scene('hourglass_heart', [['shiguang', 124, 160, 'R']], [], 1425)], 'with'],
           ...MONO238], { open: {} }),
         // 結局畫廊重看：灶房那一幕、除夕的長桌
         X(/^——　[^\n]*・三百文的春天　——/, 'f1', 1310, { wx: 'snow' }, () => [], SG238),

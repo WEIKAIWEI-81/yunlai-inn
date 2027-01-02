@@ -1897,7 +1897,7 @@ for (let j = 0; j < 13; j++) { const e = [6, 7, 7, 8, 8, 8, 8, 7, 7, 6, 6, 5, 5]
     return edge;
   };
   Village141.live.lava = { back: (g, t) => drawFar(g, t) };   // v246：劇情演到這裡，熔岩照樣往下流
-  Nail212.add('q5', { boss: 'lavagolem', look: /往深淵的另一頭看去|底下的地火慢慢靜了下來|地火燒得又穩又白/, sink: /石柱一寸一寸地沉回地裡/, push: /你一走近，手心就燙|倒下來就麻煩了/, to: 208, haul: 4, thud: true, far: drawFar, near: (g, t) => lavaFlow(g, t), seam, still: true });
+  Nail212.add('q5', { boss: 'lavagolem', look: /往深淵的另一頭看去|底下的地火慢慢靜了下來|地火燒得又穩又白/, sink: /石柱一寸一寸地沉回地裡/, push: /你一走近，手心就燙|倒下來就麻煩了/, to: 208, haul: 4, thud: true, far: drawFar, near: (g, t) => { lavaFlow(g, t); End249.heap(g, 'q5', t); }, seam, still: true });   // v249：石魔碎掉以後的那一大堆石頭，鏡頭轉過去的時候跟著背景走
   const pillarDraw = (g, t, s) => {
     const src = nailSrc();
     if (s >= 1) {   // 插好了：碑心的字一明一暗
@@ -2142,17 +2142,17 @@ const Act159 = {
     [/赤兔對著它叫了一聲/, { turn: 1, cry: 1.2, sky: 2 }],
     [/他走在赤兔的東邊/, { out: true }],
   ],
-  // 打倒以後還在場的首領：[旁白, 首領, 怎麼畫]。sink 坐下去幾點（腳藏到地面底下）；bob 一下子沉、一下子冒出來；shut 閉著眼睛；flip 肚子朝天；dx 往旁邊挪幾點；foot 腳踩在哪裡；go 往右邊走出去；turn 背對著你們（寫 [幾秒, 幾秒] 是那一段時間才轉過去）；sinkTo、sec 幾秒裡慢慢沉到那裡；late 晚幾秒才出來；fade 幾秒裡散掉。首領寫 null 就是退下去
+  // 打倒以後還在場的首領：[旁白, 首領, 怎麼畫]。sink 坐下去幾點（腳藏到地面底下）；bob 一下子沉、一下子冒出來；shut 閉著眼睛；flip 肚子朝天；dx 往旁邊挪幾點；foot 腳踩在哪裡；go 往右邊走出去；turn 背對著你們（寫 [幾秒, 幾秒] 是那一段時間才轉過去）；sinkTo、sec 幾秒裡慢慢沉到那裡；late 晚幾秒才出來；fade 幾秒裡散掉；up 站著的樣子（自己畫了倒下姿勢的首領才看這個）。首領寫 null 就是退下去
   DOWN: [
     [/^長秤斷成兩截，掌櫃坐倒在地上/, 'bonekeeper', { sink: 24 }],
     [/^街上的燈一盞一盞熄掉/, null],   // 掌櫃想起家在哪裡，也走了
     [/^金蟾翻倒在池子邊，肚子朝天/, 'moontoad', { flip: true, shut: true, sink: -12 }],
     [/^最後吐出來的那一片只有指甲大/, null],   // 沉回池子裡
-    [/^(池子裡冒出兩隻眼睛|牠把臉埋進水裡，只露出兩隻眼睛)/, 'moontoad', { sink: 72, bob: 34, dx: -74, foot: 133 }],
+    [/^(池子裡冒出兩隻眼睛|牠把臉埋進水裡，只露出兩隻眼睛)/, 'moontoad', { sink: 72, bob: 34, dx: -74, foot: 133, up: true }],
     [/^老熊坐倒在地上/, 'oldbear', { sink: 20 }],
     [/^老熊從第一張床走到最後一張/, 'oldbear', { sink: 20, shut: true }],
     [/^年獸往後退了一步/, 'nianbeast', {}],
-    [/^(年獸往外面走|牠看了你們一眼，掉過頭，又繞著廣場走)/, 'nianbeast', { go: true, turn: true }],
+    [/^(年獸往外面走|牠看了你們一眼，掉過頭，又繞著廣場走)/, 'nianbeast', { go: true, turn: true, up: true }],
   ],
   // 走掉的寫法。「走了幾步」「抱走了」「往那邊看去」「沒離開」「急著下山」都不算
   LEAVE: /(跑(?!堂)|奔|一溜煙|(?<![帶搶拿偷抱扛拖叫吹沖])走了(?![進回出過調一兩三四五幾半個趟圈段步])|(?<![沒不未])離開|(?<![伸看望照瞧])去了|往[^。，！？]{0,10}([^看望瞧照伸]去|走(?![到過]))|(?<!急著|想要?|打算|準備|不敢)下山|(?<!伸)出去了|先回|回去了|走遠|告辭)/g,
@@ -2324,26 +2324,29 @@ const Act159 = {
     return true;
   },
   downSprite(id, s, pose, f) {   // 不要背後那一圈法輪，也不要挨打的火花（frame 寫 4、5，跟戰鬥裡用的那幾張分開存）
+    if (Act159.posed(id)) return MonArt.poseSprite(id, s, pose, (f ? 330 : 300) + Math.floor((Explore.t || 0) / 3.2 * 24) % 24);   // 精緻的首領自己畫了坐著、躺著的樣子，還會呼吸
     const N = MonFx43.noHalo || (MonFx43.noHalo = {}), k = MonArt.formOf(id), had = N[k], ov = MonFx43.drawPoseOverlay;
     N[k] = 1; MonFx43.drawPoseOverlay = () => {};
     try { return MonArt.poseSprite(id, s, pose, 4 + f); } finally { MonFx43.drawPoseOverlay = ov; if (!had) delete N[k]; }
   },
+  // 倒下以後的樣子是自己畫的那幾位首領（art-12 起的 Ink248.D 寫了 down）：不用再往下沉、翻過來、左右翻面
+  posed(id) { const d = typeof Ink248 === 'undefined' ? null : Ink248.D[id]; return !!(d && d.down); },
   downDraw(g, dt) {
-    const o = Act159.down, L = BOSS57.get(o.id), t = Explore.t || 0, foot = o.foot || (L ? L.foot : 166);
+    const o = Act159.down, own = Act159.posed(o.id) && !o.up, L = BOSS57.get(o.id), t = Explore.t || 0, foot = o.foot || (L ? L.foot : 166);
     if (o.late > 0) { if (o.out) Act159.down = null; else o.late -= dt; return; }
     o.al = o.fade ? 1 - (o.t || 0) / o.fade : o.out ? o.al - dt * 3 : Math.min(1, o.al + dt * 3); if (o.go) o.x += 46 * dt;
     if (o.fade && o.al <= 0) { Act159.down = null; return; }
     if ((o.al <= 0 && o.out) || o.x > 200) { Act159.down = null; return; }
-    const sp = L && Act159.downSprite(o.id, L.s, o.shut ? 'hurt' : 'idle', o.go ? Math.floor(t * 5) % 2 : (o.id === 'moontoad' ? !Act159.bite : Array.isArray(o.turn) ? o.t > o.turn[0] && o.t < o.turn[1] : o.turn) ? 1 : 0); if (!sp) return;   // 1：金蟾吐出月亮以後肚子是空的；老猿轉過身的時候，地上那截樹枝留在原地
+    const sp = L && (o.up && Act159.posed(o.id) ? MonArt.poseSprite(o.id, L.s, 'idle', 200 + Math.floor(t / (o.go ? 1.6 : 3.2) * 24) % 24) : Act159.downSprite(o.id, L.s, o.shut ? 'hurt' : 'idle', o.go ? Math.floor(t * 5) % 2 : (o.id === 'moontoad' ? !Act159.bite : Array.isArray(o.turn) ? o.t > o.turn[0] && o.t < o.turn[1] : o.turn) ? 1 : 0)); if (!sp) return;   // 1：金蟾吐出月亮以後肚子是空的；老猿轉過身的時候，地上那截樹枝留在原地
     o.t = (o.t || 0) + dt;
-    const sink = o.sinkTo == null ? o.sink || 0 : Math.round((o.sink || 0) + (o.sinkTo - (o.sink || 0)) * Math.min(1, o.t / (o.sec || 2)));
-    const back = Array.isArray(o.turn) ? o.t > o.turn[0] && o.t < o.turn[1] : o.turn;
+    const s0 = own ? 0 : o.sink || 0, sink = o.sinkTo == null ? s0 : Math.round(s0 + (o.sinkTo - s0) * Math.min(1, o.t / (o.sec || 2)));
+    const back = own ? false : Array.isArray(o.turn) ? o.t > o.turn[0] && o.t < o.turn[1] : o.turn;
     const y = foot - L.w + sink + Math.round((o.bob || 0) * (0.5 + 0.5 * Math.cos(Math.min(o.t, 0.6) / 0.6 * Math.PI + Math.max(0, o.t - 2.2) * 1.3)) + Math.sin(t * 1.5) * 1.2) - (o.go ? Math.round(Math.abs(Math.sin(t * 7)) * 2) : 0), q = MonArt.padRect(sp, L.x - L.w / 2 + Math.round(o.x) + (o.dx || 0), y, L.w, L.w);
     g.save();
     try {
-      g.globalAlpha = Math.max(0, Math.min(1, o.al)); if (!(o.sink > 0) && !(L && L.noShadow) && !Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(L.x + o.x - L.w * 0.32), 163, Math.round(L.w * 0.64), 3); }
+      g.globalAlpha = Math.max(0, Math.min(1, o.al)); if (!(s0 > 0) && !(L && L.noShadow) && !Explore.shadeless()) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(Math.round(L.x + o.x - L.w * 0.32), 163, Math.round(L.w * 0.64), 3); }
       g.beginPath(); g.rect(0, 0, 320, foot + 1); g.clip();
-      if (o.flip) { g.translate(0, foot * 2 - L.w); g.scale(1, -1); }
+      if (o.flip && !own) { g.translate(0, foot * 2 - L.w); g.scale(1, -1); }
       if (back) { g.translate((L.x + Math.round(o.x) + (o.dx || 0)) * 2, 0); g.scale(-1, 1); }
       g.drawImage(sp, 0, 0, sp.width, sp.height, q[0], q[1], q[2], q[3]);
     } finally { g.restore(); }
@@ -3507,6 +3510,7 @@ Object.assign(Icon51.ING, {
         const x = H.X + sd * 33, sw = Math.sin(t * 1.5 + sd) * 1.4; for (let i = 0; i < 16; i++) { const X = R0(x + sw * i / 16); if (i < 4) rr(g, X, 22 + i, 1, 1, '#8e5e22'); else if (i < 8) rr(g, X - 1, 22 + i, 3, 1, i === 4 ? '#fff4bc' : i === 7 ? '#8e5e22' : '#f0c860'); else rr(g, X - (i > 9 ? 1 : 0), 22 + i, i > 9 ? 3 : 1, 1, i % 2 ? '#e04848' : '#a82838'); }
       }
       [[254, 44, 0], [263, 38, 1], [267, 47, 2], [260, 53, 3]].forEach(([x, y, i]) => { const yy = y + R0(Math.sin(t * 1.3 + i * 1.9) * 2), l = Math.sin(t * 2 + i * 2) > 0.3; rr(g, x, yy, 1, 3, '#4c5a8c'); rr(g, x + 1, yy - 1, 1, 3, l ? '#ffffff' : '#b4c8e8'); rr(g, x + 2, yy, 1, 1, '#d2e2f4'); });
+      End249.heap(g, 'jl5', t);   // v249：司歲倒下以後留在地上的東西
       fall(g, t, 16, '#ffe8a0', { y0: 160, y1: 40, sp: 0.07, w: 1, a: 0.8, seed: 52 });
     },
   });
@@ -3640,7 +3644,7 @@ Object.assign(Icon51.ING, {
     emberwyrm(L) {
       if (L === 'back') { motes(26, 0, 25, 20, -5, 0.36, ['#ff7418', '#ffcc3c', '#c83010'], { sway: 1.4, big: 6 }); return; }
       motes(12, -1, 20, 20, 2, 0.44, ['#ffe24a', '#ff9a30'], { seed: 50, sway: 1.1 });
-      const u = (t * 0.4) % 1; if (u < 0.75) for (let i = 0; i < 4; i++) { const v = u * 1.5 - i * 0.12; if (v > 0 && v < 1) puff(X(2.4 - v * 4.4), Y(9.6 - v * 2.8 + Math.sin(v * 6 + i) * 0.3), 1.2 + v * 2.2, v < 0.35 ? '#ff9a30' : '#7a4030', 0.9 - v * 0.8); }
+      const u = (t * 0.4) % 1; if (u < 0.75) for (let i = 0; i < 4; i++) { const v = u * 1.5 - i * 0.12; if (v > 0 && v < 1) puff(X(3 - v * 4.4), Y(8.2 - v * 2.8 + Math.sin(v * 6 + i) * 0.3), 1.2 + v * 2.2, v < 0.35 ? '#ff9a30' : '#7a4030', 0.9 - v * 0.8); }
     },
     // 天劍遺鋒：劍氣貼著劍身往上竄，光點繞著劍轉
     skyblade(L) {
@@ -3698,12 +3702,6 @@ Object.assign(Icon51.ING, {
     shalai(L) {
       if (L === 'back') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + t * 0.2, n = 3 + (Math.sin(t * 2 + i * 1.6) > 0 ? 2 : 0); for (let j = 0; j < n; j++) dot(X(12 + Math.cos(a) * (3.4 + j * 0.8)), Y(-0.4 + Math.sin(a) * (3.4 + j * 0.8)), j ? '#e8d080' : '#ffffff', 0.9 - j * 0.15); } }
       for (let i = 0; i < 26; i++) { if ((i % 2 === 0) !== (L === 'back')) continue; const u = (t * 0.2 + hash(i)) % 1, s = i % 4 < 2 ? -1 : 1, w = 1 - u; dot(X(12 + s * (w * w * 9 + 2.2 + Math.sin(u * 3.1) * 4.4) + Math.sin(u * 8 + i) * 0.6), Y(22 - u * 20.6), i % 3 ? '#f0d878' : '#ffffff', Math.min(1, u * 6) * Math.min(1, w * 5)); }
-    },
-    // 沙漏之靈：炸開的琉璃碎片停在四周慢慢轉，裂隙透出來的金光一閃一閃
-    sisui(L) {
-      orbit(L, 9, 12, 13, 12.2, 6.4, 0.3, (x, y, i, a) => glyph(x, y + bob(i, 1.1) * 4, i % 3 ? SHARD2 : SHARD, { 1: '#5a88a8', 2: '#a8dcf0', 3: Math.sin(a * 4 + i) > 0.4 ? '#ffffff' : '#c8ecf8' }), -0.14);
-      if (L === 'back') { const b = Math.sin(t * 2.4); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13, n = 4 + (i % 3) + (b > 0.3 ? 2 : 0); for (let j = 0; j < n; j++) dot(X(12 + Math.cos(a) * (10.6 + j * 0.8)), Y(12.4 + Math.sin(a) * (10.4 + j * 0.7)), '#e8b840', 0.75 - j * 0.09); } }
-      else motes(9, 8, 16, 15, 23, 0.45, ['#ffd860', '#fff4c0', '#c89030'], { sway: 1.2 });
     },
     // 蝕歲龍：砂順著身子盤旋往上，日曆紙一頁頁被捲走
     shisuilong(L) {
@@ -4469,11 +4467,10 @@ const Move191 = {
     moontoad245: { k: 'heavy', ft: 23.3, big: 1, hd: [[14, 11, 4, 9, 5.5]] },
     oldbear245: { k: 'heavy', ft: 23.5, big: 1, hd: [[10, 13, 2, 12, 4.6]] },
     nian245: { k: 'beast', ft: 23.3, big: 1, hd: [[12, 11, 2, 8, 5.6]], tl: [[21, 14, 23, 5, 4]], lb: [[20, 18, 20, 23.5, 2.2]] },
-    // v246：砂衛三位、司歲
+    // v246：砂衛三位
     fin_past: { k: 'float', ft: 23, big: 1, hd: [[12, 10, 10.6, 3, 4.2]], cl: [[12, 17.5, 12, 25, 6]] },
     fin_now: { k: 'float', ft: 23, big: 1, cl: [[12, 17.5, 12, 25, 6]] },
     fin_next: { k: 'tree', ft: 23, root: 1, big: 1, hd: [[12, 18, 12, 0, 8]] },
-    fin_keeper: { k: 'float', ft: 23.4, big: 1, hd: [[12, 8.2, 12, -1, 4]], cl: [[5, 14, 2, 24, 3], [19, 14, 22, 24, 3]] },
     // v246：八張隱藏祕境的妖物
     teamonkey245: { k: 'human', ft: 23.5, hd: [[11, 11.4, 10.8, 3, 4.6]], am: [[10, 13, 6, 16.4, 2]], tl: [[17.5, 18.6, 22, 14, 2.4]] },
     sheathling245: { k: 'human', ft: 23.3, am: [[8.8, 12, 5, 15, 1.8]], cl: [[17.4, 8.6, 18.8, 18, 2.2]] },
@@ -4690,24 +4687,26 @@ const Move191 = {
     for (let d = 1; d < n; d++) { if (L[i - d]) return L[i - d]; if (L[i + d]) return L[i + d]; }
     return MonArt.poseSprite(id, size, pose === 'die' ? 'hurt' : pose, 0);
   },
-  // 待機的空檔先把出手、受傷、倒下的格子畫好，第一次出手才不會頓
+  // 待機的空檔先把出手、受傷、倒下的格子畫好，第一次出手才不會頓；有自己倒下動作的首領，最後再準備那一段（End249）
   warm(id, size) {
-    for (const pose of ['wind', 'atk', 'hurt', 'die']) for (let i = 0; i < Move191.N[pose]; i++) {
+    for (const pose of ['wind', 'atk', 'hurt', 'die']) if (pose !== 'die' || !End249.T[id]) for (let i = 0; i < Move191.N[pose]; i++) {
       const el = typeof Elite86 !== 'undefined' && Elite86.drawEl === id ? 1 : 0, sh = Move191.sheets[id + ':' + MonArt.formOf(id) + ':' + size + ':' + el];
       if (sh && sh[pose] && sh[pose][i]) continue;
       Move191.get(id, size, pose, i, true); return;
     }
+    if (End249.T[id]) End249.warm(id);
   },
   // 戰場上的妖物：這一刻的圖（回傳 null 就照原本的畫法）
   sprite(id, size) {
     const r = Explore.run, b = r && (r.battle || Explore.lastFoes), W = Move191.who, d = ENEMIES[id];
     if (!d || !MON_DRAW[MonArt.formOf(id)]) return null;
+    const ink = Ink248.D[id]; if (ink) Ink248.seen(id);
     const x = W && W.id === id ? W : b && b.id === id ? b : null, main = !x || x === b, boss = !!(d.boss && typeof BOSS57 !== 'undefined' && BOSS57.T[id]);
     let q = null;
     if (x && x === W && x.enc) q = null; else if (x) q = Move191.dying(x, main) || Move191.frame(x, main);
     if (q && !(boss && q.pose === 'wind' && x.charging)) return Move191.get(id, size, q.pose, q.i);
     if (boss) { Move191.warm(id, size); return MonArt.loopSprite(id, size, q ? 'wind' : 'idle'); }
-    const n = Move191.N.idle, R = Move191.rig(MonArt.formOf(id)), P = R.k === 'bird' || R.k === 'flame' ? 2.2 : R.quick ? 2.6 : 3.2;
+    const n = Move191.N.idle, R = (ink && ink.rig) || Move191.rig(MonArt.formOf(id)), P = R.k === 'bird' || R.k === 'flame' ? 2.2 : R.quick ? 2.6 : 3.2;
     const off = W && W.slot != null && !main ? (W.slot + 1) * 0.37 : 0, i = Math.floor(((Move191.now() / P + off) % 1) * n);
     const L = Move191.get(id, size, 'idle', i);
     if (r && r.battle) Move191.warm(id, size);

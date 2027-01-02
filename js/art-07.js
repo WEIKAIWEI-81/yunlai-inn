@@ -1002,16 +1002,16 @@ const Entry87 = {
   geo(C) {
     const d = ENEMIES[C.id] || {}, t = Explore.t || 0;
     const flyS = Explore.hover(C.id);
-    let w, cx, ft, hx, hy, mouth = null, fly = flyS;
+    let w, cx, ft, hx, hy, mouth = null, at = {}, fly = flyS;
     if (C.boss && typeof BOSS57 !== 'undefined') {
       const L = BOSS57.get(C.id); w = L.w; cx = L.x; ft = L.foot; fly = flyS && !L.ground;
-      hx = L.cx; hy = L.cy; mouth = L.mouth;
+      hx = L.cx; hy = L.cy; mouth = L.mouth; at = L.at;
     } else { w = Explore.foeW(C.id, true); cx = 240; ft = 166; }
     const off = fly ? 10 + Math.round(Math.sin(t * 3) * 3) : 0;
     ft -= off;
     if (hx == null) { hx = cx; hy = ft - w / 2; } else hy -= off;
     const vx = (Math.max(cx - w / 2, 6) + Math.min(cx + w / 2, 314)) / 2;   // 畫面裡看得到的那一塊的中間（大型的頭目有一半在畫面外）
-    return { x: cx - w / 2, y: ft - w, w, h: w, cx, ft, top: ft - w, cy: ft - w / 2, hx, hy, vx, mouth };
+    return { x: cx - w / 2, y: ft - w, w, h: w, cx, ft, top: ft - w, cy: ft - w / 2, hx, hy, vx, mouth, at };
   },
 
   // ---------- 警告（HTML，蓋在戰鬥畫面上） ----------
@@ -2888,7 +2888,7 @@ const P87 = {
 
 ;
 // ===== [v93lava.js] 熔岩石魔（`lavagolem`）的新登場和位置：戰鬥時整個身體連血條往上 6 px（改 `BOSS57.T.lav… =====
-// 用途：熔岩石魔（`lavagolem`）的新登場和位置：戰鬥時整個身體連血條往上 6 px（改 `BOSS57.T.lavagolem`，記在 `LIFT62.lavagolem`）；登場換成岩漿鼓起、往外噴散，石塊從下往上一塊一塊凝結（貼圖切成 16×16 格，`S.tiles`），最後全身冒岩漿，停在泡在岩漿裡的戰鬥姿勢（`ENTRY87.T.lavagolem`）；包 `Entry87.paint` 在身體上疊每一格的熱度；新聲音 `x_lavaerupt93`、`x_lavagush93`、`x_rockform93`、`x_rockclack93`
+// 用途：熔岩石魔（`lavagolem`）的新登場和位置：戰鬥時整個身體連血條往上 6 px（改 `BOSS57.T.lavagolem`，記在 `LIFT62.lavagolem`）；登場換成岩漿鼓起、往外噴散，石塊從下往上一塊一塊凝結（照身體的圖切成不規則的石塊，每塊什麼時候飛來、多燙都算好，由 `after93` 整張畫出來；這段時間 `S.tiles` 只用來把本體藏起來），最後全身冒岩漿，停在泡在岩漿裡的戰鬥姿勢（`ENTRY87.T.lavagolem`）；包 `Entry87.paint` 在身體上疊每一格的熱度；新聲音 `x_lavaerupt93`、`x_lavagush93`、`x_rockform93`、`x_rockclack93`
 // ============================================================
 //  v93：熔岩石魔的登場改成「從岩漿裡成形」，身體往上移一點
 //  ・原本的登場是身體從岸邊的地面升上來，跟牠泡在岩漿河裡的戰鬥樣子對不上。現在分三段：
@@ -2943,59 +2943,80 @@ const P87 = {
   const DOME = 0.05, BURST = 0.55, SPRAY = 1.05;           // 岩漿鼓起、炸開、散射結束
   const F0 = 0.95, SPAN = 0.62, JIT = 0.26, RISE = 0.16, COOL = 0.42, BLOB = 0.2;   // 石塊：第一塊開始、由下到上的時間、亂差、升起、冷卻、岩漿團飛過去
   const BUILD = 1.86, HIT = 2.05, ROAR = 2.12, DUR = 2.8;    // 全身燒紅、冒岩漿（現身）、吼叫、結束
-  const N = 16;                                             // 石塊的格數（貼圖切成 N×N）
+  const N = 16;                                             // 石塊的數目（貼圖切成 N×N 塊，形狀不規則）
   const SURF = 20.6;                                        // lava57 的岩漿面（設計座標，24 格為準）
-  const HOT = ['#8a1a04', '#ff6a10', '#ffe890'];
+  const RAMP = ['#4a1008', '#8a220a', '#c23c0e', '#ee6414', '#ff9628', '#ffc84e', '#ffec98', '#fffbe0'].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));   // 石頭從暗紅燒到發白
 
   // 設計座標 → 畫面座標
   const D = (B, u, v) => [B.cx - B.w / 2 + u * B.w / 24, B.ft - B.w + v * B.w / 24];
   const lavaY = (B) => D(B, 0, SURF)[1];
 
-  // 每張貼圖：哪些格子有東西、身上的點（冒岩漿用）
+  // 石塊的形狀：貼圖分成 N×N 格，每格裡隨便放一個點，像素歸最近的點，切出來就是大小不一的石塊（跟牠身上的岩塊一樣）。
+  // lab 是每個像素屬於哪一塊，edge 是石塊的邊（1 左上邊、2 右下邊）
+  const SHAPE = {};
+  function shape(iw, ih) {
+    const key = iw + 'x' + ih; if (SHAPE[key]) return SHAPE[key];
+    const rnd = K.sr(248), w = iw / N, h = ih / N, sx = [], sy = [], lab = new Uint8Array(iw * ih), edge = new Uint8Array(iw * ih);
+    for (let k = 0; k < N * N; k++) { sx.push(((k % N) + 0.12 + rnd() * 0.76) * w); sy.push((((k / N) | 0) + 0.12 + rnd() * 0.76) * h); }
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      const gx = Math.min(N - 1, (x / w) | 0), gy = Math.min(N - 1, (y / h) | 0); let bd = 1e9, bk = 0;
+      for (let j = Math.max(0, gy - 1); j <= Math.min(N - 1, gy + 1); j++) for (let i = Math.max(0, gx - 1); i <= Math.min(N - 1, gx + 1); i++) {
+        const k = j * N + i, dx = x + 0.5 - sx[k], dy = (y + 0.5 - sy[k]) * 1.15, d = dx * dx + dy * dy; if (d < bd) { bd = d; bk = k; }
+      }
+      lab[y * iw + x] = bk;
+    }
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      const p = y * iw + x, k = lab[p];
+      edge[p] = (x + 1 < iw && lab[p + 1] !== k) || (y + 1 < ih && lab[p + iw] !== k) ? 2 : (x && lab[p - 1] !== k) || (y && lab[p - iw] !== k) ? 1 : 0;
+    }
+    return (SHAPE[key] = { lab, edge });
+  }
+  // 每張貼圖：哪些石塊有東西、每一塊的中心、身上的點（冒岩漿用）
   const INF = new WeakMap();
   function info(img) {
     let o = INF.get(img);
     if (o) return o;
-    const iw = img.width, ih = img.height;
-    o = { iw, ih, on: new Uint8Array(N * N), list: [], pts: [], j0: N, j1: 0 };
-    let d = null;
-    try { d = img.getContext ? img.getContext('2d').getImageData(0, 0, iw, ih).data : null; } catch (e) { d = null; }
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x0 = Math.round(i * iw / N), x1 = Math.round((i + 1) * iw / N), y0 = Math.round(j * ih / N), y1 = Math.round((j + 1) * ih / N);
-      let n = 0;
-      if (d) { for (let y = y0; y < y1 && n < 4; y++) for (let x = x0; x < x1; x++) if (d[(y * iw + x) * 4 + 3] > 40) n++; }
-      else n = 4;
-      if (n >= 3) { const k = j * N + i; o.on[k] = 1; o.list.push(k); o.j0 = Math.min(o.j0, j); o.j1 = Math.max(o.j1, j); }
+    const iw = img.width, ih = img.height, S = shape(iw, ih), n = new Uint32Array(N * N);
+    o = { iw, ih, S, on: new Uint8Array(N * N), list: [], pts: [], cx: new Float32Array(N * N), cy: new Float32Array(N * N), d: null, y0: ih, y1: 0 };
+    try { o.d = img.getContext('2d').getImageData(0, 0, iw, ih).data; } catch (e) { Dbg.err(e, 'v93lava'); }
+    const d = o.d;
+    if (d) for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 255) d[i + 3] = 0;   // 外圈的光不是石頭，成形以後才看得到
+    for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) {
+      if (d && !d[(y * iw + x) * 4 + 3]) continue;
+      const k = S.lab[y * iw + x]; n[k]++; o.cx[k] += x; o.cy[k] += y;
+      if (d && x % 3 === 0 && y % 3 === 0) o.pts.push([x, y]);
     }
-    if (d) for (let y = 0; y < ih; y += 3) for (let x = 0; x < iw; x += 3) if (d[(y * iw + x) * 4 + 3] > 160) o.pts.push([x, y]);
+    for (let k = 0; k < N * N; k++) if (n[k] >= 3) { o.cx[k] /= n[k]; o.cy[k] /= n[k]; o.on[k] = 1; o.list.push(k); o.y0 = Math.min(o.y0, o.cy[k]); o.y1 = Math.max(o.y1, o.cy[k]); }
     INF.set(img, o);
     return o;
   }
   // 每一格什麼時候開始凝結：由下（岩漿面）往上，加一點亂差；第一次畫的時候算好，之後不再變
   function times(C, inf) {
     if (C.ti93) return C.ti93;
-    const rnd = K.sr(93), ti = new Float32Array(N * N), sd = new Float32Array(N * N), span = Math.max(1, inf.j1 - inf.j0);
+    const rnd = K.sr(93), ti = new Float32Array(N * N), sd = new Float32Array(N * N), span = Math.max(1, inf.y1 - inf.y0);
     for (let k = 0; k < N * N; k++) {
-      const j = (k / N) | 0, u = K.cl((inf.j1 - j) / span);
+      const u = K.cl((inf.y1 - (inf.on[k] ? inf.cy[k] : ((k / N | 0) + 0.5) * inf.ih / N)) / span);
       ti[k] = F0 + u * SPAN + (rnd() - 0.5) * JIT;
       sd[k] = rnd() < 0.5 ? -1 : 1;
     }
     C.sd93 = sd; C.sp93 = new Uint8Array(N * N); C.ld93 = new Uint8Array(N * N);
     return (C.ti93 = ti);
   }
-  const HIDE = { a: 0 };
+  // 這一刻石塊偏了多少：null 是還沒出來，[0, 0] 是已經卡上去
+  const SET = [0, 0];
   function tileAt(C, k, t) {
     const t0 = C.ti93[k];
-    if (t < t0) return HIDE;
+    if (t < t0) return null;
     const q = (t - t0) / RISE;
-    if (q >= 1) return null;
+    if (q >= 1) return SET;
     const e = K.out(q);
-    return { a: 0.3 + 0.7 * e, dy: (1 - e) * 10, dx: (1 - e) * C.sd93[k] * 3 };
+    return [(1 - e) * C.sd93[k] * 4, (1 - e) * 16];
   }
-  function tileHeat(C, k, t) {
+  // 石塊的熱度（1 剛凝好、0 冷了）；slow 大的冷得慢，石縫用
+  function tileHeat(C, k, t, slow = 1) {
     const t0 = C.ti93[k];
     if (t < t0) return 0;
-    const u = (t - t0 - RISE) / COOL;
+    const u = (t - t0 - RISE) / (COOL * slow);
     return u <= 0 ? 1 : Math.max(0, 1 - u);
   }
   function bodyHeat(t) {
@@ -3004,10 +3025,39 @@ const P87 = {
     if (t < HIT + 0.1) return 1;
     return 1 - K.out(seg(t, HIT + 0.08, HIT + 0.7));
   }
-  // 畫面上某一格的中心
+  // 這一刻的石塊和熱度，一格一格算顏色（不用半透明的方塊疊）：剛凝好的石塊發白，慢慢冷成橘、暗紅、石頭色，石縫最後才暗下來。
+  // 熱度分成 10 段，石頭本來的明暗還看得出來；還在往上冒的石塊疊在前面，右下邊留一道暗線
+  let CV = null;
+  function hotPic(C, inf, t, bh) {
+    const { iw, ih, d, S } = inf; if (!d) return null;
+    if (!CV || CV.width !== iw || CV.height !== ih) { CV = document.createElement('canvas'); CV.width = iw; CV.height = ih; }
+    const x = CV.getContext('2d'), im = x.createImageData(iw, ih), o = im.data, build = t < BUILD, r = C.rc93 ? C.rc93[2] / iw : 1, M = N * N;
+    const st = new Uint8Array(M), ox = new Int16Array(M), oy = new Int16Array(M), ht = new Float32Array(M), hs = new Float32Array(M), step = (h) => Math.round(h * 10) / 10;
+    let fly = 0;
+    for (const k of inf.list) {
+      const at = build ? tileAt(C, k, t) : SET; if (!at) continue;
+      st[k] = at === SET ? 1 : 2; if (st[k] === 2) fly++;
+      ox[k] = Math.round(at[0] / r); oy[k] = Math.round(at[1] / r);
+      ht[k] = step(Math.max(build ? tileHeat(C, k, t) : 0, bh)); hs[k] = step(Math.max(build ? tileHeat(C, k, t, 2.2) : 0, Math.min(1, bh * 1.3)));
+    }
+    for (let pass = 1; pass <= (fly ? 2 : 1); pass++) for (let y = 0, p = 0; y < ih; y++) for (let i = 0; i < iw; i++, p++) {
+      const k = S.lab[p], q = p * 4; if (st[k] !== pass || !d[q + 3]) continue;
+      const X = i + ox[k], Y = y + oy[k]; if (X < 0 || Y < 0 || X >= iw || Y >= ih) continue;
+      const ed = S.edge[p], h = ed ? hs[k] : ht[k], z = (Y * iw + X) * 4, L = (d[q] * 0.3 + d[q + 1] * 0.6 + d[q + 2] * 0.1) / 255;
+      let m = Math.min(1, h * 1.7), n = h * 6.6 + (L - 0.4) * 2.6 - 0.4;
+      if (pass === 2) n += ed === 2 ? -3.4 : ed ? 0.8 : -0.5; else if (ed) n += 0.7;
+      const c = RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.round(n)))];
+      if (m < 0.06) m = 0;
+      for (let j = 0; j < 3; j++) { const v = d[q + j] + (c[j] - d[q + j]) * m; o[z + j] = m < 1 && v < d[q + j] && L > 0.55 ? d[q + j] : v; }
+      o[z + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return CV;
+  }
+  // 畫面上某一塊石頭的中心
   function tileXY(C, k) {
-    const r = C.rc93, inf = C.inf93, i = k % N, j = (k / N) | 0;
-    return [r[0] + (i + 0.5) * r[2] / N, r[1] + (j + 0.5) * r[3] / N];
+    const r = C.rc93, inf = C.inf93;
+    return [r[0] + inf.cx[k] * r[2] / inf.iw, r[1] + inf.cy[k] * r[3] / inf.ih];
   }
   // 鼓起來的岩漿包
   function dome(g, x, y, rx, h, a) {
@@ -3052,36 +3102,20 @@ const P87 = {
       if (t < BUILD) {
         const ly = lavaY(B);
         S.clip = (g) => g.rect(-80, -80, 480, ly + 4 + 80);   // 還在往上冒的石塊從岩漿面底下出來
-        S.tiles = { cols: N, rows: N, f: (k) => (C.inf93 && C.inf93.on[k] ? tileAt(C, k, t) : HIDE) };
+        S.tiles = { cols: 1, rows: 1, f: () => ({ a: 0 }) };   // 本體先不畫，after93 一塊一塊畫
       } else if (t < HIT) S.dx = Math.round(Math.sin(t * 55));   // 燒紅的時候整隻在抖
       return S;
     },
-    // 在本體上面畫熱度：剛凝好的石塊發白，慢慢冷成橘、暗紅、石頭色；成形後全身一起燒紅
+    // 畫石塊和熱度（成形之前本體由這裡一塊一塊畫；成形之後蓋在本體上面）
     after93(g, di0, a, C, tg) {
-      const S = C.S || {}, t = C.te, inf0 = C.inf93;
-      if (!inf0 || !C.ti93 || t >= DUR) return;
+      const S = C.S || {}, t = C.te, bh = bodyHeat(t);
+      if (!C.inf93 || !C.ti93 || t >= DUR || (bh <= 0.01 && t > BUILD)) return;
       let img = a[0];
       if (S.pose) { const p = Entry87.poseImg(C, tg.size, S.pose); if (p) img = p; }
-      const inf = info(img), bh = bodyHeat(t);
-      if (bh <= 0.01 && t > BUILD) return;
-      const dx = a[5], dy = a[6], dw = a[7], dh = a[8], iw = img.width, ih = img.height;
+      const pic = hotPic(C, info(img), t, bh); if (!pic) return;
       if (S.clip) { g.beginPath(); S.clip(g, C.B); g.clip(); }
       g.translate(S.dx || 0, S.dy || 0);
-      const A0 = g.globalAlpha, sil = HOT.map((c) => Entry87.silhouette(img, c));
-      for (const k of inf.list) {
-        const h = Math.max(t < BUILD ? tileHeat(C, k, t) : 0, bh);
-        if (h < 0.02) continue;
-        const st = t < BUILD ? tileAt(C, k, t) : null;
-        if (st && st.a === 0) continue;
-        const ta = st ? st.a : 1, ox = st ? st.dx : 0, oy = st ? st.dy : 0;
-        const i = k % N, j = (k / N) | 0;
-        const sx0 = Math.round(i * iw / N), sx1 = Math.round((i + 1) * iw / N), sy0 = Math.round(j * ih / N), sy1 = Math.round((j + 1) * ih / N);
-        const X = dx + sx0 * dw / iw + ox, Y = dy + sy0 * dh / ih + oy, W = (sx1 - sx0) * dw / iw, H = (sy1 - sy0) * dh / ih;
-        // 先蓋一層暗紅，再用「疊亮」加上橘色和淡金色，石頭的紋路還看得到
-        const al = [K.cl(h * 2) * 0.5, K.cl(h * 1.4) * 0.8, K.cl((h - 0.6) * 2.5) * 0.6];
-        for (let L = 0; L < 3; L++) if (al[L] > 0.01) { g.globalCompositeOperation = L ? 'lighter' : 'source-over'; g.globalAlpha = A0 * ta * al[L]; di0.call(g, sil[L], sx0, sy0, sx1 - sx0, sy1 - sy0, X, Y, W, H); }
-      }
-      g.globalAlpha = A0; g.globalCompositeOperation = 'source-over';
+      di0.call(g, pic, 0, 0, pic.width, pic.height, a[5], a[6], a[7], a[8]);
     },
     back(g, C, t, B) {
       const ly = lavaY(B), x = B.hx, f = 1 - seg(t, DUR - 0.5, DUR);
@@ -3352,7 +3386,7 @@ const P87 = {
       const a = 0.62 * K.ease(seg(t, f.t0, f.t0 + 0.6)) * (1 - seg(t, GUST + 0.05, GUST + 0.55));
       return [x, y, f.r * (1 + 0.3 * k), a];
     };
-    const eye = (B) => { const m = B.mouth || [B.hx - 50, B.hy - 20]; return [m[0] + 16, m[1] - 22]; };
+    const eye = (B) => { if (B.at.eyes) return B.at.eyes[0]; const m = B.mouth || [B.hx - 50, B.hy - 20]; return [m[0] + 16, m[1] - 22]; };
     T.xiadragon = {
       dur: 2.5, hit: HIT, roar: ROAR, shake: 0.5, flash: '255,225,240', flashA: 0.4,
       snd: [[0, 'x_cloud'], [0.35, 'x_tide'], [0.8, 'x_hum'], [GUST, 'x_gust93'], [HIT, 'x_splash'], [HIT + 0.04, 'x_shimmer']],
@@ -3650,7 +3684,7 @@ const P87 = {
       const a = 0.85 * seg(t, c.t0, c.t0 + 0.45) * (1 - seg(t, HIT + 0.1, HIT + 0.85));
       return [x, y, c.r * (0.6 + 0.4 * up) * (1 + 0.6 * k), a];
     };
-    const eyes = (B) => { const m = B.mouth || [B.cx, B.top + 30]; return [[m[0] - 4, m[1] - 2], [m[0] + 3, m[1] - 2]]; };
+    const eyes = (B) => { if (B.at.eyes) return B.at.eyes; const m = B.mouth || [B.cx, B.top + 30]; return [[m[0] - 4, m[1] - 2], [m[0] + 3, m[1] - 2]]; };
     S.scr = function (g, C, t) {
       const d = seg(t, 0, 0.5) * (1 - seg(t, HIT + 0.3, 2.4));
       if (d <= 0.01) return;
@@ -4088,8 +4122,8 @@ const P87 = {
     const WISP = (() => { const r = K.sr(666), a = []; for (let i = 0; i < 10; i++) a.push({ x: 108 + r() * 212, y: 36 + r() * 110, t0: 0.15 + i * 0.08, ph: r() * 6.2832 }); return a; })();
     const HAND = (() => { const r = K.sr(667), a = []; for (let i = 0; i < 7; i++) a.push({ x: 108 + i * 30 + r() * 14, t0: 0.4 + r() * 0.9, h: 12 + r() * 12, s: r() < 0.5 ? -1 : 1, ph: r() * 6.2832 }); return a; })();
     const MIST = (() => { const r = K.sr(668), a = []; for (let i = 0; i < 16; i++) a.push({ x: 90 + r() * 260, y: r() * 7, r: 16 + r() * 14, sp: 6 + r() * 14, ph: r() * 6.2832 }); return a; })();
-    const lamp = (B) => [B.x + B.w * 0.25, B.y + B.h * 0.36];
-    const eyes = (B) => { const m = B.mouth || [B.cx, B.top + 20]; return [[m[0] - 4, m[1] - 2], [m[0] + 3, m[1] - 2]]; };
+    const lamp = (B) => B.at.lamp || [B.x + B.w * 0.25, B.y + B.h * 0.36];
+    const eyes = (B) => { if (B.at.eyes) return B.at.eyes; const m = B.mouth || [B.cx, B.top + 20]; return [[m[0] - 4, m[1] - 2], [m[0] + 3, m[1] - 2]]; };
     const wispAt = (w, t, B) => {
       let x = w.x + Math.sin(t * 1.7 + w.ph) * 5, y = w.y + Math.sin(t * 3 + w.ph) * 3;
       const k = K.inn(seg(t, HIT - 0.32, HIT));
@@ -5769,16 +5803,15 @@ if (typeof BANQUETS !== 'undefined' && typeof GUEST_TYPES !== 'undefined') {
 }
 
 ;
-// ===== [v113fx.js] 頭目變身的畫面：變身動畫、第二階段起的鬥氣（`PH113D` 的 aura 粒子）、司歲和蝕歲龍第三階段造型（`FX… =====
-// 用途：頭目變身的畫面：變身動畫、第二階段起的鬥氣（`PH113D` 的 aura 粒子）、司歲和蝕歲龍第三階段造型（`FX113.F3`，包 Explore.enemySprite）；包 Explore.drawFx。畫面不用 Math.random（不影響 v66 重播）。樣式 css/v113.css
+// ===== [v113fx.js] 頭目變身的畫面：變身動畫、第二階段起的鬥氣（`PH113D` 的 aura 粒子）、蝕歲龍第三階段造型（`FX113.F3`） =====
+// 用途：頭目變身的畫面：變身動畫、第二階段起的鬥氣（`PH113D` 的 aura 粒子）、蝕歲龍第三階段造型（`FX113.F3`，包 Explore.enemySprite）；包 Explore.drawFx。畫面不用 Math.random（不影響 v66 重播）。樣式 css/v113.css
 // ============================================================
 //  v113：頭目變身階段的畫面（2026-12-16，數值與流程在 v113phase.js）
 //  ・變身演出（約 3.4 秒，2026-12-16 使用者追加）：鏡頭拉近頭目（上下黑邊、四周壓暗）、台詞字幕、光往身上聚、爆氣（閃白、光束、衝擊波）、
 //    血條像充值一樣亮著從三成充到七成（五成）、浮出「第二階段」「第三階段」、鏡頭拉回（FX113.cam／cineFx，包 Explore.draw）
 //  ・鬥氣：第二階段起頭目身上一直散發各自的氣（PH113D 的 aura：火焰、火星、霧、鬼火、星光、雷光、雪、水泡、
 //    繞身的劍、鏡片、砂、蒸汽、腳下的光圈），第三階段粒子更多
-//  ・第三階段換造型（司歲、蝕歲龍）：照原本的圖改色，再加新的部件
-//      司歲「逆時之相」：身體轉成靛紫、砂變成青白的光，背後一面碎掉的時晷，身邊浮著砂晶，外框一圈青光
+//  ・第三階段換造型：司歲每個型態各有一張自己的圖（v248 起，在 art-12 的 [v248sisui]）；蝕歲龍照原本的圖改色，再加新的部件
 //      蝕歲龍「蝕盡之相」：鱗片轉黑、裂縫透出赤紅，背脊長出一排骨刺，身後升起一輪被吃掉一半的黑日
 //  ・畫面不用 Math.random（粒子位置用固定的雜湊），不影響重播；無頭模擬不畫
 //  ・v121（2026-12-16 使用者追加）：演出期間每一格都把攻擊的動畫、傷害數字、對話氣泡收掉（FX113.hush）；
@@ -5791,7 +5824,8 @@ const FX113 = {
   rgba(h, a) { const c = FX113.rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, a)).toFixed(3)})`; },
   H(i, s) { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); },
   fr(x) { return x - Math.floor(x); },
-  px(g, x, y, w, h, col, a) { if (a <= 0.01) return; g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
+  half: false,   // v248：精緻畫法的首領，繞在身邊的粒子小一半（aura 畫的時候才開）
+  px(g, x, y, w, h, col, a) { if (a <= 0.01) return; if (FX113.half) { w = Math.max(1, w / 2); h = Math.max(1, h / 2); } g.globalAlpha = Math.max(0, Math.min(1, a)); g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); },
   // 像素直線（無反鋸齒，維持原本像素風格）
   line(g, x0, y0, x1, y1, col, a, s = 1) {
     if (a <= 0.01) return;
@@ -6073,7 +6107,7 @@ const FX113 = {
       }
     },
     // ==================== 最終主線專屬像素暴氣特效 ====================
-    // 砂衛・昨日（與司歲三階）：外擴逆轉古日晷輪、醒目朱紅逆向箭簇、倒流記憶砂焰柱、向內收縮的逆時波
+    // 砂衛・昨日：外擴逆轉古日晷輪、醒目朱紅逆向箭簇、倒流記憶砂焰柱、向內收縮的逆時波
     rewind(g, o) {
       const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H;
       const R = Math.min(64, Math.max(w * 1.04, hh * 0.64));
@@ -6211,7 +6245,7 @@ const FX113 = {
         FX113.px(g, x, y + 2, 1, 3, c[1], a * 0.55);
       }
     },
-    // 司歲專屬：飛旋的歲簿書頁、十二刻度時輪與金青靈焰
+    // 繞著身體飛的紙頁、十二刻度的輪子與靈焰（稱骨掌櫃的當票）
     pages(g, o) {
       const { cx, cy, hh, w, t, k, c, P } = o, H = FX113.H, n = Math.round(14 * k);
       const R = Math.min(64, Math.max(w * 0.96, hh * 0.6));
@@ -6282,7 +6316,7 @@ const FX113 = {
     if (!A) return;
     const q = FX113.geo(b, t); if (!q) return;
     const o = Object.assign({ id: b.id, ph: P.n, t, k: P.n >= 3 ? 1.6 : 1, c: A.c }, q);
-    g.save();
+    g.save(); FX113.half = !!Ink248.D[b.id];
     try {
       g.globalCompositeOperation = 'lighter';
       const pulse = 0.78 + 0.22 * Math.sin(t * 3.2);
@@ -6298,7 +6332,7 @@ const FX113 = {
         }
       }
       for (const k of A.k) { const f = FX113.STYLE[k]; if (f) f(g, o); }
-    } finally { g.restore(); }
+    } finally { FX113.half = false; g.restore(); }
   },
   // ---------- 變身演出裡的頭目專屬像素爆氣（最終主線三砂衛、司歲、蝕歲龍、玄霜木后）----------
   BURST_FX: {
@@ -6616,34 +6650,6 @@ const FX113 = {
 
   // ---------- 第三階段的造型 ----------
   F3: {
-    sisui: {
-      name: '逆時之相',
-      pal: ['#120a2c', '#3c2c80', '#9c8ae8', '#f4f0ff'], acc: '#7ff0ff', edge: '#7ff0ff',
-      back(g, B, W, H, X) {
-        // 碎掉的時晷：一圈有缺口的青色環、十二道刻度、兩根斷掉的指針
-        const cx = B.x + B.w / 2, cy = B.y + B.h * 0.42, R = Math.min(W / 2 - 2, H / 2 - 2, Math.max(B.w, B.h) * 0.62);
-        for (let i = 0; i < 360; i++) {
-          const a = i * Math.PI / 180;
-          if ((i > 20 && i < 38) || (i > 200 && i < 214)) continue;
-          X(cx + Math.cos(a) * R, cy + Math.sin(a) * R, '#7ff0ff', 0.75);
-          X(cx + Math.cos(a) * (R - 1), cy + Math.sin(a) * (R - 1), '#2a6a90', 0.6);
-        }
-        for (let k = 0; k < 12; k++) {
-          const a = k * Math.PI / 6;
-          for (let d = 0; d < 3; d++) X(cx + Math.cos(a) * (R - 3 - d), cy + Math.sin(a) * (R - 3 - d), k % 3 ? '#9cd8f0' : '#f4f0ff', 0.85);
-        }
-        for (let d = 0; d < R * 0.55; d++) X(cx + Math.cos(-2.2) * d, cy + Math.sin(-2.2) * d, '#f4f0ff', 0.6);
-        for (let d = R * 0.2; d < R * 0.8; d++) X(cx + Math.cos(0.5) * d, cy + Math.sin(0.5) * d, '#7ff0ff', 0.55);
-      },
-      front(g, B, W, H, X) {
-        // 身邊浮著三顆砂晶
-        const pts = [[B.x - 3, B.y + B.h * 0.3], [B.x + B.w + 2, B.y + B.h * 0.45], [B.x + B.w * 0.5, B.y - 4]];
-        for (const [x, y] of pts) {
-          for (let d = -3; d <= 3; d++) { const s = 3 - Math.abs(d); for (let e = -s; e <= s; e++) X(x + e, y + d, Math.abs(e) === s ? '#2a6a90' : '#bff8ff', 1); }
-          X(x, y - 1, '#ffffff', 1);
-        }
-      },
-    },
     shisuilong: {
       name: '蝕盡之相',
       pal: ['#0c0610', '#40163a', '#b03a58', '#ffd8b8'], acc: '#ff5030', edge: '#ff3020', crack: '#ff5030', bright: 1.25,

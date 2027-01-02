@@ -547,13 +547,14 @@ const Explore = {
       tool() { return Explore.gTreasureTool(); },
       giveTool(t) { return Explore.gTool(t); },
       recipe(maxTier, cuisine) { return Explore.gRecipe(maxTier, cuisine, cuisine ? 1 : 2); },
+      dish(maxTier, cuisine, minTier) { const d = State.tellRandom(maxTier, cuisine, minTier); return d ? d.name : null; },   // 聽到、看到一道菜要用的材料（記成傳聞，不是直接學會）
       rumor() { const ru = State.makeRumor(); return ru ? ru.text : null; },
       randRare() { return U.pick(State.rareIds()); },
       treasure() {
         const depth = r.fi + 1;
         const k = U.weighted([['curio', 52], ['tool', 10 + depth * 2], ['recipe', 18], ['rare', 15 + depth]]);
         if (k === 'tool') return Explore.gTreasureTool();
-        if (k === 'recipe') { const name = Explore.gRecipe(State.month() >= 6 || depth >= 4 ? 4 : 3, null, 3); if (name) return `古食譜「${name}」（已學會）`; }
+        if (k === 'recipe') { const name = x.dish(State.month() >= 6 || depth >= 4 ? 4 : 3, null, 3); if (name) return `古食譜殘頁（${Cookbook.memo(name)}）`; }
         if (k === 'rare') { const id = x.randRare(); Explore.gItem(id, 1); return `${INGREDIENTS[id].name} ×1`; }
         return `古玩「${Explore.gCurio(null, State.month() >= 6 || depth >= 4)}」`;
       },
@@ -1147,6 +1148,7 @@ const Explore = {
     if (b.boss && !r.arena && typeof Dex128 !== 'undefined') Dex128.bossWin(b);   // v128：打倒頭目、幾回合打倒（頭目成就）
     Explore.anim.enemyDie = EX_DIE_FADE;
     Explore.anim.dying = { id: b.id, elite: b.elite };
+    End249.begin(b);   // v249：有自己倒下動作的首領（art-12）
     Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss });
     Explore.log(`擊退了${b.name}！`, 'good');
     Explore.giveExp(b.exp);
@@ -1642,6 +1644,11 @@ const Explore = {
       }
     }
     g.globalAlpha = 1;
+    const b = r.battle;
+    const dy = Explore.anim.dying;
+    // v220：r.showFoe＝還沒開打就先站在畫面上說話的頭目（battle-06 的 Dish39.summon）
+    const en = b ? null : r.encounter && ENEMIES[r.encounter.spec.id] ? r.encounter : r.showFoe ? { spec: { id: r.showFoe }, opts: {} } : null;
+    Explore.foeBack(g, b, en, dy, t);
     // 夥伴
     r.party.forEach((id, i) => {
       const spr = getCharSprite(LOOKS[id]), go = Explore.cam.who && Explore.cam.who[id];
@@ -1673,16 +1680,13 @@ const Explore = {
       if (fx32) Life32.battleFx(g, fx32, x, y + bob, id);   // id：v43char 用來挑每個人自己的光色
     });
     // 敵人
-    const b = r.battle;
-    const dy = Explore.anim.dying;
-    // v220：r.showFoe＝還沒開打就先站在畫面上說話的頭目（battle-06 的 Dish39.summon）
-    const en = b ? null : r.encounter && ENEMIES[r.encounter.spec.id] ? r.encounter : r.showFoe ? { spec: { id: r.showFoe }, opts: {} } : null;
-    // v57：頭目戰的小兵站在頭目前面（頭目變大以後會擋到）
-    const bossBack = !!((b && b.boss) || (en && ENEMIES[en.spec.id].boss) || (!b && !en && dy && ENEMIES[dy.id] && ENEMIES[dy.id].boss));
+    // v57：頭目戰的小兵站在頭目前面（頭目變大以後會擋到）；v248：帶頭的妖物很大的時候也一樣
+    const bossBack = Explore.addsFront();
     if (!bossBack) Explore.drawAdds(g, b, en, t);
-    if (b || en || (dy && Explore.anim.enemyDie > 0)) {
+    if (!b && !en && End249.on()) End249.front(g);   // v249：首領自己的倒下動作，演完以後地上剩下來的東西由 foeBack 畫
+    else if (b || en || (dy && Explore.anim.enemyDie > 0)) {
       const id = b ? b.id : en ? en.spec.id : dy.id, d = ENEMIES[id];
-      const fw58 = d.boss ? 80 : Explore.foeW(id, b ? b.elite : en ? !!(en.opts && en.opts.elite) : dy.elite);   // v58：每種妖物自己的大小
+      const el58 = b ? b.elite : en ? !!(en.opts && en.opts.elite) : dy.elite, fw58 = d.boss ? 80 : Explore.foeW(id, el58);   // v58：每種妖物自己的大小
       const hum = !!d.look;   // 人形對手（比武）：用角色圖，面向左
       const L57 = !hum && d.boss && typeof BOSS57 !== 'undefined' ? BOSS57.get(id) : null;   // v57：每隻頭目自己的大小、位置
       Move191.who = b || (en ? { id, enc: true } : null);   // v191：正在畫哪一隻
@@ -1736,11 +1740,12 @@ const Explore = {
       if (b && d.boss && typeof BossFormation !== 'undefined') BossFormation.draw(g, b, hx57, y, w, t, 'front', L57);
       if (fx57) fx57(g, root ? xr : x, y, w, t, 'front');
       const A = Explore.monAnchor || (Explore.monAnchor = { mon: true });
-      const top57 = L57 ? L57.top + (y - y0) : y;   // v57：露出一部分的巨獸，血條和台詞放在頭上
+      const bar58 = L57 ? null : (SIZE58.bar || {})[el58 ? 'x:' + id : id];   // v250：頭頂、翅膀高過方框的妖物，血條往上抬；旗桿會擋到的往旁邊移。[往上幾格, 中心往右幾格, 多寬]，art-12 的 Ink248.settle 放進來的
+      const top57 = L57 ? L57.top + (y - y0) : y - (bar58 ? bar58[0] : 0);   // v57：露出一部分的巨獸，血條和台詞放在頭上
       A.x = L57 ? L57.cx + (xe - x0) : x + w / 2; A.y = top57 - (b ? 9 : 2); A.t = performance.now();
       g.globalAlpha = 1;
       if (b) {
-        const bw = Math.round(L57 ? L57.bar : Math.max(36, w * 0.8)), bc = L57 ? L57.cx : 240, bx = Math.round(bc - bw / 2), by = Math.max(14, Math.round(top57 - 8));
+        const bw = Math.round(L57 ? L57.bar : bar58 && bar58[2] || Math.max(36, w * 0.8)), bc = L57 ? L57.cx : 240 + (bar58 ? bar58[1] || 0 : 0), bx = Math.round(bc - bw / 2), by = Math.max(14, Math.round(top57 - 8));
         g.fillStyle = '#1a1010'; g.fillRect(bx - 1, by - 1, bw + 2, 5);
         g.fillStyle = '#4a1a1a'; g.fillRect(bx, by, bw, 3);
         g.fillStyle = b.boss ? '#e04040' : '#e06040'; g.fillRect(bx, by, Math.round(bw * b.hp / b.hpMax), 3);
@@ -1913,26 +1918,51 @@ const Explore = {
     Explore.log(`${a.name}${sk ? sk.verb : '撲了上來'}，${State.name(target)}生命 -${dmg}${b.guard ? `（${b.guardName || '護體'}擋下大半）` : Object.keys(b.defend).length ? '（防禦減傷）' : ''}。`, 'hurt');
     if (typeof BOSS55 !== 'undefined') BOSS55.hit(a, b, target);   // v122：打中了，有的小兵會讓人中毒
   },
+  // 同夥要不要站到帶頭的前面：頭目戰一直都是；帶頭的妖物寬到 100 格以上、會把同夥整隻擋住的（晶毒蠍后、熔晶巨像）也是（v248）
+  addsFront() {
+    const r = Explore.run, b = r && r.battle, en = r && !b ? r.encounter : null, f = b || (en ? { id: en.spec.id, elite: !!(en.opts && en.opts.elite) } : Explore.anim.enemyDie > 0 && Explore.anim.dying || Explore.lastFoes), d = f && ENEMIES[f.id];
+    return !!d && !!((b ? b.boss : d.boss) || (!d.look && Explore.foeW(f.id, f.elite) >= 100));
+  },
   // 同夥站在主將兩側
   addX(a) {
-    const r = Explore.run, b = (r && r.battle) || Explore.lastFoes, boss = b && b.boss;
-    const xs = boss ? [166, 294] : [184, 296];   // v57：頭目戰小兵改成一般大小，右邊那隻往內一點才不會被切到
+    const r = Explore.run, b = (r && r.battle) || Explore.lastFoes, boss = b && b.boss, front = Explore.addsFront();
+    const xs = front ? [166, 294] : [184, 296];   // v57：頭目戰小兵改成一般大小，右邊那隻往內一點才不會被切到
     const slot = (a.slot || 0) % 2;
     let x = xs[slot];
     if (!a.id) return x;
     const w = Explore.addW(a.id, boss);
     // v59：頭目戰左邊那隻，左邊緣至少離隊伍最右邊的人 32（赤焰螭這種長身的才會往後退）
-    if (boss && slot === 0) x = Math.max(x, Explore.px(2) + 24 + 32 + w / 2);
+    if (front && slot === 0) x = Math.max(x, Explore.px(2) + 24 + 32 + w / 2);
     return Math.min(x, 318 - w / 2);   // v58：大隻的不要被畫面右邊切掉
   },
   // v57：小兵腳底的高度——頭目戰的小兵站在頭目前面一點
-  addFoot(boss) { return boss ? 169 : 162; },
+  addFoot(boss) { return boss || Explore.addsFront() ? 169 : 162; },
   // v57：小兵的大小（16 的倍數）。頭目變大後，頭目戰的小兵改成和一般妖物一樣大（原本是 2）
   // v58：一般妖物在戰場上的大小（畫面像素，偶數）。照造型定（SIZE58，見 v58mon.js），精英大一號，一般戰的同夥小一點
-  foeW(id, elite) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return elite ? Math.round(f * 1.22 / 2) * 2 : f; },
+  //      當異種的時候特別大的寫在 SIZE58.elite（晶毒蠍后），跟著別的妖物一起出場要小一點的寫在 SIZE58.add（熔晶巨像），兩張表都在 art-12
+  foeW(id, elite) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return elite ? (SIZE58.elite && SIZE58.elite[id]) || Math.round(f * 1.22 / 2) * 2 : f; },
   // v246：這一隻是不是飄在半空。有腳、蹲在地上的造型（SIZE58.walk，寫在 art-10）就算歸在鬼怪、飛鳥那一類，也要踩在地上
-  hover(id) { const d = ENEMIES[id]; return !!d && ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr) && !(SIZE58.walk && SIZE58.walk[MonArt.formOf(id)]); },
-  addW(id, boss) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return Math.round(f * (boss ? 1 : 0.9) / 2) * 2; },
+  // v250：換成精緻畫法的（art-12 起，寫了 place 的），畫的時候寫 fly 的才是飄著的
+  hover(id) { const d = ENEMIES[id], k = Ink248.D[id]; if (k && k.place) return !!k.fly; return !!d && ['bat', 'wisp', 'ghost', 'bird'].includes(d.spr) && !(SIZE58.walk && SIZE58.walk[MonArt.formOf(id)]); },
+  // v248：畫在隊伍後面的那一層（BOSS57.back：司歲往兩邊飄的長斗篷，寬到隊伍站的地方）。跟著首領的身體走，登場、挨打、倒下都一起
+  foeBack(g, b, en, dy, t) {
+    if (!b && !en && End249.back(g)) return;
+    const A = Explore.anim, id = b ? b.id : en ? en.spec.id : dy && A.enemyDie > 0 ? dy.id : null, fn = id && BOSS57.back && BOSS57.back[id], C = Entry87.cur, S = C && C.id === id && !C.done ? C.S : null;
+    if (!fn || (S && !S.show)) return;
+    const L = BOSS57.get(id), dg = A.foeDodge ? 1 - A.foeDodge / 0.34 : -1;
+    let x = L.x + Math.round((A.enemyIn || 0) * 80);
+    if (A.enemyLunge) x -= Math.round(Math.sin((1 - A.enemyLunge / 0.3) * Math.PI) * 22 * L.lunge);
+    if (A.enemyHit) x += Math.round(Math.sin(A.enemyHit * 40) * 2);
+    if (dg >= 0) x += Math.round(Math.sin(dg * Math.PI) * 15 * L.lunge);
+    g.save();
+    try {
+      if (S) { g.globalAlpha = S.a == null ? 1 : S.a; x += S.dx || 0; }
+      if (!b && !en) g.globalAlpha = A.enemyDie / EX_DIE_FADE;
+      if (A.enemyHit && Math.floor(t * 30) % 2) g.globalAlpha = 0.4;
+      fn(g, x, L.foot - L.w, t);
+    } catch (e) { Dbg.err(e, 'foeBack'); } finally { g.restore(); }
+  },
+  addW(id, boss) { const f = (typeof SIZE58 !== 'undefined' && ((SIZE58.add && SIZE58.add[id]) || (SIZE58.byId && SIZE58.byId[id]) || SIZE58[MonArt.formOf(id)])) || 48; return Math.round(f * (boss ? 1 : 0.9) / 2) * 2; },
   drawAdds(g, b, en, t) {
     const list = b ? b.adds : en ? (en.spec.adds || []).map((m, i) => ({ id: m.id, slot: i })) : (Explore.lastFoes && Explore.lastFoes.adds ? Explore.lastFoes.adds.filter(a => a.dieT > 0) : []);
     if (!list || !list.length) return;
@@ -1988,9 +2018,7 @@ const EX_AFTER = {
     const c = G.companions.qing;
     if (c) c.attr.speed = Math.min(100, c.attr.speed + 3);
     const name = Explore.gCurio('sword');
-    // v157：對手從玄骨劍將（帶著古墓深層的鑰匙）換成劇情異種無名劍意，打贏照舊給那把鑰匙
-    const L = KEY101.locks('tomb').find((x) => x.carrier === 'boneknight');
-    if (L) KEY101.give('tomb', L, { id: 'swordwill', name: Elite86.name('swordwill') });
+    // 作者 2027-01-02：無名劍意身上沒有鑰匙，古墓深層的鑰匙只在玄骨劍將身上（KEY101.CARRIER）
     Explore.log(`劍意散去，一柄古劍落在蘇嵐腳邊。（蘇嵐身法 +30、獲得古玩「${name}」）`, 'up');
     Explore.say(Seen197.s([['qing', '……謝前輩賜教。'], ['narr', `蘇嵐的身法 +30，獲得古玩「${name}」。`]], 'qingsword'), next);
   },

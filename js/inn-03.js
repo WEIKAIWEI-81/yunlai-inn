@@ -630,10 +630,9 @@ const HERB_MERCHANT = ['danggui', 'huangqi', 'shouwu', 'tianma', 'changpu', 'qiy
   R('shiquan',        '十全大補湯', '鼎嶽', '湯羹', { danggui: 1, huangqi: 1, chicken: 1, ginseng: 1 },    260, 45, ['補', '醇', '鮮'], 5, '#8a5a30'),
   R('qixingsoup',     '七星仙草羹', '仙膳', '湯羹', { qixing: 1, lingzhi: 1, spring: 1 },                  360, 40, ['清', '補'],      5, '#a8f0d8'),
 ].forEach(r => { RECIPES.push(r); RECIPE[r.id] = r; });
-RECIPE_SRC_LIST.lodger.push('mintlamb', 'dangguiduck');
 RECIPE_SRC_LIST.shop.push('shouwupork');
 RECIPE_SRC_LIST.explore.push('tianmafish', 'qixingsoup');
-if (RECIPE_SRC_LIST.research) RECIPE_SRC_LIST.research.push('aiyeegg', 'mintea', 'jinyintea', 'gancaobean', 'huangqichicken', 'changpuwine', 'shiquan');
+if (RECIPE_SRC_LIST.research) RECIPE_SRC_LIST.research.push('mintlamb', 'dangguiduck', 'aiyeegg', 'mintea', 'jinyintea', 'gancaobean', 'huangqichicken', 'changpuwine', 'shiquan');
 // 青團本來就該用艾草
 if (RECIPE.qingtuan) RECIPE.qingtuan.ing = { glutinous: 1, aicao: 1, redbean: 1 };
 Cookbook.build();

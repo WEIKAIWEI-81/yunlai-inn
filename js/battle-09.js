@@ -1013,7 +1013,7 @@ const Elite86 = {
   sprite(id, scale, dark) {
     const key = id + ':' + scale + (dark ? ':d' : '');
     if (Elite86.urls[key]) return Elite86.urls[key];
-    const size = Explore.foeW ? Math.max(24, Explore.foeW(id) / 2) : 24;
+    const fine = Ink248.D[id], size = fine ? Explore.foeW(id, true) / 2 : Explore.foeW ? Math.max(24, Explore.foeW(id) / 2) : 24;   // v248：精緻畫法的照異種在戰場上的大小畫
     let src;
     Elite86.drawEl = id;
     try { src = typeof MonArt !== 'undefined' ? MonArt.sprite(id, size, 0) : Explore.enemySprite(id); } finally { Elite86.drawEl = null; }
@@ -1026,11 +1026,11 @@ const Elite86 = {
       for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 >= 0) { sw = Math.min(W, Math.max(base, x1 - x0 + 1, y1 - y0 + 1)); sx = Math.max(0, Math.min(W - sw, Math.round((x0 + x1 + 1 - sw) / 2))); sy = Math.max(0, Math.min(W - sw, Math.round((y0 + y1 + 1 - sw) / 2))); }
     }
-    const k = Math.max(1, Math.round(16 * scale / sw));
+    const k = fine ? Bestiary.FINE : Math.max(1, Math.round(16 * scale / sw));
     return (Elite86.urls[key] = PX.toURL(sw * k, sw * k, (g, c) => {
       g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.height);
       if (dark) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#3a2450'; g.fillRect(0, 0, c.width, c.height); }
-    }));
+    }) + (fine ? '#fine' : ''));
   },
 
   // ---------- 圖鑑 ----------
@@ -1070,7 +1070,7 @@ const Elite86 = {
   },
   detail(id) {
     const e = Elite86.get(id), d = ENEMIES[id];
-    if (!Elite86.met(id)) return `<div class="bx-detail bx86d"><img class="bx-big" src="${Elite86.sprite(id, 5, true)}" alt=""><div><h3>？？？<span class="bx86-tag">異種</span></h3><p class="hint">還沒遇過這種異種。</p></div></div>`;
+    if (!Elite86.met(id)) return `<div class="bx-detail bx86d"><img class="bx-big" src="${Elite86.sprite(id, 8, true)}" alt=""><div><h3>？？？<span class="bx86-tag">異種</span></h3><p class="hint">還沒遇過這種異種。</p></div></div>`;
     // 異種的等級（這一輪的）；一種異種在同一座祕境只有一個等級
     const flv = (w) => (Elite86.isVar(id) && Elite100.base(w.area, id)) || w.lv;
     const where = Bestiary.where(id).map((w) => `${w.name}<small>Lv ${flv(w)}</small>`).join('、') || '？？？';
@@ -1081,7 +1081,7 @@ const Elite86 = {
     try { msk = (typeof Elite100 !== 'undefined' && Elite100.row(id)) || (typeof MSK42 !== 'undefined' && MSK42.row ? MSK42.row(id) : ''); } catch (er) { Dbg.err(er); }   // v100：異種寫自己的招式
     const mirror = d.mirror ? `<div class="bx-mech"><b>特性【鏡壁】</b>群體攻擊對牠沒有作用。</div>` : '';
     // v100：還沒打倒過，只記名字、模樣和出沒的地方
-    if (!(e.k > 0)) return `<div class="bx-detail bx86d"><img class="bx-big bx86b" src="${Elite86.sprite(id, 5)}" alt=""><div>
+    if (!(e.k > 0)) return `<div class="bx-detail bx86d"><img class="bx-big bx86b" src="${Elite86.sprite(id, 8)}" alt=""><div>
       <h3>${Elite86.name(id)}<span class="bx86-tag">異種</span></h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div>
       ${kin}<div class="bx-row"><b>出沒</b>${where}</div>${mirror}
@@ -1092,7 +1092,7 @@ const Elite86 = {
     if ((d.hp || 1) >= 1.2) tips.push('特別耐打');
     const date = (n) => (n != null && typeof State !== 'undefined' && State.dateStr ? State.dateStr(n) : '？');
     const rec = `${e.k > 0 ? `打倒 ${e.k} 次・遇過最高 Lv ${e.lv || d.L}` : '還沒打倒過'}・初次遭遇：${date(e.m != null ? e.m : e.f)}`;
-    return `<div class="bx-detail bx86d"><img class="bx-big bx86b" src="${Elite86.sprite(id, 5)}" alt=""><div>
+    return `<div class="bx-detail bx86d"><img class="bx-big bx86b" src="${Elite86.sprite(id, 8)}" alt=""><div>
       <h3>${Elite86.name(id)}<span class="bx86-tag">異種</span></h3>
       <div class="bx-tags">${Bestiary.tagChips(id)}</div>
       <p>${Elite86.info(id)}</p>
@@ -2231,7 +2231,7 @@ const MON90 = {
     oreghoul: {
       ref: 'zombie', own: true, name: '熔骨礦屍', tags: ['undead', 'fire'], hp: 1.25, atk: 1.12, def: 1.15, el: 'tu', sk: ['熔礦重擊', 0],
       drop: ['rice', 0.25], ing: 'yanshier',
-      info: '死在礦坑深處的礦工，骨頭被岩漿泡成了礦石。頭上那盞礦燈還亮著，他也還在往熔爐那邊走。',
+      info: '死在礦坑深處的礦工，骨頭被岩漿泡成了礦石。手裡那盞燈籠還亮著，他也還在往熔爐那邊走。',
       pal: { o: '#140c08', h: '#4a3a26', s: '#8a7a64', t: '#3e3226', e: '#ffb040', r: '#5a4a38', R: '#3e3226', b: '#1e1610', q: '#5a4a38', 5: '#ffe08a', 6: '#ff7a1a', 7: '#ffb040' },
       art(p, f) {
         p.r(7.6, 3.6, 6.4, 0.9, '7');                            // 礦工頭盔的邊
@@ -2382,7 +2382,7 @@ const MON90 = {
   },
   // 異種：[名字, 圖鑑說明]，樣子照 v86 的畫法（換顏色＋小特徵）
   ELITE: {
-    oreghoul: ['礦脈屍王', '頭盔上鑲滿了礦石，身上的礦石比別的礦屍多一倍。後山礦坑最深的那條礦脈，聽說就是他生前挖出來的。',
+    oreghoul: ['礦脈屍王', '斗笠上長滿了礦石，身上的礦石比別的礦屍多一倍。後山礦坑最深的那條礦脈，聽說就是他生前挖出來的。',
       { pal: { s: '#6a5a48', 1: '#f0c030', 2: '#e03030', 6: '#ffc040' }, fx: [['crown', 0.42, 1]] }],
     firesteed: ['幽冥角駒', '頭上長出一對黑角，身上的火從藍色燒成了綠色。牠拉的車上，從來沒有空位。',
       { pal: { a: '#1a2a24', b: '#0e1814', e: '#a0ff60', r: '#40e080', q: '#e0ffd0', 5: '#40e080', 6: '#e0ffc0', 7: '#1a6a40', 1: '#d8d0b8' }, fx: [['horns', 0.16, 1.8, 2.6, '1']] }],

@@ -291,10 +291,10 @@ const DEATH94 = {
     zombie: 0.86, skull: 1.55, armorbone: 1.8, plant: 1.3, blade: 2.92, armor: 0.83,
   },
   BV: {
-    lavagolem: 1.05, zombieking: 1.17, blackfox: 2.21, colossus: 0.92, swordsoul: 2.45, skywolf: 1.36, halberdsoul: 1.32, xiadragon: 1.53,
-    yandemon: 1.14, guiao: 1.16, qianhui: 2.79, emberwyrm: 1.16, ferrylord: 1.74, frostfox: 1.55, tianshu: 3.47, skyblade: 1.58,
+    lavagolem: 0.62, zombieking: 1.17, blackfox: 2.21, colossus: 0.92, swordsoul: 2.45, skywolf: 1.36, halberdsoul: 1.32, xiadragon: 1.53,
+    yandemon: 1.14, guiao: 1.16, qianhui: 2.79, emberwyrm: 0.88, ferrylord: 1.74, frostfox: 1.55, tianshu: 3.47, skyblade: 1.58,
     meteorhound: 1.5, wargeneral: 1.53, luanbird: 1.07, deepwhale: 1.58, wuxiang: 1.07, bellsoul: 0.98,
-    shazuo: 2.34, shaci: 2.19, shalai: 2.19, sisui: 4.42, shisuilong: 2.29,
+    shazuo: 2.34, shaci: 2.19, shalai: 2.19, sisui: 0.85, shisuilong: 2.29,
   },
   FX: null,
   BOSS: null,
@@ -308,6 +308,7 @@ const DEATH94 = {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const lim = (v, a, b) => Math.max(a, Math.min(b, v));
   const I = () => Synth.inst;
+  const vox = (...a) => Sfx.part.vox(...a), VW = Sfx.part.VW;   // 嗓音（audio-02）
 
   // ——— 小零件 ———
   // 身體摔在地上：低沉的悶響、一點塵土
@@ -507,17 +508,32 @@ const DEATH94 = {
     armor(t, d, o) { const s = S(o); fall(d, t + 0.18, s, 0.42); metal(d, t + 0.2, 420, 0.1, 0.35); [0.42, 0.58, 0.67].forEach((x, i) => metal(d, t + x, 1450 + i * 20, 0.08 * (1 - i * 0.3), 0.3)); },
   };
 
+  // v249：有自己倒下動作的首領（art-12 的 End249），聲音照動作的第幾秒排，快轉、兩倍速都跟著走。
+  //  at(第幾秒, t => …)：已經過去的就不響；from(從第幾秒, 到第幾秒, (t, 幾秒長) => …)：演到一半才開始的，從現在接著響；sub(音量)：分出來的小出口（回音跟著主出口走）
+  const stage = (t, d) => ({
+    at(x, fn) { const w = End249.when(x); if (w > -0.06) fn(t + Math.max(0, w)); },
+    from(a, b, fn) { const p = Math.max(0, End249.when(a)), q = End249.when(b) - p; if (q > 0.08) fn(t + p, q); },
+    flow(a, b, len, fn) { const k = Math.max(1, Math.round((b - a) / len * 2) - 1), n = (b - a) / (k + 1) * 2; for (let i = 0; i < k; i++) this.from(a + i * n / 2, a + i * n / 2 + n, (t, l) => fn(t, l, k > 1 ? i / (k - 1) : 0)); },   // 長的聲音（砂、水、風）分成一陣一陣疊著響，才不會後半段就沒了；fn 的第三個是第幾陣（0～1）
+    sub(v) { const g = Synth.gn(v, d); g._wet = d._wet; return g; },
+  });
+
   // ——— 頭目：每隻一段自己的死亡音效 ———
   const B = {
-    // 熔岩石魔：裂開崩成一堆碎石，岩漿冷掉冒出長長的蒸氣，咕嘟幾下，冷下來的石頭細細地響
+    // 熔岩石魔：石縫一條一條裂開，胸口的火一炸，大石頭一塊接一塊砸在地上，最後一顆頭砸在石堆上；岩漿冷掉冒出長長的蒸氣，冷下來的石頭細細地響
     lavagolem(t, d, o) {
-      cry('rumble', t, d, o, { p: o.p * 0.85 });
-      crack(d, t + 0.05, 0.4, 0.8); thump(d, t + 0.08, 70, 24, 0.9, 0.6);
-      for (let i = 0; i < 16; i++) stone(d, t + 0.15 + i * 0.07 + rnd(0, 0.05), rnd(220, 700), 0.2 * (1 - i / 22));
-      nz(d, t + 0.2, 1.4, { type: 'lowpass', f0: 500, f1: 90, v: 0.26, a: 0.05, kind: 'brown', wet: 0.4 });
-      hiss(d, t + 0.3, 1.9, 0.12, 2600);
-      for (let i = 0; i < 8; i++) bubble(d, t + 0.3 + i * 0.12 + rnd(0, 0.05), rnd(70, 140), 0.18 * (1 - i / 10), 0.25);
-      for (let i = 0; i < 5; i++) tink(d, t + 1.5 + i * 0.2 + rnd(0, 0.08), rnd(1800, 3200), 0.04, 0.3);
+      const { at, from } = stage(t, d);
+      at(0, (t) => cry('rumble', t, d, o, { p: o.p * 0.85 }));
+      from(0.04, 0.46, (t, n) => nz(d, t, n + 0.06, { type: 'bandpass', f0: 240, f1: 420, q: 0.9, v: 0.4, a: n * 0.7, kind: 'grain', rate: 0.5 }));   // 上半身順著切口磨著往下滑
+      [0.05, 0.16, 0.25, 0.32, 0.38, 0.43].forEach((x, i) => at(x, (t) => crack(d, t, 0.24 + i * 0.06, 0.7 + i * 0.07)));
+      at(0.5, (t) => { crack(d, t, 0.5, 0.6); thump(d, t, 92, 22, 0.8, 0.72); nz(d, t, 0.9, { type: 'lowpass', f0: 2200, f1: 110, v: 0.42, a: 0.003, kind: 'brown', wet: 0.4, drive: 'soft' }); });
+      for (let i = 0; i < 18; i++) at(0.74 + i * 0.035 + rnd(0, 0.04), (t) => { const k = rnd(0, 1); stone(d, t, 150 + 480 * k, 0.58 - 0.3 * k); if (k < 0.35) thump(d, t, 88, 34, 0.2, 0.46); });
+      [0.86, 1.02, 1.12].forEach((x) => at(x, (t) => splash(d, t, 0.22, 1.5)));   // 幾塊掉進岩漿
+      at(1.24, (t) => { thump(d, t, 78, 26, 0.6, 0.78); crack(d, t, 0.5, 0.75); stone(d, t, 210, 0.5); });
+      [1.42, 1.5, 1.62, 1.78].forEach((x, i) => at(x + rnd(0, 0.03), (t) => stone(d, t, 300 + i * 70, 0.3 - i * 0.05)));
+      from(0.7, 1.9, (t, n) => nz(d, t, n, { type: 'lowpass', f0: 420, f1: 90, v: 0.3, a: 0.2, kind: 'brown', wet: 0.3 }));   // 一整堆慢慢壓實
+      [0.95, 1.4, 1.9, 2.4, 2.85].forEach((x, i) => from(x, x + 0.95, (t, n) => hiss(d, t, n, 0.15 - i * 0.022, 2600 + i * 200)));
+      for (let i = 0; i < 9; i++) at(1.2 + i * 0.2 + rnd(0, 0.07), (t) => bubble(d, t, rnd(70, 140), 0.22 * (1 - i / 12), 0.25));
+      for (let i = 0; i < 7; i++) at(1.95 + i * 0.22 + rnd(0, 0.1), (t) => tink(d, t, rnd(1800, 3200), 0.06 * (1 - i * 0.09), 0.3));
     },
     // 殭屍王：拖得很長的斷氣低吼，膝蓋一軟整個倒下；王冠掉在地上彈幾下，打著轉停住
     zombieking(t, d, o) {
@@ -616,14 +632,18 @@ const DEATH94 = {
       rev(d, t + 0.95, 0.8, 2000, 300, 0.26);
       tink(d, t + 2.0, 4200, 0.055, 0.7);
     },
-    // 燼心地龍：垂死的龍吼，身上的火被大團蒸氣蓋掉，沉進岩漿裡咕嘟幾聲，餘燼慢慢滅掉
+    // 燼心地龍：仰起頭一聲垂死的龍吼，火順著裂縫燒遍全身；長長的身子一圈一圈滑下去，一段一段壓進岩漿裡；頭也沉下去以後咕嘟幾聲，底下那團火跳了兩下
     emberwyrm(t, d, o) {
-      cry('roar', t, d, o);
-      nz(d, t + 0.3, 1.6, { type: 'bandpass', f0: 600, f1: 200, q: 0.8, v: 0.16, a: 0.05, kind: 'brown', jit: [150, 0.5] });
-      hiss(d, t + 0.35, 2.0, 0.14, 2000);
-      thump(d, t + 0.9, 66, 22, 0.9, 0.58);
-      for (let i = 0; i < 7; i++) bubble(d, t + 0.95 + i * 0.12 + rnd(0, 0.05), rnd(60, 120), 0.18 * (1 - i / 9), 0.25);
-      for (let i = 0; i < 10; i++) nz(d, t + 1.0 + i * 0.14 + rnd(0, 0.05), 0.04, { type: 'highpass', f0: 2600, v: 0.06 * (1 - i / 12), a: 0.0006, kind: 'crackle' });
+      const { at, from, sub } = stage(t, d);
+      at(0.1, (t) => cry('roar', t, d, o));
+      from(0.12, 1.5, (t, n) => nz(d, t, n, { type: 'highpass', f0: 1900, v: 0.11, a: 0.12, kind: 'crackle' }));
+      at(0.5, (t) => thump(d, t, 74, 26, 0.7, 0.55));
+      from(0.45, 2.45, (t, n) => { nz(d, t, n, { type: 'bandpass', f0: 520, f1: 190, q: 0.8, v: 0.26, a: n * 0.3, kind: 'brown', jit: [150, 0.5] }); nz(d, t, n, { type: 'bandpass', f0: 1500, f1: 620, q: 1.1, v: 0.07, a: n * 0.35, kind: 'grain', rate: 0.6 }); });   // 鱗片磨著石頭
+      [[1.06, 0.5], [1.24, 0.42], [1.5, 0.66], [2.16, 0.4]].forEach(([x, v]) => at(x, (t) => { thump(d, t, 70, 22, 0.85, v); nz(d, t, 0.7, { type: 'lowpass', f0: 1100, f1: 140, v: v * 0.62, a: 0.02, kind: 'brown', wet: 0.3 }); for (let i = 0; i < 4; i++) bubble(d, t + 0.1 + i * 0.09 + rnd(0, 0.04), rnd(60, 120), 0.16, 0.25); }));   // 一段身子壓進岩漿裡
+      from(1.1, 3.3, (t, n) => hiss(d, t, n, 0.1, 2000));
+      at(1.9, (t) => breath(d, t, 0.9, 420, 0.2));   // 最後一口氣
+      for (let i = 0; i < 9; i++) at(2.3 + i * 0.13 + rnd(0, 0.06), (t) => bubble(d, t, rnd(60, 130), 0.19 * (1 - i / 12), 0.3));
+      const h = sub(1); [[2.78, 1], [3.3, 0.66]].forEach(([x, v]) => at(x, (t) => { thump(h, t, 62, 34, 0.2, 0.5 * v); thump(h, t + 0.16, 52, 30, 0.24, 0.36 * v); }));   // 底下的火跳了兩下
     },
     // 冥河擺渡人：空洞的長嘆，船槳掉在船板上，燈籠碎掉熄滅，遠處一聲鐘，河水輕輕拍著
     ferrylord(t, d, o) {
@@ -714,15 +734,23 @@ const DEATH94 = {
     shaci(t, d, o) { cry('sand', t, d, o); FX.sand(t + 0.05, d, o); for (let i = 0; i < 5; i++) tick(d, t + 0.2 + i * 0.25, 2100, 0.1); I().bell(t + 1.6, 81, 1.4, 0.3, d); },
     // 砂衛・來日：崩成沙，一陣往前推的風，三聲往上走的鈴
     shalai(t, d, o) { cry('sand', t, d, o); FX.sand(t + 0.05, d, o); whoosh(d, t + 0.3, 0.8, 300, 3000, 0.07, 1.2); [79, 84, 88].forEach((m, i) => I().bell(t + 1.0 + i * 0.15, m, 1.2, 0.26, d)); },
-    // 司歲：沙漏碎開，沙子流了好久，滴答聲停住，時間停下來一樣低低嗡著，一聲深沉的鐘
+    // 司歲：胸口的沙漏裂開，光一道一道射出來，越來越亮，整個爆開；接著是沙，流了好久。面具彈了兩下，歲簿攤開來，一聲深沉的鐘，滴答聲越走越慢，停住
     sisui(t, d, o) {
-      if (Sfx.lib.mirror_break) Sfx.lib.mirror_break(t, Synth.gn(0.3, d));
-      for (let i = 0; i < 6; i++) tink(d, t + 0.1 + i * 0.07, rnd(2600, 6000), 0.05, 0.5);
-      nz(d, t + 0.1, 2.4, { type: 'highpass', f0: 2800, v: 0.12, a: 0.1, kind: 'grain', rate: 0.6 });
-      nz(d, t + 0.2, 2.0, { type: 'bandpass', f0: 1200, q: 1, v: 0.05, a: 0.15, kind: 'grain' });
-      slowing(t + 0.2, 6, 0.14, 0.06, (x, i) => tick(d, x, 2000, 0.1 * (1 - i * 0.1)));
-      tone(d, t + 0.3, 2.2, { type: 'hollow', f0: 110, f1: 55, v: 0.08, a: 0.3, wet: 0.6 });
-      I().bell(t + 1.4, 60, 2.0, 0.45, d);
+      const { at, from, sub } = stage(t, d);
+      at(0.1, (t) => { crack(d, t, 0.3, 2); tink(d, t, 3600, 0.14, 0.5); });
+      [0.19, 0.26, 0.32, 0.37].forEach((x, i) => at(x, (t) => tink(d, t, rnd(3000, 5200), 0.06 + i * 0.016, 0.4)));
+      [0.42, 0.53, 0.64].forEach((x, i) => at(x, (t) => { whoosh(d, t, 0.3, 900 + i * 300, 4200 + i * 500, 0.2, 1.2); ping(d, t, 1046 * [1, 1.26, 1.5][i], 0.07, 0.7, 0.6); crack(d, t, 0.15, 1.8); }));   // 先射出三道
+      at(0.47, (t) => { wood(d, t, 420, 0.36); crack(d, t, 0.24, 1); });   // 長杖斷成兩截
+      from(0.42, 1.14, (t, n) => { tone(d, t, n + 0.05, { type: 'hollow', f0: 130, f1: 620, v: 0.2, a: n * 0.85, wet: 0.5 }); nz(d, t, n + 0.04, { type: 'bandpass', f0: 700, f1: 5200, q: 0.9, v: 0.32, a: n * 0.92, kind: 'pink', wet: 0.3 }); });   // 越來越亮
+      at(1.1, (t) => metal(d, t, 620, 0.1, 0.5));   // 杖頭的月亮落地
+      at(1.14, (t) => { thump(d, t, 96, 20, 1.1, 0.5); nz(d, t, 1.3, { type: 'lowpass', f0: 5200, f1: 130, v: 0.42, a: 0.002, kind: 'pink', wet: 0.6, drive: 'soft' }); if (Sfx.lib.mirror_break) Sfx.lib.mirror_break(t, sub(0.24)); I().bell(t, 84, 1.6, 0.34, d); });   // 爆開
+      at(1.3, (t) => nz(d, t, 0.45, { type: 'bandpass', f0: 4200, f1: 500, q: 1, v: 0.24, a: 0.06, kind: 'pink', wet: 0.3 }));   // 光退回來
+      [1.34, 1.66, 2, 2.36, 2.76, 3.2].forEach((x, i) => from(x, x + 0.95, (t, n) => { const k = 1 - i * 0.14; nz(d, t, n, { type: 'highpass', f0: 2600, v: 0.72 * k, a: n * 0.35, kind: 'grain', rate: 0.6 }); nz(d, t, n, { type: 'bandpass', f0: 1100, f1: 760, q: 0.9, v: 0.54 * k, a: n * 0.35, kind: 'grain' }); }));   // 整個人散成沙，一陣一陣地流
+      for (let i = 0; i < 7; i++) at(1.55 + i * 0.11 + rnd(0, 0.06), (t) => tink(d, t, rnd(2600, 6000), 0.06, 0.5));   // 碎玻璃落地
+      at(1.98, (t) => bone(d, t, 760, 0.3)); at(2.32, (t) => { bone(d, t, 880, 0.22); tink(d, t, 1900, 0.05, 0.3); });   // 面具
+      [2.02, 2.1, 2.2, 2.32].forEach((x, i) => at(x, (t) => nz(d, t, 0.07, { type: 'bandpass', f0: 1500 + i * 260, q: 0.9, v: 0.24 - i * 0.04, a: 0.006, kind: 'pink' })));   // 歲簿一折一折攤開
+      at(1.86, (t) => I().bell(t, 60, 2.0, 0.7, d));
+      [2.5, 2.82, 3.24, 3.8].forEach((x, i) => at(x, (t) => tick(d, t, 2000, 0.16 * (1 - i * 0.14))));
     },
     // 蝕歲龍：垂死的龍吼，時間倒捲回去，身子一塊塊崩成沙石，一串鐘聲往下落
     shisuilong(t, d, o) {
@@ -741,7 +769,7 @@ const DEATH94 = {
 
 // ---------- 播放 ----------
 const Death94 = {
-  last: {}, lastN: 0, recent: [],
+  last: {}, lastN: 0, recent: [], now: null,   // now：最近一次倒下的聲音的出口
   live() { return typeof Voice41 !== 'undefined' && Voice41.live() && typeof Sfx !== 'undefined' && !!Sfx.ready && Sfx.ready(); },
   def(id) { return (typeof ENEMIES !== 'undefined' && ENEMIES[id]) || (typeof FINAL_ENEMIES !== 'undefined' && FINAL_ENEMIES[id]) || {}; },
   kindOf(id) { return DEATH94.ID[id] || DEATH94.KIND[Voice41.voiceOf(id)] || 'beast'; },
@@ -758,14 +786,18 @@ const Death94 = {
       if (!Death94.live()) return false;
       const now = Sfx.now();
       if (now < Sfx.quietUntil) return false;
-      const C = Synth.ctx, g = C.createGain(), dl = Math.max(0, delay || 0);
-      g.gain.value = vol;
-      g.connect(Sfx.bus);
+      const C = Synth.ctx, g = Snd180.out(vol), dl = Math.max(0, delay || 0);
+      Death94.now = g;
       fn(C.currentTime + 0.012 + dl, g);
       Sfx.recent.push(now); Voice41.recent.push(now);   // 讓同一刻的其他聲音自己小聲一點
-      setTimeout(() => { try { g.disconnect(); } catch (e) { Dbg.err(e); } }, (keep + dl) * 1000 + 500);
+      setTimeout(() => Snd180.off(g), (keep + dl) * 1000 + 500);
       return true;
     } catch (e) { return false; }
+  },
+  // v249：點畫面跳過首領倒下的動作，還沒響完的聲音一起收掉
+  hush() {
+    const g = Death94.now, C = Synth.ctx; if (!g || !C) return;
+    for (const q of [g, g._wet]) { q.gain.cancelScheduledValues(C.currentTime); q.gain.setTargetAtTime(0, C.currentTime, 0.05); }
   },
   // 某隻妖物倒下
   die(x, delay) {
@@ -783,7 +815,7 @@ const Death94 = {
     if (obj && lf && lf !== obj && (lf.adds || []).includes(obj)) { o.add = true; o.p *= 1.04; o.s *= 0.9; }   // 頭目、帶頭妖物身邊的小兵
     const boss = !!(d.boss || (obj && obj.boss));
     const B = boss && DEATH94.BOSS && DEATH94.BOSS[id];
-    if (B) return Death94.play((t, g) => B(t, g, o), delay, DEATH94.BV[id] || 1, 4.5);
+    if (B) return Death94.play((t, g) => B(t, g, o), delay, DEATH94.BV[id] || 1, 6);
     const k = Death94.kindOf(id), K = DEATH94.FX && DEATH94.FX[k];
     o.sz = Death94.size(id);
     return Death94.play((t, g) => {
@@ -873,7 +905,7 @@ const Roar118 = {
 //  ・out()：每個音效的出口，乾聲進 Sfx.bus，回音走自己的線，兩條一樣大小聲
 //  ・duck()：頭目登場、頭目倒下、變身吼叫的時候背景音樂壓低一點再回來（音樂正在換曲就不動它）
 const Snd180 = {
-  MUST: { boss_in: 1, boss_ko: 1, win: 1, lose: 1, levelup: 1, fanfare: 1, dish_learn: 1, reveal: 1 },
+  MUST: { boss_in: 1, boss_ko: 1, boss_won: 1, win: 1, lose: 1, levelup: 1, fanfare: 1, dish_learn: 1, reveal: 1 },
   DUCK: { boss_in: [0.5, 1300], boss_ko: [0.35, 1500] },
   quiet() { return typeof Skip143 !== 'undefined' && !!Skip143.on; },
   // 回傳這個時間附近已經有幾個聲音（給外面算要小聲多少）；太多了回傳 -1
@@ -895,7 +927,8 @@ const Snd180 = {
   off(g) { try { g.disconnect(); if (g._wet) g._wet.disconnect(); } catch (e) { Dbg.err(e, 'v180snd'); } },
   duck(name, delay) {
     const D = Snd180.DUCK[name]; if (!D) return;
-    if (delay > 0.05) setTimeout(() => Snd180.lower(D[0], D[1]), delay * 1000); else Snd180.lower(D[0], D[1]);
+    const ms = D[1] + (name === 'boss_ko' ? End249.left() * 1000 : 0);   // v249：首領自己的倒下動作演完、「擊敗」出來以後音樂才回來
+    if (delay > 0.05) setTimeout(() => Snd180.lower(D[0], ms), delay * 1000); else Snd180.lower(D[0], ms);
   },
   // 音樂降到 k 倍，ms 毫秒後慢慢回來
   lower(k, ms) {
@@ -1840,7 +1873,7 @@ const Amb180 = {
   set('sts', { 凝時砂暴: 'x_sand' });
   set('ssm', { 渡魂槳: ['x_boomdeep', 'x_splash'], 昨日之拳: ['x_boomdeep', 'x_sand'], 鐘杵: ['x_boomdeep', 'x_bigbell'], 巨鯨撞擊: ['x_boomdeep', 'x_tide'] });
   Object.assign(Sfx.VOL, {
-    fanfare: 0.45, levelup: 0.45, score_good: 0.38, win: 0.56, boss_ko: 0.63, dish_learn: 0.5, achv: 0.32, reveal: 0.75, score_ok: 0.8,
+    fanfare: 0.45, levelup: 0.45, score_good: 0.38, win: 0.56, boss_ko: 0.63, boss_won: 0.63, dish_learn: 0.5, achv: 0.32, reveal: 0.75, score_ok: 0.8,
     x_heal_warm: 0.35, x_heal_herb: 0.35, x_heal_chime: 0.55, wu_heal: 0.7, x_war: 0.63, wu_music: 0.63, x_tide: 0.7, x_dance: 0.7, swing_bell: 0.75, x_lotus: 0.8, d80_zen: 0.8,
     tick: 2.9, coin: 1.7, pickup: 0.35, chime: 0.42, event: 0.55, learn: 0.5, bad: 0.28, encounter: 0.65, floor: 2, knock: 1.5, clatter: 1.7, cheer: 0.7,
     ui_page: 2.3, ui_choice: 2.6, ui_skill: 0.26, ui_unlock: 0.7, day_dawn: 0.32, day_dusk: 2.2, day_rain: 1.2, day_snow: 1.4,

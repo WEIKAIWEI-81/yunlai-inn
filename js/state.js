@@ -1262,10 +1262,10 @@ const State = {
     const fresh = evs.filter(e => Explore.evRest('lodge:' + e.id) >= 0.3);   // v245：這十天別的住客說過的事先不說
     if (fresh.length) evs = fresh;
     const typed = evs.filter(e => e.types);
-    const lodgerOk = (r) => typeof Cookbook === 'undefined' || Cookbook.ok(r, 'lodger');   // v13：住客只教「住客傳授」類的家鄉菜
-    const homeRecipes = RECIPES.filter(r => !G.recipes[r.id] && r.cuisine === l.home && r.tier <= maxT && lodgerOk(r));
-    // 一道菜都教不了的時候，原本擲到「菜譜」也會變成閒聊；直接算進閒聊，先擲好的結果才不會落空
-    const anyRecipe = homeRecipes.length > 0 || RECIPES.some(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q));
+    // 2027-01-02：住客不再直接教會一道菜，改成把材料說完整（Cookbook.tell），菜要自己研發。只聊還沒聽完整的
+    const homeRecipes = RECIPES.filter(r => r.cuisine === l.home && r.tier <= maxT && Cookbook.home(r));
+    // 沒有菜可以聊的時候，原本擲到「菜譜」也會變成閒聊；直接算進閒聊，先擲好的結果才不會落空
+    const anyRecipe = homeRecipes.length > 0 || RECIPES.some(q => q.tier <= maxT && Cookbook.home(q));
     const omen = Omen240.odds() + Hide245.odds();   // v240：各地頭目騷動的傳聞（inn-06），隔幾天才有一則；有的時候少聊一點家常
     const odds = [
       ['recipe', homeRecipes.length ? 3 : anyRecipe ? 0.8 : 0],
@@ -1275,7 +1275,7 @@ const State = {
       ['chat', (anyRecipe ? 1.4 : 2.2) - (omen ? Omen240.K.less : 0)],
       ['omen', omen],
     ];
-    return { x, maxT, evs, typed, lodgerOk, homeRecipes, odds };
+    return { x, maxT, evs, typed, homeRecipes, odds };
   },
   // v64：今晚聊下去的結果先擲好記在住客身上，夜晚名單才能給一句模糊的提示；交談時照這個結果走
   lodgerKind(l) {
@@ -1302,18 +1302,18 @@ const State = {
     l.talked = true;
     l.talks = (l.talks || 0) + 1;
     const done = l.events || (l.events = []);
-    const { x, maxT, evs, typed, lodgerOk, homeRecipes, odds } = State.lodgerOdds(l, l.talks);
+    const { x, maxT, evs, typed, homeRecipes, odds } = State.lodgerOdds(l, l.talks);
     const preOk = pre && odds.some(o => o[0] === pre && o[1] > 0);   // 擲好以後情況變了（例如事件已經不成立），就重擲
     const kind = preOk ? pre : U.weighted(odds);
     const region = CUISINES[l.home].region;
     const lines = [];
     if (kind === 'recipe') {
       let r = homeRecipes.length ? U.pick(homeRecipes) : null;
-      if (!r) { const pool = RECIPES.filter(q => !G.recipes[q.id] && q.tier <= maxT && q.cuisine !== '仙膳' && lodgerOk(q)); r = pool.length ? U.pick(pool) : null; }
+      if (!r) { const pool = RECIPES.filter(q => q.tier <= maxT && Cookbook.home(q)); r = pool.length ? U.pick(pool) : null; }
       if (r) {
-        State.learn(r.id);
+        Cookbook.tell(r);
         for (const t of Talk245.teach(l, r)) lines.push([sp, t]);   // v245：照身分、是不是自己的家鄉菜挑說法（story-12）
-        lines.push(['narr', `學會了新菜「${r.name}」（${r.cuisine}・${r.cat}）！`]);
+        lines.push(['narr', `（${Cookbook.memo(r.name)}）`]);
         return { lines, event: null };
       }
     }

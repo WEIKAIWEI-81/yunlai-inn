@@ -663,6 +663,8 @@ const Win55 = {
     document.querySelectorAll('.ex-turn').forEach((e) => { e.innerHTML = `⚔ 第 ${b.round || 1} 回合，${Win55.esc(b.name)}倒下了`; });
     document.querySelectorAll('.ex-order, .ex-acts').forEach((e) => { e.style.visibility = 'hidden'; });
   },
+  // 停多久：按快轉打完的首領沒有「擊敗」那一段，等牠的倒下動作演到差不多（v249）
+  wait() { return Fin79.cur ? Win55.WAIT : Math.max(Win55.WAIT, End249.left()); },
   // 停一下：擋住按鈕，點一下可以跳過
   block(sec, go) {
     if (typeof document === 'undefined') return go();
@@ -819,7 +821,7 @@ const Win55 = {
         case 't': { const d = typeof TRINKETS !== 'undefined' && TRINKETS[k]; if (!d) return null; return { ic: II('t:' + k, `wt${d.tier || 1}`), name: d.name, sub: '飾品', rare: 1, tip: two(`${tn(d.tier)}・飾品`, typeof Gear !== 'undefined' && Gear.statText ? pl(Gear.statText(d)) : '') }; }
         case 'a': { const d = typeof ARMORS !== 'undefined' && ARMORS[k]; if (!d) return null; return { ic: II('a:' + k, `wt${d.tier || 1}`), name: d.name, sub: '防具', rare: 1, tip: two(`${tn(d.tier)}・防具`, typeof Armor !== 'undefined' && Armor.statText ? pl(Armor.statText(d)) : '') }; }
         case 'tool': { const d = typeof TOOLS !== 'undefined' && TOOLS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.toolIcon ? UI.toolIcon(k, 30) : '', name: d.name, sub: '道具', rare: 1, tip: two('客棧用的道具', d.desc) }; }
-        case 'curio': { const d = typeof CURIOS !== 'undefined' && CURIOS[k]; if (!d) return null; return { ic: II('curio:' + k), name: d.name, sub: '古玩', rare: 1, tip: d.value ? `古玩，約值 ${U.n(d.value)} 文。` : '古玩。' }; }
+        case 'curio': { const d = typeof CURIOS !== 'undefined' && CURIOS[k]; if (!d) return null; return { ic: Kid.icon(k, 30), name: d.name, sub: '古玩', rare: 1, tip: d.value ? `古玩，約值 ${U.n(d.value)} 文。` : '古玩。' }; }
         case 'p': { const d = typeof POTIONS !== 'undefined' && POTIONS[k]; if (!d) return null; return { ic: typeof UI !== 'undefined' && UI.potionIcon ? UI.potionIcon(k) : '', name: d.name, sub: '藥品', tip: d.desc || '' }; }
         case 'i': { const d = typeof INGREDIENTS !== 'undefined' && INGREDIENTS[k]; if (!d) return null; return { ic: typeof iconImg === 'function' ? ingImg(k, 30) : '', name: d.name, sub: '食材', tip: `${d.rare ? '珍稀食材' : '食材'}${d.price ? `，市價約 ${U.n(d.price)} 文` : ''}。` }; }
         case 'fabao': { const d = typeof FABAO !== 'undefined' && FABAO[k]; if (!d) return null; return { ic: Win55.i38('f38:' + k) || `<span class="lt55-fic">${d.icon || '✦'}</span>`, name: d.name, sub: '法寶', rare: 1, tip: d.effect || d.desc || '' }; }
@@ -935,7 +937,8 @@ if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
     if (!b || (!b.boss && !b.after) || r.arena || E.headless || typeof document === 'undefined') return w0.apply(this, arguments);
     // 對手的卡先改成倒下的樣子。b.after＝打贏直接接對話的精英戰（救姜鐵兒、玄塵、墨羽，劍冢），對話期間面板不會重畫，不改就停在「自動戰鬥中」
     b.hp = 0; b.charging = false; b.stun = false;
-    try { E.render(); Win55.koCard(b); } catch (e) { Dbg.err(e); }
+    const q = b.boss ? 1 : 0; Fall42.hold += q;   // v249：重畫的時候會順便檢查成就。首領正在倒下，先收著，跟其他通知一起等戰利品頁看完再跳
+    try { E.render(); Win55.koCard(b); } catch (e) { Dbg.err(e); } finally { Fall42.hold -= q; }
     if (!b.boss) return w0.apply(this, arguments);
     const W = Win55.cur = {
       r, b, first: !G.dungeon.bosses[b.id], gain0: Win55.clone(r.gain), exp0: Object.assign({}, r.exp), ups0: Win55.clone(r.ups),
@@ -946,7 +949,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
     let out;
     try { out = w0.apply(this, arguments); } finally { Win55.inWin = false; }
     // 萬一沒有走到對話（不該發生）：照樣停一下再跳戰利品頁
-    if (!W.said) { W.said = true; Win55.block(Win55.WAIT, () => Win55.page(W, () => { Win55.cur = null; })); }
+    if (!W.said) { W.said = true; Win55.block(Win55.wait(), () => Win55.page(W, () => { Win55.cur = null; })); }
     return out;
   }, E);
   // 劇情對話之後接戰利品頁
@@ -963,7 +966,7 @@ if (typeof window !== 'undefined') Boot.onLoad(() => setTimeout(() => {
         if (typeof t === 'string' && Win55.isLootLine(t)) W.lootLines.push(t); else keep.push(l);
       }
       const after = () => Win55.page(W, () => { Win55.cur = null; if (done) done(); });
-      Win55.block(Win55.WAIT, () => (keep.length || (Saga52.pend && Saga52.pend.w === W) ? say0.call(self, keep, after) : after()));   // v245：只有接在後面的那一場（隱藏祕境的首領）也要演
+      Win55.block(Win55.wait(), () => (keep.length || (Saga52.pend && Saga52.pend.w === W) ? say0.call(self, keep, after) : after()));   // v245：只有接在後面的那一場（隱藏祕境的首領）也要演
       return;
     }
     return say0.apply(this, arguments);
@@ -3092,6 +3095,7 @@ const RP66 = {
         Explore.liveAdds(b).forEach((a) => { a.fled = true; });
         Explore.anim.enemyDie = EX_DIE_FADE;
         Explore.anim.dying = { id: b.id, elite: b.elite };
+        End249.begin(b);
         try { Explore.emit('ko', { boss: b.boss }); Explore.emit('win', { boss: b.boss }); } catch (e) { Dbg.err(e); }
         try { Explore.mon(b.id, 'die'); } catch (e) { Dbg.err(e); }
         try { if (typeof Win55 !== 'undefined' && Win55.koCard) Win55.koCard(b); } catch (e) { Dbg.err(e); }
@@ -3102,7 +3106,7 @@ const RP66 = {
       }
     }
     clearTimeout(RP66.endT);
-    RP66.endT = setTimeout(() => RP66.endCard(won, b), won ? 1600 : 500);
+    RP66.endT = setTimeout(() => RP66.endCard(won, b), won ? Math.max(1600, End249.rest() * 1000 + 500) : 500);   // v249：等倒下的動作演完
   },
   endCard(won, b) {
     if (!RP66.real) return;
@@ -3814,7 +3818,7 @@ const SK69 = {
   // v166（作者 2026-12-20）：旋袖改成「情焰舞」，火屬性單體攻擊，倍率看紅綃對主角的好感加情誼（倍率和說明在 battle-11 [v166heart]）；第二次羈絆事件（好感 60）學會，劍器舞改成 42 級學會（story-08 BOND76、LV76）
   add('hongxiao', { name: '情焰舞', kind: 'active', type: 'atk', mul: 2.0, cost: 6, vfx: 'qingyan166r', desc: '紅袖燃起一紅一粉兩道火焰，打向一個敵人兩次' });
   add('aishan', { name: '烤全羊', lv: 45, fx69: { feast: 0.05 }, desc: '打倒一個敵人，就烤點肉分給大家。每打倒一個敵人，全隊回復一點生命' });
-  add('xiaoqi', { name: '漫天花雨', kind: 'active', type: 'atk', mul: 2.8, sure: true, cost: 7, lv: 45, vfx: 'knife', sk69: { hits: 4 }, desc: '一口氣擲出四把飛刀，每把攻擊 ×0.7，隨機打向敵人，必定命中' });
+  add('xiaoqi', { name: '漫天花雨', kind: 'active', type: 'atk', mul: 2.4, sure: true, cost: 7, lv: 45, vfx: 'knife', sk69: { hits: 4 }, desc: '一口氣擲出四把飛刀，每把攻擊 ×0.6，隨機打向敵人，必定命中' });
   add('laohuai', { name: '放蜂', kind: 'active', type: 'atk', mul: 1.0, aoe: true, cost: 6, lv: 45, vfx: 'cloud', psn65: { k: 0.2 }, sk69: { net: { p: 0.15, boss: 0.04, text: '被蜂群叮得到處亂竄' } }, desc: '打開蜂箱放出一群蜜蜂，攻擊 ×1.0 打中所有敵人，被叮到的敵人會中毒，偶爾還會被叮得亂竄一回合' });
   add('tiangu', { name: '及時糖水', lv: 40, fx69: { sweet: { th: 0.3, p: 0.45 } }, desc: '看到有人快撐不住，甜姑會趕緊遞上一碗糖水。隊友生命不到三成時，甜姑有機會馬上替那位隊友回復生命，不必等到甜姑出手' });
   add('sunpo', { name: '陳年老茶', lv: 58, fx69: { tea: { hp: 0.03, qi: 0.04, clean: 0.15 } }, desc: '隨身帶著一壺陳年老茶。每回合結束時，全隊回復一點生命和真氣，偶爾還能解掉一個人身上的中毒或虛弱' });
@@ -5455,11 +5459,11 @@ const DESC75 = {
   'player|蘇嵐劍訣': ['蘇嵐自己琢磨出來的一招', '單體物理攻擊 ×2.0，必定命中、必定會心'],
   'player|五雷定身符': ['貼一道符引下五道雷', '單體術法攻擊 ×2.0，對殭屍、鬼魅再 ×1.25，有機會讓敵人下回合無法行動；定不住頭目時，頭目下一次出手的力道 -25%'],
   'player|開山破甲錘': ['掄起大錘用力砸下去', '單體物理攻擊 ×1.75，擊碎敵人的防禦，震波還會打到旁邊的敵人，對岩石再 ×1.35、對機關再 ×1.15'],
-  'player|血煞魔焰掌': ['掌心帶著紅麴烈焰', '單體物理攻擊 ×2.2，擊碎敵人的防禦，比武時再 ×1.25'],
+  'player|血煞魔焰掌': ['掌心帶著紅麴烈焰', '單體物理攻擊 ×1.85，擊碎敵人的防禦，比武時再 ×1.25'],
   'player|劍氣縱橫': ['劍無歸親傳的劍氣', '群體物理攻擊 ×1.45，只剩一個敵人時 ×2.15，必定命中，不會被反震'],
   'player|駝鈴烈火炒': ['把滾燙的熱油連著大火潑向敵人', '群體術法攻擊 ×1.45，只剩一個敵人時 ×2.2'],
   'player|醒神禪湯': ['扶起倒下的人灌一碗禪湯', '讓一名倒下的隊友站起來，生命回到七成，每場限用一次'],
-  'player|菜刀快斬': ['切菜練出來的快刀', '單體物理攻擊 ×2.0，頭目蓄力時出刀，有機會把牠蓄的力打散'],
+  'player|菜刀快斬': ['切菜練出來的快刀', '單體物理攻擊 ×1.7，頭目蓄力時出刀，有機會把牠蓄的力打散'],
   'player|猛火快炒': ['把灶裡的大火搬到戰場上', '單體術法攻擊 ×2.0，耗的真氣比別的招式少，被燒到的敵人會被弱化'],
   'player|溪谷烤魚': ['照隱士的手法烤一條魚', '回復一名隊友生命，廚藝越高回得越多，一場可以用好幾次'],
   'player|見招拆招': ['跟踢館的人過招學來的', '單體物理攻擊 ×2.0，必定命中，敵人下一次出手的力道 -30%'],
@@ -5632,7 +5636,7 @@ const DESC75 = {
   'hongxiao|一舞傾城': ['客人看舞看得開心結帳也特別爽快', '表演時站櫃檯的人口才 +100'],
   // —— 陸小七 ——
   'xiaoqi|飛刀': ['袖子裡藏著飛刀', '單體物理攻擊 ×1.4，對機關再 ×1.3，必定命中，敵人身上釘的刀越多打得越痛'],
-  'xiaoqi|漫天花雨': ['一口氣擲出四把飛刀', '隨機物理攻擊 4 次，每次 ×0.7，對機關再 ×1.2，必定命中，敵人身上釘的刀越多打得越痛'],
+  'xiaoqi|漫天花雨': ['一口氣擲出四把飛刀', '隨機物理攻擊 4 次，每次 ×0.6，對機關再 ×1.2，必定命中，敵人身上釘的刀越多打得越痛'],
   'xiaoqi|頂碗': ['頭上頂碗嘴裡吞火', '同一層樓的客人更有耐心，改派跑堂時身法 +60'],
   'xiaoqi|滿堂喝采': ['圍過來看熱鬧的人順便進來吃飯', '表演時每天多來幾組客人'],
   // —— 秋水 ——
@@ -5667,7 +5671,7 @@ const DESC75_LOVE = {
   鐵鍋護身: '敵人蓄力時自動施放，受到的傷害 -38%（堅守時 -43%），有時還能趁勢反擊',   // v101
   蘇嵐劍訣: '單體物理攻擊 ×2.2，必定命中、必定會心',
   開山破甲錘: '單體物理攻擊 ×2，擊碎敵人的防禦，震波還會打到旁邊的敵人，對岩石再 ×1.35、對機關再 ×1.15',
-  血煞魔焰掌: '單體物理攻擊 ×2.4，擊碎敵人的防禦，比武時再 ×1.25',
+  血煞魔焰掌: '單體物理攻擊 ×2.05，擊碎敵人的防禦，比武時再 ×1.25',
   劍氣縱橫: '群體物理攻擊 ×1.6，只剩一個敵人時 ×2.35，必定命中，不會被反震',
   駝鈴烈火炒: '群體術法攻擊 ×1.6，只剩一個敵人時 ×2.4',
   青丘狐火: '單體術法攻擊 ×2.4，無視敵人的防禦',

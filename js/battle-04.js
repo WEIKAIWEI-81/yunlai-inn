@@ -185,7 +185,7 @@ const Fit = {
     if (odds) {
       const y = D.ids.length >= 2 ? Fit.delve(D.area, D.fi, D.ids) : null;
       // v183：「這裡要看什麼」排在挑人的上面（原本在最底下，挑完了才看到）；收穫預估跟著已選人數
-      const row = document.querySelector('#modal .rest166') || odds, need183 = `<div class="fit-need">這裡要看：${need.map(k => `<b>${FIT_STAT[k]}</b>`).join('、')}</div>`;
+      const row = document.querySelector('#modal .dv-may') || document.querySelector('#modal .rest166') || odds, need183 = `<div class="fit-need">這裡要看：${need.map(k => `<b>${FIT_STAT[k]}</b>`).join('、')}</div>`;
       row.insertAdjacentHTML('beforebegin', need183);
       if (y) odds.insertAdjacentHTML('beforeend', Fit.estHTML(y));
     }

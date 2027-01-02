@@ -535,15 +535,15 @@ if (typeof LODGER_EVENTS !== 'undefined') LODGER_EVENTS.push(
       { text: '讓力氣大的夥計去一趟', fn: () => { x.sat(10); x.later(2, { money: 80, text: `去幫${x.l.name}走鏢的夥計昨天傍晚回來了，弄得一身灰，把 80 文工錢交給了你，還說鏢師請客，吃了一頓有酒有肉的。` }); return `${x.l.name}抱拳說：「多謝！明天天一亮就出發，傍晚一定把人平平安安送回來。」`; } },
       { text: '店裡人手也不夠', fn: () => `${x.l.name}點點頭：「明白，那我再去鎮上問問。」` },
     ] }) },
-  { id: 'elderrecipe', types: ['elder'], weight: 3, make: (x) => ({
+  { id: 'elderrecipe', types: ['elder'], weight: 3, cond: (x) => !x.G.flags.elderDish, make: (x) => ({   // 2027-01-02：住客裡只剩這一件會直接教會一道菜，一輪一次
     title: '以前的拿手菜', text: `${x.l.name}說：「我年輕的時候在家裡掌勺，有一道菜，現在的年輕人都不太會做了。你想不想學？」`,
     choices: [
       { text: '請對方教', fn: () => {
-        // 只教「住客傳授」的菜（跟一般住客教菜一樣），先挑對方家鄉的
-        const ok = (q) => !G.recipes[q.id] && q.tier <= 3 && (typeof Cookbook === 'undefined' || Cookbook.ok(q, 'lodger'));
+        // 從各地的家鄉菜裡挑，先挑對方家鄉的
+        const ok = (q) => !G.recipes[q.id] && q.tier <= 3 && Cookbook.ok(q, 'research') && REGIONAL.includes(q.cuisine);
         const pool = RECIPES.filter((q) => ok(q) && q.cuisine === x.l.home), any = RECIPES.filter(ok);
         const q = pool.length ? U.pick(pool) : any.length ? U.pick(any) : null;
-        if (q) State.learn(q.id);
+        if (q) { State.learn(q.id); G.flags.elderDish = true; }
         const r = q && q.name;
         x.sat(10); if (r) return `${x.l.name}拿筷子當鍋鏟，一邊比劃一邊教，你在旁邊一個字一個字記下來。（學會「${r}」）`; return `${x.l.name}說到一半，你順口接了下一步，才發現這道菜你早就會了。兩個人都笑了起來。`; } },
       { text: '陪對方聊聊以前的事', fn: () => { x.sat(15); return `${x.l.name}說起以前的日子，越說越有精神，茶放涼了也沒空喝。`; } },

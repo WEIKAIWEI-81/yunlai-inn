@@ -6702,12 +6702,15 @@ const MFX39 = {
   },
   // v246：嘴（出手的地方）離身子中心多遠，用身高算。火、毒霧、聲音才會從嘴裡出來，不會從背上冒出來。先看是哪一隻，再看造型
   mouth: {
-    vine: [-0.05, -0.22], gearvine: [-0.05, -0.22], snowfox: [0, -0.1], veindrake: [0, -0.1], wildfox: [0, -0.2], 'i:lizard': [-0.1, -0.15], jadeblossom: [-0.3, -0.15], hazenewt: [-0.57, 0.21], 'i:owl': [0, -0.08], mechbird: [-0.4, -0.1], goldkite: [-0.37, 0.08], cograt: [-0.42, 0.23], soullamp: [-0.38, 0.07],
+    vine: [-0.05, -0.22], gearvine: [-0.05, -0.22], snowfox: [0, -0.1], wildfox: [0, -0.2], jadeblossom: [-0.3, -0.15], hazenewt: [-0.57, 0.21], 'i:owl': [0, -0.08], mechbird: [-0.4, -0.1], goldkite: [-0.37, 0.08], cograt: [-0.42, 0.23], soullamp: [-0.38, 0.07],
     crab: [-0.5, -0.08], eel: [-0.42, -0.12], spider: [-0.2, 0.15], plant: [-0.2, -0.12], bat: [-0.02, 0.08], wisp: [-0.05, 0.12], bug: [-0.3, 0.22], drum: [-0.25, 0.03], lizard: [-0.47, 0.18], wood_golem: [-0.12, 0.03], clockturtle: [-0.37, 0.16], cloud: [-0.1, -0.07],
     rat: [-0.4, 0.18], golem: [-0.36, 0.28], horse: [-0.5, -0.26], fox: [-0.38, 0.09], moth: [-0.1, 0], bird: [-0.3, 0.02], crow: [-0.39, -0.07], clam: [0, 0.17], rabbit: [-0.29, 0.33], ghost: [-0.13, -0.15], angler: [-0.37, 0.12], mask: [-0.05, -0.25], shard: [-0.1, -0.04],
     swordwisp: [-0.1, -0.05], dog: [-0.42, 0.04], carp: [-0.42, 0.08], armill: [0, -0.1], tanuki: [-0.2, 0.02], crane: [-0.44, -0.16], jelly: [-0.1, 0.3], goat245: [-0.42, 0.02], lampdoll245: [-0.42, 0.01],
     teamonkey245: [-0.28, -0.03], sheathling245: [0, -0.36], papswallow245: [-0.05, -0.15], centikite245: [-0.42, -0.02], sleeverobe245: [-0.4, 0.33], sandfennec245: [-0.37, 0.02], glassscorp245: [-0.37, 0.03], paperlad245: [-0.41, 0.22], hungryghost245: [-0.1, -0.13],
     herbrabbit245: [-0.31, 0.03], osmansprite245: [-0.27, 0.1], sleepbadger245: [-0.35, 0.01], dozeshroom245: [-0.1, 0.25], crackerling245: [-0.29, 0.14],
+    // v248：後山礦坑的新造型，照出手那一格的圖量的
+    'i:rat': [-0.56, 0.29], 'i:bat': [-0.21, 0.05], 'i:beetle': [-0.53, 0.19], 'i:lizard': [-0.37, -0.11], 'i:cavelizard': [-0.74, 0.18], 'i:cavelord': [-0.77, 0.09], 'i:scorpion': [-0.42, -0.06], 'i:crystalgolem': [-0.67, -0.01],
+    'i:lavalizard': [-0.6, 0.06], 'i:emberling': [-0.68, 0.08], 'i:veindrake': [-0.33, -0.15], 'i:magmacolossus': [-0.69, 0.11], 'i:oreghoul': [-0.65, 0.19],
   },
   // v246：用小張像素圖畫的種類。亮色的芯畫在圖裡了，描邊的時候不再補白
   pix: { claw: 1, bite: 1, slam: 1, sting: 1, spit: 1, spell: 1, slash: 1, sweep: 1, peck: 1, rush: 1, tail: 1, vine: 1, breath: 1, sword: 1, thunder: 1, meteor: 1, frost: 1, flurry: 1, flame: 1, poison: 1, web: 1, sound: 1, sand: 1, spear: 1, rock: 1, lamp: 1, rain: 1, trick: 1, wave: 1, beam: 1, water: 1, man: 1, mansw: 1 },
@@ -7805,11 +7808,9 @@ const MK39 = {
     feather:  { phoenix: 1, bird: 1, crane: 1, crow: 1, moth: 1, bat: 1 },
     scale:    { dragon: 1, emberwyrm: 1, lizard: 1, carp: 1, eel: 1, whale: 1, bug: 1, scorpion: 1, crab: 1, angler: 1 },
     ethereal: { swordsman: 1, swordwisp: 1, ghost: 1, wisp: 1, cloud: 1, shard: 1, jelly: 1, ferry: 1, mirror: 1, voidmirror: 1, fin_past: 1, fin_now: 1, fin_next: 1 },
-    ruin:     { fin_keeper: 1 },
   };
   MonArt.MAT43 = MAT;   // v57：新造型要加材質時用
   function materialOf(id, form, tags) {
-    if (MAT.ruin[form]) return 'ruin';
     if (id === 'puppet' || id === 'chimepuppet' || id === 'echopuppet' || id === 'gearspider' || MAT.wood[form]) return 'wood';
     if (MAT.ethereal[form]) return 'ethereal';
     if (MAT.fur[form]) return 'fur';
@@ -7871,7 +7872,6 @@ const MK39 = {
     const isTimeWraith = (form === 'fin_past' || form === 'fin_now' || form === 'fin_next');
     const isSwordSpirit = (form === 'swordsman' || form === 'swordwisp' || form === 'ghost' || isTimeWraith);
     const isFerry = (form === 'ferry');
-    const isRuin = (mat === 'ruin');
 
     const lumOf = (h) => { const [r, gr, b] = C43.hex(h); return (0.299 * r + 0.587 * gr + 0.114 * b) / 255; };
     // v177：妖物圖（有 form 的）一律改用同一套畫法：光從左上來，每一塊顏色照自己的厚薄分出亮、中、暗；
@@ -7950,14 +7950,13 @@ const MK39 = {
           if (seamTop && step > -1) step--;                                          // 上面那一塊壓下來的影子
           else if (up && lt && step < 2) step++;
           if (mat === 'stone') { const q = facet(x, y); if (q.edge < 0.8) step = Math.max(-2, step - 1); else if (q.id % 5 === 0 && step < 1) step++; else if (q.id % 7 === 1 && step > -1) step--; }
-          else if (mat === 'ruin') { if ((x * 3 + y * 2) % 29 === 0) step = -2; else if ((x * 3 + y * 2) % 29 === 3 && step >= 0) step = 2; }
           else if (mat === 'wood') { if ((y + (Math.sin(x * 0.35) * 1.6 | 0)) % 7 === 0 && step > -2) step--; }
           else if (mat === 'scale') { const w = (x + ((y >> 2) & 1) * 3) % 6 - 2.5, e = 3 - Math.round(w * w / 2.6); if ((y & 3) === Math.max(0, e) && step > -2) step--; }
           else if (mat === 'ethereal' && relY > 0.6) hex = C43.mix(hex, auraHex, (relY - 0.6) * (isFerry ? 0.35 : 0.6));
         }
         // —— 依材質雕琢經典遊戲像素紋理（1px 精準刻畫，乾淨俐落絕不雜亂！）——
         if (lit) { /* 上面已經上好 */ } else if (small) {
-          if (mat === 'stone' || mat === 'ruin') { if ((x * 2 + y * 3) % 23 === 0 && step > -2) step -= 1; }
+          if (mat === 'stone') { if ((x * 2 + y * 3) % 23 === 0 && step > -2) step -= 1; }
           else if (mat === 'wood') { if ((y + ((x / 7) | 0) * 2) % 5 === 0 && x % 7 !== 0 && step === 0) step = -1; }
           else if (mat === 'fur') { if (step === 0 && (x + y * 2) % 7 === 0 && (y % 2)) step = -1; }
           else if (mat === 'scale') { if (step === 0 && (x + (y & 1) * 2) % 4 === 0) step = 1; }
@@ -7970,12 +7969,6 @@ const MK39 = {
           if (crack) step = -2;
           else if (hSeam || vSeam) step = Math.max(-2, step - 1);
           else if (bevel && step >= 0) step = Math.min(2, step + 1);
-        } else if (mat === 'ruin') {
-          // 沙漏之靈「破碎、毀滅感」：銳利斷裂裂縫＋金白崩解亮稜！
-          const diag1 = ((x * 3 + y * 2) % 13 === 0);
-          const diag2 = ((x * 2 - y * 3 + 70) % 17 === 0);
-          if (diag1 || diag2) { step = -2; hex = C43.mix(hex, '#100818', 0.55); }
-          else if (((x * 3 + (y - 1) * 2) % 13 === 0) && relY > 0.18 && relY < 0.85) { hex = C43.mix(hex, '#ffe898', 0.48); step = 2; }
         } else if (mat === 'wood') {
           const plank = (y % 6 === 0) && (relY > 0.14 && relY < 0.88);
           const grainDark = (x % 4 === 0) && ((y + (x >> 2)) % 5 !== 0);
@@ -8037,7 +8030,6 @@ const MK39 = {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       if (this.at(x, y)) continue;
       if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
-        if (isRuin && ((x * 5 + y * 7) % 29 === 0)) continue; // 沙漏之靈外框微帶崩缺感
         if (mon) {   // v177：描邊帶一點旁邊那塊的顏色（跟人物同一種描法），受光的左上淡一點、右下深一點
           const q = this.at(x, y + 1) || this.at(x + 1, y) || this.at(x - 1, y) || this.at(x, y - 1);
           const lit = !!(this.at(x, y + 1) || this.at(x + 1, y)) && !this.at(x, y - 1) && !this.at(x - 1, y);
@@ -8267,7 +8259,7 @@ const MK39 = {
       P.e(2.2, 9.2 + s * 0.5, 2.2, 2.5, 'w', true).e(2.2, 9.2 + s * 0.5, 1.1, 1.3, 'e', true);
     },
 
-    // 砂衛・昨日、此刻、來日和司歲（fin_past、fin_now、fin_next、fin_keeper）的造型在 art-10.js 的 [v246fin]
+    // 砂衛・昨日、此刻、來日（fin_past、fin_now、fin_next）的造型在 art-10.js 的 [v246fin]，司歲的在 art-12.js 的 [v248sisui]
   });
 
   // ---------- 3.5 全角色細節變化層（完全保留原大輪廓，為每一隻頭目與一般怪點綴專屬特色細節！）----------
@@ -8530,7 +8522,7 @@ const MK39 = {
     swordsman: 1, golem: 1, drum: 1, cloud: 1, shard: 1, plant: 1, wood_golem: 1, armill: 1, clam: 1,
     lava57: 1, wyrm57: 1, luan57: 1, frost57: 1, frost57w: 1, black57: 1, wolf57: 1, hound57: 1, snake57: 1,
     turtle57: 1, whale57: 1, ferry57: 1, blade57: 1, orrery57: 1, colossus57: 1, hour57: 1,
-    ape245: 1, gloomkite245: 1, facemaster245: 1, oldclam245: 1, bonekeeper245: 1, moontoad245: 1, oldbear245: 1, nian245: 1, fin_past: 1, fin_now: 1, fin_next: 1, fin_keeper: 1,   // v246
+    ape245: 1, gloomkite245: 1, facemaster245: 1, oldclam245: 1, bonekeeper245: 1, moontoad245: 1, oldbear245: 1, nian245: 1, fin_past: 1, fin_now: 1, fin_next: 1,   // v246
     mechbird: 1, goat245: 1, lampdoll245: 1, teamonkey245: 1, sheathling245: 1, papswallow245: 1, centikite245: 1, shadowwu245: 1, sleeverobe245: 1, sandfennec245: 1, glassscorp245: 1,
     paperlad245: 1, hungryghost245: 1, herbrabbit245: 1, osmansprite245: 1, sleepbadger245: 1, dozeshroom245: 1, crackerling245: 1, doorgod245: 1,
   };
@@ -8550,29 +8542,16 @@ const MK39 = {
     },
     rgba(rgb, a) { return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${C43.clamp(a, 0, 1).toFixed(3)})`; },
 
-    // 經典遊戲像素頭目法相光輪（離散像素圓環＋八道靈芒；沙漏之靈為「崩碎斷裂時空環」！）
+    // 經典遊戲像素頭目法相光輪（離散像素圓環＋八道靈芒）
     drawBossHalo(g, S, cx, cy, x0, x1, y0, y1, rgb, pose, frame, form) {
       const R = Math.min((MonFx43._s0 || S) * 0.47, Math.max(x1 - x0, y1 - y0) * 0.56) * (pose === 'wind' ? 1.05 : 1);
       const hx = cx, hy = Math.max(R * 0.9, cy - (y1 - y0) * 0.12);
       const rot = (frame ? 0.06 : 0) + (pose === 'wind' ? 0.18 : pose === 'atk' ? -0.14 : 0);
-      const isRuin = (form === 'fin_keeper');
       const isTimeWraith = (form === 'fin_past' || form === 'fin_now' || form === 'fin_next');
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
         const dd = Math.hypot(x + 0.5 - hx, y + 0.5 - hy);
         const an = Math.atan2(y + 0.5 - hy, x + 0.5 - hx) + rot;
         const normA = ((an / (Math.PI * 2)) + 4) % 1;
-        // 沙漏之靈：刻意斷裂錯位的破碎時空光輪＋尖銳崩裂閃電芒！
-        if (isRuin) {
-          const brokenGap = (normA > 0.11 && normA < 0.21) || (normA > 0.43 && normA < 0.54) || (normA > 0.74 && normA < 0.84);
-          if (brokenGap) continue;
-          const shift = (normA > 0.54 && normA < 0.74) ? 1.4 : (normA > 0.21 && normA < 0.43) ? -1.1 : 0;
-          const ring = Math.abs(dd - (R + shift)) < 0.85;
-          const shardRay = dd > R * 0.58 && dd < R * 1.18 && Math.abs(((an / (Math.PI / 5) + 20) % 1) - 0.5) < 0.06;
-          if (ring) { g.fillStyle = MonFx43.rgba([255, 214, 110], pose === 'wind' ? 0.92 : 0.78); g.fillRect(x, y, 1, 1); }
-          else if (shardRay) { g.fillStyle = MonFx43.rgba([195, 226, 245], 0.68); g.fillRect(x, y, 1, 1); }
-          else if (dd < R * 0.92 && ((x * 3 + y * 5) % 17 === 0)) { g.fillStyle = MonFx43.rgba([255, 210, 100], 0.22); g.fillRect(x, y, 1, 1); }
-          continue;
-        }
         // 時空三砂衛：蒼虛飄渺、半消散的微弱古時輪
         if (isTimeWraith && ((x + y) & 1) && y > hy + 4) continue;
         const ring = Math.abs(dd - R) < 0.8;
@@ -8692,10 +8671,9 @@ const MK39 = {
       g.drawImage(src, 0, 0);
 
       // 4. 銳利像素發光眼眸（經典 1px 十字微光＋白點核心；深色眼影或時空砂衛不誤發白光）
-      const isDarkEyeTime = (form === 'fin_past' || form === 'fin_now' || form === 'fin_next' || form === 'fin_keeper');
-      const eye = isDarkEyeTime ? (form === 'fin_keeper' ? C43.hex('#ffd860') : null) : (d.pal && d.pal.e ? C43.hex(d.pal.e) : null);
+      const isDarkEyeTime = (form === 'fin_past' || form === 'fin_now' || form === 'fin_next');
+      const eye = isDarkEyeTime ? null : (d.pal && d.pal.e ? C43.hex(d.pal.e) : null);
       if (eye) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-        if (form === 'fin_keeper' && y > y0 + (y1 - y0) * 0.32) continue; // 沙漏之靈只點亮面具雙眼與頂冠！
         const i = (y * S + x) * 4;
         if (px[i + 3] && Math.abs(px[i] - eye[0]) + Math.abs(px[i + 1] - eye[1]) + Math.abs(px[i + 2] - eye[2]) < 14) {
           if (!boss) continue;   // v177：一般妖物的臉只有幾格大，眼光往外暈會把整張臉蓋掉
@@ -8726,19 +8704,6 @@ const MK39 = {
           if (!A(fx, fy)) { g.fillStyle = MonFx43.rgba(rgb, 0.72); g.fillRect(fx, fy, 1, 1); }
         }
       }
-      if (form === 'fin_keeper') {
-        // 沙漏之靈：四濺的尖銳琉璃碎片與金色崩滅裂光！
-        for (const [sx, sy, colHex] of [
-          [4, 8, '#bfe0f0'], [35, 9, '#bfe0f0'], [2, 22, '#ffd860'], [37, 23, '#ffd860'],
-          [7, 33, '#f4ecd8'], [32, 34, '#f4ecd8'], [6, 15, '#ffd860'], [33, 16, '#bfe0f0'],
-        ]) {
-          const px0 = C43.clamp(sx + P0, 1, S - 2), py0 = C43.clamp(sy + P0 + (frame ? -1 : 0), 1, S - 2);
-          if (!A(px0, py0)) {
-            g.fillStyle = colHex; g.fillRect(px0, py0, 1, 1);
-            g.fillStyle = 'rgba(255,255,255,0.65)'; g.fillRect(px0 + (sx < S0 / 2 ? 1 : -1), py0 - 1, 1, 1);
-          }
-        }
-      }
       if (tags.includes('fire')) {
         for (let i = 0; i < (boss ? 6 : 3); i++) {
           const fx = Math.round(x0 + ((h >>> (i * 4)) % Math.max(1, x1 - x0)));
@@ -8765,6 +8730,8 @@ const MK39 = {
   MonArt.poseSprite = function (id, size = 24, pose = 'idle', frame = 0) {
     const form = MonArt.formOf(id), key = 'en43c:' + id + ':' + form + ':' + size + ':' + pose + ':' + frame;   // v57：同一隻在戰場與圖鑑可能是不同造型
     if (PX.cache.has(key)) return PX.cache.get(key);
+    const fine = MonArt.fine(id, form, size, pose, frame);   // v248：換成精緻畫法的妖物（art-12 的 Ink248.D），沒換的往下走
+    if (fine) { PX.cache.set(key, fine); return fine; }
     const d = ENEMIES[id], fn = MON_DRAW[form];
     let c;
     if (!d || !fn) {
@@ -8800,7 +8767,7 @@ const MK39 = {
   };
 
   // 頭目循環動作現在該是哪一格。每一格第一次出現才畫；慢的裝置兩次之間留空檔，還沒畫到的先用上一格，不會卡住
-  const loopSt = {};
+  const loopSt = MonArt.loopSt = {};
   MonArt.loopSprite = function (id, size, pose) {
     const fr = 100 + Math.floor((Explore.t || 0) / MonArt.LOOP * MonArt.IDLE) % MonArt.IDLE, form = MonArt.formOf(id), k = id + ':' + form + ':' + size + ':' + pose;
     const st = loopSt[k] || (loopSt[k] = { got: {}, last: null, next: 0 });

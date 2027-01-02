@@ -394,6 +394,18 @@ const Game = {
     Fit190.sync(true);
   },
 
+  // v243：只列這一輪開始過的支線（原本連第一輪不會出現的也寫「未完成」）
+  // 2027-01-02（作者「全部擠在一起不知道怎麼看」）：一條一格，頭像、名字、結果分開，走完的排前面，沒走完的淡一點排最後
+  sidesHTML() {
+    const L = QUESTS.filter(q => q.kind === 'side' && q.started()).map(q => {
+      const r = q.result(), lost = r === 'fail' || /離開|沒有留下/.test(r || ''), who = q.cast.length ? q.cast : Object.keys(COMPANIONS).filter(id => q.name.endsWith('・' + COMPANIONS[id].name));
+      return { q, r, k: !r ? 2 : lost ? 1 : 0, who: who.slice(0, 2) };
+    }).sort((a, b) => a.k - b.k);
+    if (!L.length) return '';
+    const n = L.filter(x => x.k < 2).length;
+    return `<h3>支線結局 <small>${n}/${L.length}</small></h3><ul class="end-sides">${L.map(({ q, r, k, who }) => `<li class="${k === 2 ? 'un' : ''}"><span class="es-p">${who.map(id => `<img class="pt" src="${portraitURL(LOOKS[id], 3)}" alt="">`).join('') || ItemIcon.img('scroll', 24)}</span><b>${q.name}</b><span class="q-st ${k === 2 ? '' : 'done ' + (k ? 'fail' : resultCls(q, r))}">${r ? RESULT_NAME[r] || r : '未完成'}</span></li>`).join('')}</ul>`;
+  },
+
   showEnding(EV, trueEnd, MR, rec, END) {
     const st = G.stats;
     EV = EV || Chronicle.evaluate();
@@ -407,8 +419,6 @@ const Game = {
     const mains = QUESTS.filter(q => q.kind === 'main').map(q => `<li><b>${q.name}</b> <span class="q-st done ${resultCls(q, MR[q.id])}">${resultName(q, MR[q.id])}</span><br>${q.endText[MR[q.id]]}</li>`).join('');
     // 客棧要關門的結局：後日談寫的都是店還開著的樣子，標題下面說明那是少掌櫃當天夜裡想的（作者 2027-01-02）。第一輪子時一到就倒回年初，只寫到夜裡
     const night = typeof Saga !== 'undefined' && Saga.shut() ? `<p class="ep-night">初十那天夜裡，人都散了，你還坐在爐子邊，把大家以後的日子想了一遍。想來想去，店都還開著。${{ xian: '炭燒完了，你又添了一次。', mo: '山上有東西在叫，你起來看了兩次門閂。', wait: '腳步聲從門口經過，你停下來，聽到它走遠了才接著想。' }[Saga.route().k]}</p>` : '';
-    // v243：只列這一輪開始過的支線（原本連第一輪不會出現的也寫「未完成」）
-    const sides = QUESTS.filter(q => q.kind === 'side' && q.started()).map(q => `${q.name}：${RESULT_NAME[q.result()] || q.result() || '未完成'}`).join('・');
     $('#overlay').innerHTML = `<div class="title-screen ending">
       <canvas id="title-canvas" width="320" height="180"></canvas>
       <div class="title-box wide">
@@ -421,7 +431,7 @@ const Game = {
           接待 ${st.served} 桌・總營收 ${st.revenue.toLocaleString()} 文・住宿 ${st.lodgers} 人次・踢館 ${Duel.record(st)}・菜譜 ${Object.keys(G.recipes).length}/${RECIPES.length}<br>
           夜間探索 ${st.outings || 0} 次・擊退妖物 ${st.kills || 0} 隻${Explore.bossNames().length ? `・降伏 ${Explore.bossNames().join('、')}` : ''}</div>
         <h3>主線結局</h3><ul class="epilogues mains">${mains}</ul>
-        <p class="hint">支線　${sides}</p>
+        ${this.sidesHTML()}
         <h3>後日談</h3>${night}<ul class="epilogues">${eps}</ul>
         ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
         ${rec && rec.cycle === 1 ? '<div class="end-story back"><p>可是初十的子時一到，櫃檯上的更漏倒著滴了一下。</p><p>屋簷上的雪一片一片飄回天上。</p><p>叔父回來時踩的那排腳印，從門口開始，一個接一個不見了。</p><p>等你再睜開眼睛，叔父背著行囊站在門口，說他臨時要出一趟遠門。</p></div>' : ''}

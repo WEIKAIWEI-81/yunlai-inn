@@ -707,6 +707,22 @@ const Delve = {
     return true;
   },
   cancel(slot) { const t = Delve.today()[slot]; if (t) G.teams.splice(G.teams.indexOf(t), 1); },
+  // 2027-01-02（作者「冒險隊要列出可能取得的物品」）：這一層可能帶回什麼，跟下面 scavenge、resolve 和 Forge.onDelve 給的一樣。
+  //   文和魄每一趟都會有，不列；同一樣東西只列一次。回傳 [[圖示, 名字], …]，順序是食材、藥品、礦石和石材、古玩
+  mayGet(area, fi) {
+    const A = DUNGEONS[area], f = A && A.floors[fi], out = [], had = new Set(); if (!f) return out;
+    const add = (ic, nm) => { if (nm && !had.has(nm)) { had.add(nm); out.push([ic, nm]); } }, loot = (k) => (f.loot || []).filter(l => l.k === k);
+    const foes = (f.enemies || []).map(e => ENEMIES[Array.isArray(e) ? e[0] : e]).filter(d => d && !d.boss);
+    for (const k of [...loot('item').map(l => l.id), ...foes.map(d => d.drop && d.drop[0])]) if (INGREDIENTS[k]) add(ingImg(k, 20), INGREDIENTS[k].name);
+    if (loot('rare').length) add(ingImg(State.rareIds()[0], 20), '珍稀食材');
+    for (const l of loot('potion')) if (POTIONS[l.id]) add(UI.potionIcon(l.id), POTIONS[l.id].name);
+    if (loot('stone').length || foes.some(d => (d.tags || []).some(t => t === 'stone' || t === 'machine'))) add(iconImg('stone', 20), '石材');
+    if (Forge.on()) { for (const k of Forge.areaOres(area, f.lv, fi)) add(Forge.icon(k), ORE111[k].name); if (area !== 'quarry') add(Forge.icon(FORGE111.M[1]), '常見礦石'); }
+    const cu = loot('curio').map(l => l.id); for (const k of cu) if (CURIOS[k]) add(Kid.icon(k, 20), CURIOS[k].name);
+    if (Oddity.has(area, fi)) add('🗺', '藏寶圖的木箱');
+    return out;
+  },
+  mayHTML(area, fi) { const L = Delve.mayGet(area, fi); return L.length ? `<div class="dv-may"><b>可能帶回</b>${L.map(([ic, nm]) => `<span>${ic}${nm}</span>`).join('')}</div>` : ''; },
   // 沒有 Explore.run 的搜刮
   scavenge(f, mul, farmK, got) {
     const add = (k, n) => { got[k] = (got[k] || 0) + n; };
@@ -823,6 +839,7 @@ const Delve = {
     UI.modal(`<h2>🗡 冒險隊${D.slot != null ? '・調整' : '・編隊'}</h2>
       <div class="dv-row"><span>祕境：</span>${areas.map(a => `<button class="fchip ${a === D.area ? 'on' : ''}" data-act="dvArea" data-a="${a}">${Oddity.maps().some(m => m.a === a) ? '🗺 ' : ''}${DUNGEONS[a].name}</button>`).join('')}</div>
       <div class="dv-row"><span>樓層：</span>${fl.map((x, i) => `<button class="fchip ${i === D.fi ? 'on' : ''}" data-act="dvFloor" data-f="${i}">${Oddity.has(D.area, i) ? '🗺 ' : ''}${i + 1}・${x.name}<small> Lv ${x.lv}</small></button>`).join('')}</div>
+      ${Delve.mayHTML(D.area, D.fi)}
       ${Rest166.chip(all, '<button class="fchip" data-act="dv217">幫我挑</button>')}<div class="chef-list pk181-l">${cards || `<p class="hint">${Rest166.on ? '沒有在休息的夥計' : '沒有可以派出去的夥計'}</p>`}</div>
       <div class="dv-odds">已選 <b>${D.ids.length}</b>/${max} 人${D.ids.length >= 2 ? `　此行：<b class="${p >= 0.65 ? 'g' : p < 0.45 ? 'red' : ''}">${Delve.oddsText(p)}</b>` : ''}</div>`,
     [{ text: '取消' }, { text: D.ids.length < 2 ? '至少選兩人' : '出發', cls: 'primary', disabled: D.ids.length < 2, keep: true, fn: () => {

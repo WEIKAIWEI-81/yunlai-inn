@@ -73,7 +73,7 @@ QUESTS.push(
     started: () => !!ER.f('jlFeast'),
     steps: [
       { text: '金鈴想替老師傅辦一場出師宴', done: () => !!ER.f('jlFeast') },
-      { text: () => `學會 5 道煙水菜（${Math.min(5, ER.cu('煙水'))}/5）`, done: () => ER.cu('煙水') >= 5 || ER.f('jlFeastDone') === 'ok', hint: '研發、住客傳授、書肆、踢館都可能學到煙水' },
+      { text: () => `學會 5 道煙水菜（${Math.min(5, ER.cu('煙水'))}/5）`, done: () => ER.cu('煙水') >= 5 || ER.f('jlFeastDone') === 'ok', hint: '煙水菜大多要自己研發，可以找煙水澤來的住客聊聊；書肆和踢館也有' },
       { text: '金鈴的心結', done: () => Story.bonds('jinling') >= 2, hint: '和金鈴交情夠深時的羈絆事件' },
       { text: '十一月初五・出師宴', done: () => ER.f('jlFeastDone') === 'ok', hint: '忌日當天，菜和心意都要準備好' },
     ],

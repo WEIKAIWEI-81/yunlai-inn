@@ -60,7 +60,7 @@ const Sfx = {
 
   // v209：同一個聲音每次響都差一點，才不會像同一段錄音一直重播。
   //  整個聲音一起高一點或低一點（vp）：有旋律的只動 0.5%，其他的動 4%；下面每個零件的長短、大小、音色再各自動一點
-  vp: 1, tuned: {}, hurtT: 0, semi: 0,   // semi：這一聲要高幾個半音（打鐵連續敲得好的時候，inn-06 的 Hand234.snd 給的）
+  vp: 1, tuned: { boss_ko: true }, hurtT: 0, semi: 0,   // semi：這一聲要高幾個半音（打鐵連續敲得好的時候，inn-06 的 Hand234.snd 給的）
   rnd: {
   vary(name, fn, go) {
     const T = Sfx.tuned[name] ?? (Sfx.tuned[name] = /hz\(|notes\(|\.(bell|zheng|pipa|xiao|dizi)\(/.test(String(fn.src || fn)));
@@ -335,7 +335,9 @@ const Sfx = {
     nz(d, t + 0.14, 0.22, { type: 'lowpass', f0: 620, f1: 140, v: 0.32, a: 0.006, kind: 'brown' });
   };
   L.boss_in = (t, d) => { const i = I(); i.gong(t, 1, d); i.taiko(t, 1, d); i.taiko(t + 0.22, 0.8, d); i.taiko(t + 0.44, 1, d); tone(d, t, 1.25, { type: 'rasp', f0: 49, f1: 65, v: 0.16, lp: 280, a: 0.45, drive: 'soft' }); nz(d, t, 1.1, { type: 'lowpass', f0: 200, v: 0.24, a: 0.35, kind: 'brown' }); };
-  L.boss_ko = (t, d) => { L.ko(t, d); nz(d, t + 0.2, 1.15, { type: 'lowpass', f0: 1800, f1: 75, v: 0.42, wet: 0.45, a: 0.02, kind: 'brown', drive: 'soft' }); thump(d, t + 0.2, 82, 24, 1.05, 0.62); const i = I(); i.gong(t + 0.5, 0.8, d); notes(d, t + 0.9, 'zheng', [67, 72, 76, 79, 84], 0.09, 1); i.cymbal(t + 1.35, 0.7, d); };
+  L.boss_ko = (t, d) => { L.ko(t, d); nz(d, t + 0.2, 1.15, { type: 'lowpass', f0: 1800, f1: 75, v: 0.42, wet: 0.45, a: 0.02, kind: 'brown', drive: 'soft' }); thump(d, t + 0.2, 82, 24, 1.05, 0.62); if (!(Fin79.cur && End249.on())) won(t + 0.5, d); };
+  // 打倒頭目的後半段：鑼、箏、鈸。有自己倒下動作的首領（End249），等「擊敗」跳出來才響（Fin79.text）
+  const won = L.boss_won = (t, d) => { const i = I(); i.gong(t, 0.8, d); notes(d, t + 0.4, 'zheng', [67, 72, 76, 79, 84], 0.09, 1); i.cymbal(t + 0.85, 0.7, d); };
   L.win = (t, d) => { const k = U.pick([[72, 76, 79, 84], [67, 72, 76, 79], [69, 72, 76, 81], [72, 74, 79, 84]]); notes(d, t, 'zheng', k, 0.085, 1); const i = I(); i.bell(t + 0.34, k[2], 1, 0.7, d); i.cymbal(t + 0.34, 0.6, d); i.taiko(t, 0.6, d); };
   L.lose = (t, d) => { notes(d, t, 'xiao', [72, 70, 67, 63], 0.22, 1); thump(d, t + 0.7, 80, 40, 0.6, 0.3); };
   L.levelup = (t, d) => { const k = U.pick([[67, 69, 72, 74, 76, 79], [64, 67, 69, 72, 74, 76], [69, 72, 74, 76, 79, 81]]); notes(d, t, 'zheng', k, 0.055, 1); I().bell(t + 0.36, k[5], 1, 0.7, d); nz(d, t, 0.5, { f0: 800, f1: 5200, q: 2, v: 0.08, a: 0.35, kind: 'pink' }); };

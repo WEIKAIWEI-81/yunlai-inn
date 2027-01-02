@@ -264,9 +264,10 @@ const DECORS = [
   // v163（作者 2026-12-20）：洗碗台，洗碗越來越快（Dish163 讀 wash）
   { id: 'sink',     name: '洗碗台',   cost: 300,   lv: 1, desc: '洗碗速度 +30%',        wash: 0.3,
     up: [{ lv: 3, cost: 1200, desc: '洗碗速度 +60%', wash: 0.6 }, { lv: 5, cost: 3000, stone: 10, desc: '洗碗速度 +70%', wash: 0.7 }, { inn: 6, cost: 8000, stone: 20, desc: '洗碗速度 +100%', wash: 1.0 }] },
-  // v245（作者 2027-01-01「出菜盤可以依照裝潢購買一起成長，最大 10 個」）：出菜口本來 5 個，客棧二級起每一級可以多做一個（Sim.passMax、SCENE.passAt 讀 plates）
-  { id: 'tray',     name: '出菜盤',   cost: 600,   lv: 2, desc: '出菜口 5 → 6 個',      plates: 1,
-    up: [{ lv: 3, cost: 1500, desc: '出菜口 7 個', plates: 2 }, { lv: 4, cost: 4000, desc: '出菜口 8 個', plates: 3 }, { lv: 5, cost: 9000, desc: '出菜口 9 個', plates: 4 }, { inn: 6, cost: 18000, desc: '出菜口 10 個', plates: 5 }] },
+  // v245（作者 2027-01-01「出菜盤可以依照裝潢購買一起成長，最大 10 個」）：客棧二級起每一級可以多做一個出菜口
+  // 2027-01-02（作者「增加經營挑戰性，否則 1～2 個廚師時 5 個基本上就用不完」）：本來 5～10 個，改成 3 個起、最多 8 個；總數看 DecorLv.plates
+  { id: 'tray',     name: '出菜盤',   cost: 600,   lv: 2, desc: '出菜口 3 → 4 個',      plates: 1,
+    up: [{ lv: 3, cost: 1500, desc: '出菜口 5 個', plates: 2 }, { lv: 4, cost: 4000, desc: '出菜口 6 個', plates: 3 }, { lv: 5, cost: 9000, desc: '出菜口 7 個', plates: 4 }, { inn: 6, cost: 18000, desc: '出菜口 8 個', plates: 5 }] },
   { id: 'lantern',  name: '紅燈籠',   cost: 150,   lv: 1, desc: '來客 +2%',             guests: 0.02,
     up: [{ lv: 2, cost: 250, desc: '來客 +4%，滿意度 +0.5', guests: 0.04, sat: 0.5 }, { lv: 4, cost: 400, desc: '來客 +5%，滿意度 +1', guests: 0.05, sat: 1 }, { inn: 6, cost: 1500, desc: '來客 +7%，滿意度 +1.5', guests: 0.07, sat: 1.5 }] },
   { id: 'stonelamp',name: '石燈籠',   cost: 300,   lv: 2, stone: 8,  desc: '住客滿意 +4',       lodgeSat: 4,
@@ -325,6 +326,7 @@ const DecorLv = {
     if (nx.rep && G.rep < nx.rep) out.push({ text: `名聲 ${U.n(nx.rep)}`, why: `名聲要到 ${U.n(nx.rep)}` });
     return out;
   },
+  plates(decor) { const n = DecorLv.lvOf(decor && decor.tray, 'tray'); return 3 + (n ? DecorLv.at('tray', n).plates : 0); },   // 出菜口有幾個：沒做出菜盤是 3 個（營業和畫面都讀這裡）
   perf() { const d = DecorLv.cur('stage'); return (d && d.perf) || 1; },   // 表演台讓表演更好看的倍數
 };
 
@@ -1031,7 +1033,7 @@ const NIGHT_EVENTS = [
     title: '祠堂幽魂', text: '路邊有一間舊祠堂，門板掉了一扇，裡面黑漆漆的。有個女子在裡面哭，哭聲一下子近，一下子遠。',
     choices: [
       { text: '上前問個究竟', req: () => x.attr('charm') >= 40 || x.with('jiu'), reqText: '需要口才 ≥ 400',
-        fn: () => { const r = x.recipe(4); if (r) return `原來她是前朝宮裡的廚娘，死的時候最放不下的，就是一道「${r}」。她把做法從頭到尾說給你們聽，說完朝你們行了個禮，身影就散在月光裡了。（學會「${r}」）`; x.rep(5); return '原來是個迷了路的廚娘魂魄。你們陪她說了好一陣子的話，她總算不哭了，笑著朝你們擺擺手，身影就散了。（名聲 +5）'; } },
+        fn: () => { const r = x.dish(4); if (r) return `原來她是前朝宮裡的廚娘，死的時候最放不下的，就是一道「${r}」。她把要放的東西一樣一樣唸給你們聽，唸完朝你們行了個禮，身影就散在月光裡了。（${Cookbook.memo(r)}）`; x.rep(5); return '原來是個迷了路的廚娘魂魄。你們陪她說了好一陣子的話，她總算不哭了，笑著朝你們擺擺手，身影就散了。（名聲 +5）'; } },
       { text: '拔腿就跑', fn: () => { x.aff(2); return `你們一口氣跑出老遠才停下來，${x.name}笑得喘不過氣：「剛剛你跑得比誰都快！」（好感 +2）`; } },
       { text: `把${x.name}推到前面去`, req: () => !!x.run.mate, reqText: '需要同伴', fn: () => { x.aff(-5); return `${x.name}被推得差點跌倒，回頭瞪你：「怎麼不自己去？」哭聲一下子停了，連草叢裡的蟲都不叫了。你們只好摸黑離開。（好感 -5）`; } },
     ] }) },
@@ -1076,7 +1078,7 @@ const NIGHT_EVENTS = [
       { text: '排隊嚐嚐（-20 文）', req: () => x.G.money >= 20, reqText: '銀兩不足',
         fn: () => {
           x.money(-20);
-          if (x.attr('cook') >= 25 || x.who === 'player') { const r = x.recipe(3, U.pick(REGIONAL)); if (r) return `${x.name}嚐了一口就拍桌子叫好，一邊逛一邊唸著裡面放了什麼，夜市還沒逛完，做法就已經琢磨出來了！（學會「${r}」）`; }
+          if (x.attr('cook') >= 25 || x.who === 'player') { const r = x.dish(3, U.pick(REGIONAL)); if (r) return `${x.name}嚐了一口就拍桌子叫好，一邊逛一邊唸著裡面放了什麼。夜市還沒逛完，「${r}」要用的材料就一樣一樣猜出來了！（${Cookbook.memo(r)}）`; }
           const t = x.rumor(); return t ? `你們兩碗吃下肚，老闆的話也多了，還跟你們透露了一道配方：「${t}」` : '你們吃得鼻尖冒汗，碗底都刮得乾乾淨淨，真過癮！';
         } },
       { text: '下次吧', fn: () => '人太多了，改天再來。' },

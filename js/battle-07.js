@@ -1749,9 +1749,10 @@ const MSK42 = {
       // —— 少掌櫃自己的八招（不必靠誰教）——
       // 設計：倍率比親傳技能低一點，各有一個親傳技能沒有的用處；最後一招隨學到的親傳技能變強
       // 2026-12-30（作者：倍率不要差太多）：單體 1.2～2.35 → 2.0～2.2，群體 1.45（只剩一個敵人時 2.15～2.2）；戀人版在 story-06 LOVE_SKILL
+      // 2027-01-02（作者：有奇效的單體技能倍率低一點，菜刀快斬 1.6～1.8）：當天先把帶奇效的九招都乘 0.85，作者再說「強勢的改就好，不太強勢的恢復」，用模擬器量過以後只留血煞魔焰掌 1.85（算上奇效抵得上普通招式 3 倍）和作者點名的菜刀快斬 1.7，其他七招恢復
       // 升級五招：Lv15、30、60、90、110（三主動、兩被動）；v149（2026-12-19 使用者要求）菜刀快斬從 10 級改成 15 級
-      p_knife:     { name: '菜刀快斬', kind: 'active', lv: 15, role: '戰鬥', self: true, src: '升級', type: 'atk', mul: 2.0, interrupt: 0.5, cost: 6, vfx: 'slash',
-        desc: '切菜練出來的快刀：攻擊 ×2.0；頭目蓄力時出刀，有機會把牠蓄的力打散' },
+      p_knife:     { name: '菜刀快斬', kind: 'active', lv: 15, role: '戰鬥', self: true, src: '升級', type: 'atk', mul: 1.7, interrupt: 0.5, cost: 6, vfx: 'slash',
+        desc: '切菜練出來的快刀：攻擊 ×1.7；頭目蓄力時出刀，有機會把牠蓄的力打散' },
       p_eye:       { name: '掌櫃眼力', kind: 'passive', lv: 30, role: '特殊', self: true, src: '升級',
         fx: { crit: 0.06, money: 1.2 },
         desc: '櫃檯站久了，看人看貨都準：全隊會心率 +6%、戰利品銅錢 ×1.2' },
@@ -1891,9 +1892,9 @@ const MSK42 = {
       rouse:       { name: '醒神禪湯', kind: 'active', lv: 1, rk: 'aff', mate: 'huiming', role: '戰鬥', type: 'revive', pct: 0.7, pctFix: true, once: true, cost: 4, vfx: 'soup',
         req: aff90('huiming'), reqText: '慧明禪師好感 90（禪師把醒神禪湯的方子傳給你）',
         desc: '扶起倒下的隊友，灌一碗醒神禪湯，生命回到七成（每場一次）' },
-      thunder:     { name: '血煞魔焰掌', kind: 'active', lv: 1, rk: 'aff', mate: 'xueshou', role: '戰鬥', type: 'atk', mul: 2.2, broken: true, duelMul: 1.25, cost: 8, vfx: 'crimson',
+      thunder:     { name: '血煞魔焰掌', kind: 'active', lv: 1, rk: 'aff', mate: 'xueshou', role: '戰鬥', type: 'atk', mul: 1.85, broken: true, duelMul: 1.25, cost: 8, vfx: 'crimson',
         req: aff90('xueshou'), reqText: '血手廚魔好感 90（廚魔看你火候夠了，教你一記赤焰掌）',
-        desc: '手掌帶著紅麴的烈焰，震碎護甲：攻擊 ×2.2，擊碎敵人的防禦（比武時再 ×1.25）' },
+        desc: '手掌帶著紅麴的烈焰，震碎護甲：攻擊 ×1.85，擊碎敵人的防禦（比武時再 ×1.25）' },
       ps_shiguang: { name: '拾光同行', kind: 'passive', lv: 1, rk: 'aff', mate: 'shiguang', role: '特殊', hidden: true,
         req: aff90('shiguang'), reqText: '拾光好感 90（沙漏之外的默契）',
         fx: { ward: { all: 0.90 } }, duelCook: { n: 10 }, bizExp: { all: 0.15 },

@@ -579,7 +579,7 @@ const Env55 = (function () {
     shalai: { tint: '#e0b860',
       calm(a, ch) { if (ch(5)) P.sand(a); if (ch(0.6)) P.glint(a, '#fff0b0'); },
       rage(a, ch) { if (ch(28)) P.gust(a, 'sand', SAND, { vy: 10 }); if (ch(2)) P.glint(a, '#fff0b0'); if (ch(0.3)) P.ring(a, BX, BY, '#f8dc80', { r1: 90 }); } },
-    sisui: { tint: '#f8dc80',
+    sisui: { tint: '#9a78f0',
       calm(a, ch) { if (ch(6)) P.sand(a); if (ch(0.3)) P.ring(a, 160, 90, '#fff0c0', { r1: 120, a: 0.3, life: 2 }); },
       rage(a, ch) { if (ch(20)) P.rise(a, SAND, { y: 176, v: 60, sx: 4, life: 3.2 }); if (ch(0.8)) P.ring(a, 160, 90, '#fff0c0', { r1: 170, a: 0.4, life: 2 }); if (ch(0.15)) P.wash(a, '#fff8e0', 0.16); } },
     shisuilong: { tint: '#c8b078',
@@ -831,7 +831,7 @@ const BOSS57 = {
     bellsoul: { s: 66, ground: true },
     // —— 最終祕境 ——
     shazuo: { s: 62, top: 30 }, shaci: { s: 62, x: 242 }, shalai: { s: 62, x: 240, top: 28 },
-    sisui: { s: 68, x: 239, top: 24 },
+    sisui: { s: 68, form: 'fin_keeper', forms: ['fin_keeper', 'fin_keeper2', 'fin_keeper3'], x: 239, top: 22, ground: true, lunge: 0.4 },   // v248：三個型態各一張（art-12 的 v248sisui）
     shisuilong: { s: 74, ground: true },
   },
   // 底部固定的頭目（半身泡在水裡、熔岩裡，或整座插在地上）：撲擊、閃躲、前搖、受擊都只有上半身傾過去，底部留在原地
@@ -853,7 +853,7 @@ const BOSS57 = {
       s, w, x, foot, form: T.form || null, ground: !!T.ground, lunge: T.lunge != null ? T.lunge : 1, noShadow: !!T.noShadow,
       cx: T.hit ? T.hit[0] : x, cy: T.hit ? T.hit[1] : foot - w / 2, h: T.hit ? T.hit[2] : w,
       top: T.top != null ? T.top : foot - w, mouth: T.mouth || null,
-      bar: T.bar || Math.min(104, Math.max(36, Math.round(w * 0.8))), glow: T.glow || Math.min(w, 116),
+      bar: T.bar || Math.min(104, Math.max(36, Math.round(w * 0.8))), glow: T.glow || Math.min(w, 116), at: T.at || {},   // at：登場演出要對準的地方（眼睛、手上的燈），畫面座標
     };
     return (BOSS57._c[id] = o);
   },
@@ -1269,6 +1269,11 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
 // ---------- 掛上去 ----------
 (function () {
   if (typeof Explore === 'undefined') return;
+  // v248：畫面上現在是第幾個型態（1 起算）。變身演出爆開的那一刻才換，倒下的時候還是最後那個型態
+  BOSS57.phase = (id) => {
+    const r = Explore.run, b = r && (r.battle || (!r.encounter && Explore.anim.enemyDie > 0 && Explore.lastFoes)), n = b && b.id === id && b.ph113 ? b.ph113.n : 1, F = PH113.fx;
+    return n > 1 && F && F.b === b && F.n === n && PH113.el(F) < FX113.BURST ? n - 1 : n;
+  };
   // 戰場上的頭目：有戰場造型的，畫貼圖時暫時換成那個造型（圖鑑照舊）
   const es0 = Layers.below('Explore.enemySprite', 'v57boss', Explore);
   if (es0) Layers.add('Explore.enemySprite', 'v57boss', function (id) {
@@ -1278,6 +1283,7 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
     // v119：有 awake 造型的頭目（玄霜木后），變身以後換成睜眼的那一張
     const bt = Explore.run && Explore.run.battle, ph = bt && bt.id === id && bt.ph113 ? bt.ph113.n : 1;
     MON_FORM[id] = T.awake && ph >= 2 && MON_DRAW[T.awake] ? T.awake : T.form;
+    if (T.forms) MON_FORM[id] = T.forms[BOSS57.phase(id) - 1] || T.form;   // v248：每個型態一張
     try { return es0.apply(this, arguments); } finally { if (had) MON_FORM[id] = f0; else delete MON_FORM[id]; }
   }, Explore);
   // 打在頭目身上的數字：跟著頭目的位置
@@ -2751,14 +2757,14 @@ for (let i = 0; i < 9; i++) { const x = 8.8 + i * 2.6, y = 20.0 + sy + Math.abs(
   if (typeof MonFx43 !== 'undefined') Object.assign(MonFx43.noHalo = MonFx43.noHalo || {}, { colossus57: 1, lava57: 1, blade57: 1, orrery57: 1, ferry57: 1, hour57: 1 });
   Object.assign(BOSS57.T, {
     // v58：熔岩石魔從背景的岩漿河裡起身（岩漿面 y≈138），隊伍站在前面的岸上
-    lavagolem: { s: 62, form: 'lava57', x: 246, foot: 156, hit: [254, 100, 92], top: 44, mouth: [232, 76], lunge: 0.35, noShadow: true, glow: 96, bar: 72 },
+    lavagolem: { s: 62, form: 'lava57', x: 246, foot: 156, hit: [254, 100, 92], top: 28, mouth: [226, 76], lunge: 0.35, noShadow: true, glow: 96, bar: 72 },   // v248：角長了，血條往上移，不蓋到角
     colossus: { s: 56, form: 'colossus57', x: 250, foot: 172, hit: [250, 112, 96], top: 58, mouth: [246, 77], lunge: 0.6, noShadow: true, glow: 96, bar: 78 },
     skyblade: { s: 76, form: 'blade57', x: 246, foot: 180, hit: [262, 100, 120], top: 30, mouth: [268, 33], lunge: 0.2, noShadow: true, glow: 116, bar: 88 },
     tianshu: { s: 62, form: 'orrery57', x: 248, foot: 156, ground: true, hit: [246, 80, 100], top: 29, mouth: [244, 81], lunge: 0.25, noShadow: true, glow: 100, bar: 80 },
     ferrylord: { s: 74, form: 'ferry57', x: 250, foot: 180, ground: true, hit: [256, 96, 110], top: 22, mouth: [244, 50], lunge: 0.3, noShadow: true, glow: 116, bar: 86 },
     shisuilong: { s: 80, form: 'hour57', x: 246, foot: 180, ground: true, hit: [232, 100, 120], top: 30, mouth: [146, 64], lunge: 0.1, noShadow: true, glow: 120, bar: 92 },
     // v58：燼心地龍從背景的岩漿池裡探出來（岩漿面 y≈150）
-    emberwyrm: Object.assign({}, BOSS57.T.emberwyrm, { foot: 167, hit: [216, 81, 104], top: 27, mouth: [180, 81] }),
+    emberwyrm: Object.assign({}, BOSS57.T.emberwyrm, { foot: 167, hit: [226, 86, 112], top: 27, mouth: [200, 84] }),   // v248：龍畫大了，嘴和胸口的位置跟著改
     // v58：蛟王往左站一點，整段身子落在瑤池裡
     xiadragon: Object.assign({}, BOSS57.T.xiadragon, { x: 238, hit: [230, 112, 100], mouth: [170, 84] }),
   });
@@ -6936,7 +6942,7 @@ const SIZE58 = {};
 
   // ---------- 加到全身像上 ----------
   // 身體方正的，光環要再大一點才露得出來
-  const BIG = { lavagolem: 1.14, colossus: 1.12, sisui: 1.04 };
+  const BIG = { lavagolem: 1.03, colossus: 1.12, sisui: 1.04 };
   const memo = new Map();
   function withAura(id, src, frame) {
     const S = src.width, im = src.getContext('2d').getImageData(0, 0, S, S).data;
@@ -7078,7 +7084,7 @@ const SIZE58 = {};
     xiadragon: { up: 12, bar: 38 },   // 2026-12-22：前方改成整片石台，從石台後面的水裡冒出來
     deepwhale: { up: 11, bar: 20 },
     meteorhound: { up: 14, bar: 46, cx: 280, bw: 60 },
-    emberwyrm: { up: 12, bar: 19 },   // v65：身體從背景的岩漿河裡冒出來（岩漿面落在岩漿河裡），血條留在原處
+    emberwyrm: { up: 12, bar: 10 },   // v65：身體從背景的岩漿河裡冒出來（岩漿面落在岩漿河裡）；v248 血條往上移，不蓋到鹿角
   };
   for (const id in LIFT) {
     const T = BOSS57.T[id], o = LIFT[id];
@@ -8269,7 +8275,7 @@ const Fin79 = {
   SLOW: 1.4,      // 慢動作幾秒（現實時間）
   RATE: 0.12,     // 慢動作時畫面時間走多快
   SHAKE: 0.85,    // 劈開＋震動幾秒
-  TEXT_AT: 0.3,   // 震動開始後多久跳字
+  TEXT_AT: 0.3,   // 震動開始後多久跳字（有自己倒下動作的首領，等動作演到差不多才跳，End249.left）
   TEXT: 2.4,      // 字停多久
   cur: null,      // 正在放的收尾（流程用）
   vis: null,      // 正在畫的收尾（畫面用；跳過字之後震動照樣畫完）
@@ -8309,6 +8315,7 @@ const Fin79 = {
     F.el = d;
     Fin79.snd('x_rumble');
     Fin79.snd('x_rise', Math.max(0, F.slow - 0.42));
+    End249.ready(tg);   // v249：慢動作的時候先把倒下的動作準備好
     F.timers.push(setTimeout(() => Fin79.strike(F), F.slow * 1000));
     F.safe = setTimeout(() => Fin79.end(F), (F.slow + 8) * 1000);   // 保險：怎樣都會收掉，不會卡住畫面
   },
@@ -8321,6 +8328,7 @@ const Fin79 = {
     if (!(Explore.run === r && r.battle === b && !r.over)) { Fin79.end(F); return; }   // 場面已經換了：原本的收尾不能再跑
     Fin79.gate = Fin79.gate || [];
     try { F.w0.apply(F.self, F.args); } catch (e) { console.error(e); }
+    F.textAt = Math.max(Fin79.TEXT_AT, End249.left());
     try { Fin79.grab(F); } catch (e) { console.error(e); }   // 倒下時說的話：搬到最上層，不讓「擊敗」蓋住
     Explore.shake = 0;
     Explore.flashT = 0.34; Explore.flashC = '255,248,225';
@@ -8333,11 +8341,11 @@ const Fin79 = {
     try { const ua = navigator.userActivation; if (navigator.vibrate && !(ua && !ua.hasBeenActive)) navigator.vibrate([70, 40, 150]); } catch (e) { Dbg.err(e); }   // 手機震一下（還沒點過畫面時瀏覽器不准震）
     const sw = document.getElementById('stage-wrap');
     if (sw) { sw.classList.remove('shk79'); void sw.offsetWidth; sw.classList.add('shk79'); setTimeout(() => sw.classList.remove('shk79'), 650); }
-    F.timers.push(setTimeout(() => Fin79.text(F), Fin79.TEXT_AT * 1000));
+    F.timers.push(setTimeout(() => Fin79.text(F), F.textAt * 1000));
   },
   // 跳出「擊敗」
   text(F) {
-    if (Fin79.cur !== F || !F.el) return;
+    if (Fin79.cur !== F || !F.el || F.box) return;
     const cv = document.getElementById('scene');
     const R = cv ? cv.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerWidth * 9 / 16 };
     const box = document.createElement('div');
@@ -8350,6 +8358,7 @@ const Fin79 = {
     Fin79.snd('drum', 0.14);
     Fin79.snd('drum', 0.3);
     Fin79.snd('x_seal', 0.68);
+    if (End249.on()) Fin79.snd('boss_won', 0.2);
     F.timers.push(setTimeout(() => Fin79.fade(F), Fin79.TEXT * 1000));
   },
   fade(F, quick) {
@@ -8373,12 +8382,17 @@ const Fin79 = {
     const q = Fin79.gate; Fin79.gate = null;
     if (q) q.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
   },
-  // 點畫面：慢動作中就直接劈下去；字出來了就收掉
+  // 點畫面：慢動作中就直接劈下去；倒下的動作還在演就跳到出字的時候（剛劈下去那一下連點的不算）；字出來了就收掉，地上停在演完的樣子
   skip() {
     const F = Fin79.cur;
     if (!F) return;
     if (!F.struck) return Fin79.strike(F);
-    if (F.box) Fin79.fade(F, true);
+    if (F.box) { End249.skip(true); return Fin79.fade(F, true); }
+    const at = (performance.now() - F.ts) / 1000;
+    if (at < 0.4 || !End249.on()) return;
+    End249.skip(); F.textAt = at;
+    if (F.say) Fin79.say(F, F.say.textContent, F.say.classList.contains('mood'));
+    Fin79.text(F);
   },
 
   // ---------- v82：對手的台詞浮到「擊敗」上面 ----------
@@ -8408,7 +8422,7 @@ const Fin79 = {
     const W = R.width, H = R.height, A = Explore.monAnchor || {};
     const ax = Number.isFinite(A.x) ? A.x : F.fx, ay = Number.isFinite(A.y) ? A.y : F.fy - 30;
     const fs = Math.max(11, Math.min(17, W / 30));
-    const now = performance.now(), riseAt = F.ts + Fin79.TEXT_AT * 1000, RISE = 550;
+    const now = performance.now(), riseAt = F.ts + F.textAt * 1000, RISE = 550;
     let el = F.say;
     const risen = !!el && now > riseAt + RISE;   // 已經浮上去之後又說了一句：留在上面換字就好
     if (!el) { el = document.createElement('div'); F.el.appendChild(el); F.say = el; }

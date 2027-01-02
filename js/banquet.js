@@ -181,11 +181,11 @@ for (const b of BANQUETS) {
     lines: () => [
       ['narr', `一位客人在開門前就等在門口，是${b.host.name}。`],
       ...b.offer.map(t => [{ name: b.host.name, look: b.host.look }, t]),
-      ['narr', `【包場委託・${b.name}】${Banquet.terms(b)}`, [
-        C('接下包場', () => { Banquet.st()[b.id] = { acc: true, day: G.day }; const mv = Banquet.dodge(b.m);
+      Object.assign(['narr', `【包場委託・${b.name}】${Banquet.terms(b)}`, [   // v248：有節慶圖的畫成任務卡（ui-08 的 Bq248）
+        C(Bq248.has(b.id) ? '接受' : '接下包場', () => { Banquet.st()[b.id] = { acc: true, day: G.day }; const mv = Banquet.dodge(b.m);
           return [['player', '包在我身上！'], ['narr', `（已接下。${D - G.day} 天後包場，營業準備頁會列出要求）`], ...(mv ? [['narr', '（那天本來有人要來踢館，聽說整間店都包出去了，改成隔天才來。）']] : [])]; }),
-        C('婉拒', () => { Banquet.st()[b.id] = { acc: false, day: G.day }; return [[{ name: b.host.name, look: b.host.look }, '真可惜，那就等下回吧。']]; }),
-      ]],
+        C(Bq248.has(b.id) ? '不接受' : '婉拒', () => { Banquet.st()[b.id] = { acc: false, day: G.day }; return [[{ name: b.host.name, look: b.host.look }, '真可惜，那就等下回吧。']]; }),
+      ]], { bq: b.id }),
     ] });
 }
 

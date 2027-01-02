@@ -2934,7 +2934,7 @@
     [/^班主倒在台上，手還記得打板/, 'facemaster', { sink: 40, shut: true }],
     [/^他坐在台邊，把臉上的面具一張一張拿下來/, null],
     [/^班主倒在台上，倒得很有架式/, 'facemaster', { sink: 40, shut: true }],
-    [/^他爬起來，拍拍身上的灰，把竹篙放回架子上/, 'facemaster', { sink: 0 }],
+    [/^他爬起來，拍拍身上的灰，把竹篙放回架子上/, 'facemaster', { sink: 0, up: true }],
   );
   Act159.AIR.push(
     [/^他坐在台邊，把臉上的面具一張一張拿下來/, 'ban', {}],

@@ -5,34 +5,38 @@
 // ============================================================
 // 取得方式 k：
 //   start 開店就會｜research 研發（自己試做食材組合，聽傳聞有幫助）｜isle 研發（要用流霞仙島的仙材）
-//   lodger 住客傳授（晚上和那個地方來的住客聊天）｜shop 書肆・行商的菜譜卷｜explore 夜間探索（古食譜、奇遇）
+//   shop 書肆・行商的菜譜卷｜explore 夜間探索（少數奇遇、古食譜殘卷；聽到材料也可以自己研發）
 //   festival 節慶當天｜bond 夥伴的羈絆事件｜duel 踢館獲勝｜story 劇情
+//   2027-01-02 作者：對話裡少直接給菜譜，改成多給傳聞，讓大家盡量靠研發學菜；直接拿得到菜譜的只有踢館、購買和一部分特殊事件。
+//     原本的 lodger 住客傳授（30 道）和五道普通食材的夜間探索菜併進 research。住客聊家鄉菜、祕境裡大部分的奇遇改成把材料說完整（Cookbook.tell），記在「製作」頁。
+//     還會直接給菜譜的：節慶、羈絆、劇情、蘇嵐的信、玄尾妖狐、老槐樹下的紅繩、舊書攤買下殘卷、雷閣的書架、老佟的冊子、阿蓮和金鈴比嚐湯、住店的仙人，還有老人家的拿手菜（一輪一次）
 // 踢館（CHALLENGERS）與羈絆（BOND_EVENTS）送的菜，直接從那邊的資料讀出來，不另外列。
 const SRC_KIND = {
   start:    { icon: '🏠', name: '開店就會' },
   research: { icon: '🧪', name: '研發' },
   isle:     { icon: '🏝', name: '仙材研發' },
-  lodger:   { icon: '🛏', name: '住客傳授' },
   shop:     { icon: '📚', name: '書肆・行商' },
-  explore:  { icon: '🗺', name: '夜間探索' },
+  explore:  { icon: '🗺', name: '夜間探索或研發' },
   festival: { icon: '🏮', name: '節慶' },
   bond:     { icon: '💞', name: '夥伴羈絆' },
   duel:     { icon: '🏆', name: '踢館' },
   story:    { icon: '📜', name: '劇情' },
 };
-const SRC_ORDER = ['start', 'research', 'lodger', 'shop', 'explore', 'festival', 'bond', 'duel', 'story', 'isle'];
+const SRC_ORDER = ['start', 'research', 'shop', 'explore', 'festival', 'bond', 'duel', 'story', 'isle'];
 const RECIPE_SRC_LIST = {
   research: ['eggcustard', 'mapo', 'warmwine', 'ricecake', 'vegbun', 'friedshrimp', 'mushroomskewer', 'spicychicken', 'twicepork',
     'chilipork', 'braised', 'steamfish', 'honeywings', 'saltduck', 'sweetfish', 'jianbing', 'tofubox', 'sweetsourpork', 'fishball',
-    'lizhipork', 'huangjiu', 'bamboopork', 'chickensoup', 'fishtofu', 'naan', 'lambskewer', 'cuminbeef', 'peachwine', 'honeypeach'],
-  isle: ['cloudmingtea', 'xiapeachjelly', 'dragondumpling', 'moondewsoup', 'goldeggrice', 'jadeshroomstew'],
-  lodger: ['dandan', 'couplesbeef', 'grillfish', 'fishhead', 'chilibeef', 'wonton', 'charsiu', 'slowsoup', 'sugarlotus', 'yangzhou',
+    'lizhipork', 'huangjiu', 'bamboopork', 'chickensoup', 'fishtofu', 'naan', 'lambskewer', 'cuminbeef', 'peachwine', 'honeypeach',
+    // 原本住客直接教的
+    'dandan', 'couplesbeef', 'grillfish', 'fishhead', 'chilibeef', 'wonton', 'charsiu', 'slowsoup', 'sugarlotus', 'yangzhou',
     'boiledsilk', 'crabbun', 'dezhouchicken', 'muttonsoup', 'crabcongee', 'leicha', 'westlakefish', 'yanduxian', 'hairytofu', 'yipinguo',
-    'beefnoodle', 'beefribs'],
+    'beefnoodle', 'beefribs',
+    // 原本夜間探索直接學會、材料市場都買得到的
+    'datecongee', 'laweimix', 'braisedbeef', 'redwinechicken', 'hambamboo'],
+  isle: ['cloudmingtea', 'xiapeachjelly', 'dragondumpling', 'moondewsoup', 'goldeggrice', 'jadeshroomstew'],
   shop: ['pepperchicken', 'donganchicken', 'roastduck', 'honeysesame', 'lotusleaf', 'lionhead', 'dongpo', 'osmoolong', 'springtea',
     'lotuscongee', 'peachcake'],
-  explore: ['datecongee', 'laweimix', 'braisedbeef', 'redwinechicken', 'hambamboo', 'lingzhichicken', 'moonwine', 'springtofu',
-    'goldcarpsoup', 'dragongate', 'phoenixlamb', 'peachfeast'],
+  explore: ['lingzhichicken', 'moonwine', 'springtofu', 'goldcarpsoup', 'dragongate', 'phoenixlamb', 'peachfeast'],
 };
 // 節慶菜：那天早上街坊會教你做
 const FESTIVAL_RECIPES = {
@@ -90,16 +94,29 @@ const Cookbook = {
   k(rid) { return Cookbook.src(rid).k; },
   ok(r, k) { return Cookbook.k(r.id || r) === k; },
   // 不是固定由劇情、踢館、羈絆、節慶給的菜（可以隨機抽）
-  loose(r) { return ['research', 'lodger', 'shop', 'explore'].includes(Cookbook.k(r.id || r)); },
+  loose(r) { return ['research', 'shop', 'explore'].includes(Cookbook.k(r.id || r)); },
+  // 自己試做做得出來的菜；書肆、踢館、節慶、羈絆、劇情的菜要照各自的方式才學得會
+  canTry(r) { return ['research', 'isle', 'explore', 'abyss', 'summit'].includes(Cookbook.k(r.id || r)); },   // v15：二周目奇材；v22：三周目奇材
+  // 還沒學會，材料也還沒聽完整的
+  fresh(r) { if (G.recipes[r.id] || !Cookbook.canTry(r)) return false; const ru = G.rumors.find((x) => x.rid === r.id); return !ru || !Rumor32.full(ru); },
+  // 住客聊得出來的家鄉菜（鄉下的家常菜不算）
+  home(r) { return Cookbook.ok(r, 'research') && REGIONAL.includes(r.cuisine) && Cookbook.fresh(r); },
+  // 有人把材料從頭到尾說了一遍：記成聽完整的傳聞，菜要自己到「製作」頁試做。原本只聽到一半的也補齊
+  tell(r) {
+    let ru = G.rumors.find((x) => x.rid === r.id);
+    if (!ru) G.rumors.push(ru = { rid: r.id });
+    ru.known = Object.keys(r.ing); ru.text = Rumor32.say(ru);
+    return r;
+  },
+  memo(name) { return `「${name}」的材料已記在「製作」頁`; },
   text(rid) {
     const s = Cookbook.src(rid), r = RECIPE[rid];
     switch (s.k) {
       case 'start': return '開店就會';
       case 'research': return '研發：自己試做食材組合（聽客人的傳聞會有幫助）';
       case 'isle': return '研發：要用流霞仙島的仙材';
-      case 'lodger': return `住客傳授：晚上和${CUISINES[r.cuisine].region}來的住客聊天`;
       case 'shop': return '書肆或行商（每月四日、八日、節慶）的菜譜卷';
-      case 'explore': return (r.cuisine === '仙膳' || r.xian ? '夜間探索：祕境深處的仙家奇遇、古食譜' : '夜間探索：古食譜殘頁、路上的奇遇') + '（二周目：書肆每月一卷古食譜殘卷）';
+      case 'explore': return '夜間探索：祕境裡的奇遇；湊齊材料也可以自己研發（二周目：書肆每月一卷古食譜殘卷）';
       case 'festival': { const [m, d] = s.fest.split('-'); return `${FESTIVALS[s.fest].name}（${m} 月 ${d} 日）當天，街坊會教你`; }
       case 'bond': return `${COMPANIONS[s.id] ? COMPANIONS[s.id].name : s.id}好感 ${[30, 60, 90][s.i] || 90} 的羈絆事件`;
       case 'duel': return `${s.m} 月踢館贏過${First245.on(s.m) ? First245.T[s.m].name : s.who}`;
@@ -135,16 +152,15 @@ State.research = function (ids) {
   for (const id of ids) if ((G.stock[id] || 0) < 1) return { ok: false, msg: '食材不足。' };
   ids.forEach(id => G.stock[id]--);
   const set = [...new Set(ids)].sort().join(',');
-  const canInvent = (r) => Cookbook.ok(r, 'research') || Cookbook.ok(r, 'isle') || Cookbook.ok(r, 'abyss') || Cookbook.ok(r, 'summit');   // v15：二周目奇材研發；v22：三周目奇材研發
   const match = RECIPES.find(r => Object.keys(r.ing).sort().join(',') === set);
   if (match) {
     if (G.recipes[match.id]) return { ok: false, known: true, msg: `做出了「${match.name}」，不過這道菜你早就會了。` };
-    if (!canInvent(match)) return { ok: false, msg: `味道很像某道名菜，可是好像還少了一點訣竅……（這道${match.cuisine}的${match.cat}，要靠「${Cookbook.text(match.id)}」才學得會）` };
+    if (!Cookbook.canTry(match)) return { ok: false, msg: `味道很像某道名菜，可是好像還少了一點訣竅……（這道${match.cuisine}的${match.cat}，要靠「${Cookbook.text(match.id)}」才學得會）` };
     State.learn(match.id);
     return { ok: true, rid: match.id, msg: `成功研發出新菜「${match.name}」（${match.cuisine}）！` };
   }
   const chosen = new Set(ids);
-  const unknown = RECIPES.filter(r => !G.recipes[r.id] && canInvent(r));
+  const unknown = RECIPES.filter(r => !G.recipes[r.id] && Cookbook.canTry(r));
   if (unknown.find(r => [...chosen].every(k => r.ing[k]))) return { ok: false, msg: '味道不錯，但總覺得還少了一味……' };
   if (unknown.find(r => Object.keys(r.ing).every(k => chosen.has(k)))) return { ok: false, msg: '味道太雜了，也許該少放一兩樣東西。' };
   return { ok: false, msg: U.pick(['一鍋黑漆漆的……這是什麼？', '阿蓮默默把這盤菜倒掉了。', '連後院的狗都不吃。', '味道……很有創意。']) };
@@ -153,7 +169,7 @@ State.research = function (ids) {
 State.makeRumor = function () {
   const m = State.month();
   const maxT = m >= 8 ? 5 : m >= 5 ? 4 : 3;
-  const unknown = RECIPES.filter(r => !G.recipes[r.id] && r.tier <= maxT && (Cookbook.ok(r, 'research') || Cookbook.ok(r, 'isle')) && !G.rumors.some(x => x.rid === r.id));
+  const unknown = RECIPES.filter(r => !G.recipes[r.id] && r.tier <= maxT && (Cookbook.ok(r, 'research') || Cookbook.ok(r, 'isle') || Cookbook.ok(r, 'explore')) && !G.rumors.some(x => x.rid === r.id));
   if (!unknown.length) return null;
   const r = U.pick(unknown);
   const names = Object.keys(r.ing).map(k => INGREDIENTS[k].name);
@@ -166,7 +182,7 @@ State.makeRumor = function () {
   G.rumors.push(rumor);
   return rumor;
 };
-// 探索撿到的古食譜、奇遇學到的菜：只從「夜間探索」類抽
+// 少數直接給菜譜的奇遇：只從「夜間探索」類抽
 State.learnRandom = function (maxTier, cuisine, minTier = 1) {
   const pool = RECIPES.filter(r => !G.recipes[r.id] && Cookbook.ok(r, 'explore') && r.tier <= maxTier && r.tier >= minTier && (!cuisine || r.cuisine === cuisine || (cuisine === '仙膳' && r.xian)));   // v25：改分到各地菜系的仙材菜（r.xian），指名要仙膳時也抽得到
   if (!pool.length) return null;
@@ -174,6 +190,12 @@ State.learnRandom = function (maxTier, cuisine, minTier = 1) {
   const r = U.pick(pool.filter(r => r.tier === top));
   State.learn(r.id);
   return r;
+};
+// 祕境裡看到、聽到一道菜要放什麼：先講「夜間探索」的菜，都講過了才講其他研發得出來的。記成傳聞，回傳那道菜
+State.tellRandom = function (maxTier, cuisine, minTier = 1) {
+  const pool = (k) => RECIPES.filter(r => Cookbook.ok(r, k) && Cookbook.fresh(r) && r.tier <= maxTier && r.tier >= minTier && (!cuisine || r.cuisine === cuisine || (cuisine === '仙膳' && r.xian)));
+  const ex = pool('explore'), L = ex.length ? ex : pool('research');
+  return L.length ? Cookbook.tell(U.pick(L)) : null;
 };
 // 劇情裡隨機送的方子：不拿固定獎勵的菜
 (function () {

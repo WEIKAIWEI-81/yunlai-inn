@@ -3356,13 +3356,13 @@ if (typeof window !== 'undefined') window.StoryGo217 = StoryGo217;
 // ===== [v217auto] 自動功能：自動排菜、點頭像就裝備、自動配裝、先選要休息的人再排班、每天早上的自動準備、幫我挑人 =====
 // 用途：作者 2026-12-27「新增一些自動功能，例如菜單分析中可自動排菜、買了裝備以後選擇夥伴圖像後可自動裝備等等（你幫我想怎樣最好）」
 //   「顧店的自動安排可以先選當天一定要休息的人，然後其他依照合適的位置跟體力自動擺，體力太低會自動排成休息」
-//  ・自動排菜（Menu217）：菜單分析最下面的按鈕。熟練度滿的菜拿掉，再照 Menu164.check 看的那幾項補菜；原本的菜能留就留。馬上換上，不喜歡按「改回來」
+//  ・自動排菜（Menu217）：菜單分析最下面的按鈕。照選好的策略（Menu217.WAY：電腦建議、賺錢優先、練熟練度、客人滿意、先用存貨）一道一道換；原本的菜能留就留。馬上換上，不喜歡按「改回來」
 //  ・裝備（Wear217）：買到、打造好、換到一件裝備就跳一排頭像，點誰就給誰。「自動配裝」只拿庫房裡沒人用的，不動別人身上的；玩家自己配的信物、先後手飾品不換
 //  ・排班（Rest217）：按「自動安排」先選今天一定要休息的人，其他人由 UI.autoJobs（ui.js）照崗位能力和體力排。體力不到四分之一的一定休息
 //  ・自動準備（Daily217）：開門營業左邊的按鈕。田地、採集、排班、菜單、材料可以現在一次做完，也可以打開「每天」讓它早上自己做（main.js 的 beginDay 在日報前呼叫 morning）
 //  ・幫我挑（Mates217）：夜裡帶誰出門、白天的冒險隊。只看能力、體力和有沒有人會療傷，不看要去打誰，也不提示誰剋誰
-//  ・記在 G.auto217 { on: { farm, gather, staff, menu }, full: 熟練度滿的菜 1 留著、0 拿掉, pick: 1＝玩家自己選過, loc: { 採集地點: 上次派的人 }, d: 今天早上做過了 }、G.rest217 { d, ids }。
-//    on 和 full 跟著周目帶到下一輪；舊存檔沒有這些欄位，開關當成全部關著、練滿的菜當成留著。無頭工具不會走到這裡
+//  ・記在 G.auto217 { on: { farm, gather, staff, menu }, way: 排菜策略, loc: { 採集地點: 上次派的人 }, d: 今天早上做過了 }、G.rest217 { d, ids }。
+//    on 和 way 跟著周目帶到下一輪；舊存檔沒有這些欄位，開關當成全部關著，策略由 Menu217.way 從以前的 full、pick 換算。無頭工具不會走到這裡
 //  ・v247（作者 2027-01-02「留著，新菜一次一道」）：練滿的菜原本預設拿掉，改成預設留著，而且沒煮過幾次的菜一次最多換上一道（Menu217.K.raw、fresh1）。
 //    拿九份存檔各營業 120 天量過，一天淨賺 2,404 → 2,545 文（不按自動排菜是 2,558 文），客人給的星數 4.56 → 4.67。自己選過「拿掉」的照舊，不限新菜
 const Auto217 = {
@@ -3392,9 +3392,18 @@ const Auto217 = {
 // ---------- 自動排菜 ----------
 const Menu217 = {
   // 錢、口味、手藝、家鄉菜的輕重。2026-12-27 拿八天的存檔各跑幾次營業比過：比原本的菜單多賺半成左右，名聲差不多
-  K: { val: 60, match: 22, q: 1, home: 8, raw: 20, fresh1: 25 },   // raw：熟練度不到這個數字算沒煮過幾次；fresh1：這種菜換上第二道開始，每道扣多少
-  // 練滿的菜留不留：沒選過就是留著。第二輪以後的舊存檔，以前沒選過也會記成 0 帶過來，所以要有 pick 才算自己選的
-  keep() { const a = Auto217.st(); return !(a.full === 0 && (a.pick || (G.cycle || 1) < 2)); },
+  K: { val: 60, match: 22, q: 1, home: 8, raw: 20, fresh1: 25, full: 0, low: 0, buy: 0, slow: 20, gq: 0, fast: 0 },   // raw：熟練度不到這個數字算沒煮過幾次；fresh1：這種菜換上第二道開始，每道扣多少
+  // 2027-01-02（作者「自動排菜時可以選擇排菜策略」）：名字和跟上面不一樣的輕重。full：練滿的菜每道扣多少；low：還沒練滿的菜每道加多少；buy：材料全部要用買的，每道扣多少；gq、fast：客人吃到的品質、上菜快不快（照 Sim.finishCooking、satisfaction 的算法）
+  //   電腦建議就是原本的排法，一個數字都沒有動。拿存檔量過的結果在 docs/六項修改-2027-01-02.md
+  WAY: {
+    best: ['電腦建議', {}],
+    money: ['賺錢優先', { val: 130, q: 0, gq: 0.4, home: 3 }],
+    train: ['練熟練度', { full: 30, low: 10, fresh1: 0, q: 0, gq: 1 }],
+    star: ['客人滿意', { val: 12, match: 45, q: 0, gq: 1.5, fast: 0.3, home: 14 }],
+    stock: ['先用存貨', { buy: 15, val: 90 }],
+  },
+  // 現在選的是哪一種。以前選過「練滿的菜拿掉」的存檔當成練熟練度（第二輪以後的舊存檔，沒選過也會記成 0 帶過來，所以要有 pick 才算自己選的）
+  way() { const a = Auto217.st(); return Menu217.WAY[a.way] ? a.way : a.full === 0 && (a.pick || (G.cycle || 1) < 2) ? 'train' : 'best'; },
   last: null,   // 剛剛排的那一次 { d, old, now, out, inn, why, kept }：給「改回來」和視窗上那一塊用
   // 今天賣得出來嗎：材料手上有、市集或行商買得到。回傳 { n: 做得出幾份（最多算到 want）, cost: 補到 want 份要花多少, odd: 有市集買不到的材料 }
   can(id, want) {
@@ -3412,14 +3421,16 @@ const Menu217 = {
   // 做一份要用掉多少錢的材料
   mat(id) { const r = RECIPE[id], P = (G.market && G.market.prices) || {}; return Object.keys(r.ing).reduce((s, k) => s + r.ing[k] * (P[k] != null ? P[k] : (INGREDIENTS[k] && INGREDIENTS[k].price) || 0), 0); },
   // 先把每道會做的菜、每種客人要用的數字算好（後面要比很多次）
-  prep(keepFull) {
+  prep(way) {
     const lv = State.level(), N = lv.menu || 0, likes = Menu164.likes(), bq = Banquet.today();
     const guests = bq ? [{ T: GUEST_TYPES['bq_' + bq.id], w: 1 }] : Menu164.guests(), tot = guests.reduce((s, g) => s + g.w, 0) || 1;
     const want = Math.max(3, Math.ceil(State.estimateParties() * 2 / Math.max(1, N)));
+    const ck = Math.max(0, ...State.joined().filter((id) => State.available(id) && G.companions[id].job === 'cook').map((id) => State.effAttr(id, 'cook').cook));   // 今天掌勺的人裡手藝最好的
     const dish = Object.keys(G.recipes || {}).filter((id) => RECIPE[id] && !FEAST100.ids.includes(id)).map((id) => {
       const r = RECIPE[id], c = Menu217.can(id, want), sp = State.bestSpecCook(id), m = sp ? sp.m : 0, p = Menu164.price(id);
-      return { id, r, p, net: Math.max(p * 0.15, p - Menu217.mat(id)), can: c.n / want, cost: c.cost, odd: c.odd, sp: m, full: Ms49.full(id), raw: (G.recipes[id].mastery || 0) < Menu217.K.raw, drink: r.cat === '茶酒',
-        tags: r.tags.filter((t) => likes.includes(t)), slow: (r.time || 15) >= Menu164.SLOW, q: (G.recipes[id].mastery || 0) * 0.09 + r.tier * 1.5 + m * 4 };
+      return { id, r, p, net: Math.max(p * 0.15, p - Menu217.mat(id)), can: c.n / want, cost: c.cost, buy: Math.min(1, c.cost / Math.max(1, Menu217.mat(id) * want)), odd: c.odd, sp: m, full: Ms49.full(id), raw: (G.recipes[id].mastery || 0) < Menu217.K.raw, drink: r.cat === '茶酒',
+        tags: r.tags.filter((t) => likes.includes(t)), slow: (r.time || 15) >= Menu164.SLOW, q: (G.recipes[id].mastery || 0) * 0.09 + r.tier * 1.5 + m * 4,
+        gq: (G.recipes[id].mastery || 0) * 0.18 + r.tier * 3 + m * 8 - Math.max(0, 18 + (r.diff || r.tier) * 12 - ck) * 0.5, t: (r.time || 15) / (1 + 0.3 * m) };
     });
     const rows = [];
     for (const g of guests) {
@@ -3427,22 +3438,23 @@ const Menu217 = {
       const m = dish.map((x) => x.r.tags.filter((t) => L.has(t)).length), w = dish.map((x, i) => 1 + m[i] * 2.5 + x.r.tier * 0.3);   // 跟 Sim.placeOrders 挑菜的輕重一樣
       for (const b of [lo, (lo + hi) / 2, hi]) rows.push({ share: g.w / tot / 3, b, m, w });
     }
-    return { N, likes, bq, guests, tot, dish, rows, keepFull: !!keepFull || !!bq, calm: !!keepFull, stoves: lv.stoves || 1, money: Math.max(1, G.money || 0), old: new Set(),
+    return { N, likes, bq, guests, tot, dish, rows, K: Object.assign({}, Menu217.K, (Menu217.WAY[way] || Menu217.WAY.best)[1]), stoves: lv.stoves || 1, money: Math.max(1, G.money || 0), old: new Set(),
       homes: [...new Set((G.lodgers || []).filter((l) => l && l.home).map((l) => l.home))] };
   },
   // 這一份菜單有多好（只拿來互相比較）。M：dish 的編號
   score(C, M) {
-    const D = C.dish, live = M.filter((i) => D[i].can > 0), mains = live.filter((i) => !D[i].drink), drinks = live.filter((i) => D[i].drink), sold = {};
+    const D = C.dish, K = C.K, live = M.filter((i) => D[i].can > 0), mains = live.filter((i) => !D[i].drink), drinks = live.filter((i) => D[i].drink), sold = {};
     let s = 0;
+    const X = D.map((x) => K.q * x.q + K.gq * x.gq - K.fast * x.t);
     // 每種客人會點什麼：有沒有吃得起的、合不合口味、賣得到多少錢
     for (const R of C.rows) {
       let sw = 0, sp = 0, sm = 0, sq = 0, lim = R.b * 1.25, dear = 0;
-      const sum = (L) => { sw = sp = sm = sq = 0; for (const i of L) if (D[i].p <= lim) { const w = R.w[i]; sw += w; sp += w * D[i].net; sq += w * D[i].q; if (R.m[i]) sm += w; } };
+      const sum = (L) => { sw = sp = sm = sq = 0; for (const i of L) if (D[i].p <= lim) { const w = R.w[i]; sw += w; sp += w * D[i].net; sq += w * X[i]; if (R.m[i]) sm += w; } };
       sum(mains);
       if (!sw) { lim = R.b * 1.7; dear = 12; sum(mains); }
       if (!sw) { lim = R.b * 1.25; dear = 40; sum(drinks); }
       if (!sw) { s -= R.share * 160; continue; }
-      s += R.share * (Menu217.K.val * Math.log(sp / sw) + Menu217.K.match * sm / sw + Menu217.K.q * sq / sw - dear);
+      s += R.share * (K.val * Math.log(sp / sw) + K.match * sm / sw + sq / sw - dear);
       if (dear < 40) for (const i of mains) if (D[i].p <= lim) sold[i] = (sold[i] || 0) + R.share * R.w[i] / sw;
     }
     // 菜單分析會標「缺」的那幾項：扣得比「換掉一道練滿的菜」多，非留不可的才會留著
@@ -3458,24 +3470,24 @@ const Menu217 = {
       s += 10 * Math.max(...drinks.map((i) => Math.log(D[i].p) * C.guests.reduce((t, g) => t + (D[i].p <= g.T.budget[1] * 1.25 ? g.w : 0), 0) / C.tot));
       if (!mains.length) s -= 200;
     }
-    for (const h of C.homes) if (!live.some((i) => D[i].r.cuisine === h)) s -= Menu217.K.home;
+    for (const h of C.homes) if (!live.some((i) => D[i].r.cuisine === h)) s -= K.home;
     const sp = live.filter((i) => D[i].sp).length;
     s += sp ? Math.min(4, sp) * 1.5 : -8;
-    s -= 20 * Math.max(0, live.filter((i) => D[i].slow).length - C.stoves);
+    s -= K.slow * Math.max(0, live.filter((i) => D[i].slow).length - C.stoves);
     s += 1.2 * new Set(live.map((i) => D[i].r.cat)).size;
     s -= 10 * Math.min(4, M.reduce((t, i) => t + D[i].cost, 0) / C.money);
     if (C.bq) for (const q of C.bq.req) s -= 300 * Math.max(0, q.n - live.filter((i) => { const r = D[i].r; return q.cat ? r.cat === q.cat : q.tag ? r.tags.includes(q.tag) : r.tier >= q.tier; }).length);
     for (const i of M) {
       const x = D[i];
-      s += 40 - (x.can <= 0 ? 90 : (1 - x.can) * 14) - (x.odd ? 5 : 0) - (x.full && !C.keepFull ? 30 : 0) + (C.old.has(i) ? 3 : 0);
+      s += 40 - (x.can <= 0 ? 90 : (1 - x.can) * 14) - (x.odd ? 5 : 0) - K.buy * x.buy - (C.bq ? 0 : x.full ? K.full : -K.low) + (C.old.has(i) ? 3 : 0);
       if (!x.drink && x.can > 0 && (sold[i] || 0) < 0.02) s -= 25;   // 沒有人會點的菜不要佔位子
     }
-    if (C.calm) s -= Menu217.K.fresh1 * Math.max(0, M.filter((i) => D[i].raw && !C.old.has(i)).length - 1);   // v247：沒煮過幾次的菜一次換上一道就好
+    if (K.fresh1) s -= K.fresh1 * Math.max(0, M.filter((i) => D[i].raw && !C.old.has(i)).length - 1);   // v247：沒煮過幾次的菜一次換上一道就好
     return s;
   },
   // 從現在的菜單開始，一道一道換成比較好的，換到沒有更好的為止。回傳 { now: [菜], C }
-  plan(keepFull) {
-    const C = Menu217.prep(keepFull), at = new Map(C.dish.map((x, i) => [x.id, i]));
+  plan(way) {
+    const C = Menu217.prep(way), at = new Map(C.dish.map((x, i) => [x.id, i]));
     let M = (G.menu || []).map((id) => at.get(id)).filter((i) => i != null).slice(0, C.N);
     C.old = new Set(M);
     let best = Menu217.score(C, M), moved = true;
@@ -3491,36 +3503,38 @@ const Menu217 = {
     return { now: M.map((i) => C.dish[i].id), C };
   },
   // 這道菜為什麼換上來（只說一個最要緊的）
-  whyOf(id, now, C) {
+  whyOf(id, now, C, way) {
     const L = now.map((x) => C.dish.find((d) => d.id === x)), me = L.find((x) => x.id === id), other = L.filter((x) => x !== me), mains = other.filter((x) => !x.drink);
     if (me.drink) return '茶酒';
     if (me.tags.some((t) => !other.some((x) => x.tags.includes(t)))) return '時令';
     if (mains.length && me.p < Math.min(...mains.map((x) => x.p)) * 0.85) return '便宜';
     if (C.homes.includes(me.r.cuisine) && !other.some((x) => x.r.cuisine === me.r.cuisine)) return '家鄉菜';
+    if (way === 'money' && mains.length && me.net > mains.reduce((t, x) => t + x.net, 0) / mains.length * 1.15) return '賺得多';
+    if (way === 'train' && !me.full) return '還能再練';
+    if (way === 'stock' && !me.buy) return '材料都有';
     return me.tags.length ? '時令' : me.sp ? '拿手' : '';
   },
   // 排好直接換上；沒有要換的回傳 null
   run() {
-    const old = [...(G.menu || [])], { now, C } = Menu217.plan(Menu217.keep());
+    const way = Menu217.way(), old = [...(G.menu || [])], { now, C } = Menu217.plan(way);
     const out = old.filter((id) => !now.includes(id)), inn = now.filter((id) => !old.includes(id)), why = {};
     if (!out.length && !inn.length) return null;
-    for (const id of inn) why[id] = Menu217.whyOf(id, now, C);
+    for (const id of inn) why[id] = Menu217.whyOf(id, now, C, way);
     G.menu = [...now];
-    return Menu217.last = { d: G.day, old, now, out, inn, why, kept: C.keepFull ? [] : now.filter((id) => Ms49.full(id)) };
+    return Menu217.last = { d: G.day, old, now, out, inn, why, kept: way === 'train' ? now.filter((id) => Ms49.full(id)) : [] };
   },
   text(L) { const n = (a) => a.map((id) => RECIPE[id].name).join('、'); return !L ? '' : [L.inn.length ? `換上${n(L.inn)}` : '', L.out.length ? `拿掉 ${L.out.length} 道` : ''].filter(Boolean).join('，'); },
   fresh() { const L = Menu217.last; return L && L.d === G.day && String(L.now) === String(G.menu) ? L : null; },
   noteHTML() {
     const L = Menu217.fresh(); if (!L) return '';
     const lack = G.menu.filter((id) => !State.canMake(id)).length;
-    const row = (t, ids, tag, btn) => (ids.length ? `<div class="a217-nr"><i>${t}</i><div>${ids.map((id) => { const s = tag(id); return `<span class="a217-d">${iconImg(id, 20)}<b>${U.esc(RECIPE[id].name)}</b>${s ? `<small>${s}</small>` : ''}</span>`; }).join('')}${btn || ''}</div></div>` : '');
-    return `<div class="a217-note"><div class="a217-nh"><b>菜單排好了</b><button class="btn sm" data-act="menu217undo">改回來</button></div>${row('換上', L.inn, (id) => L.why[id])}${row('拿掉', L.out, (id) => (Ms49.full(id) ? '練滿了' : ''), !Menu217.keep() && L.out.some((id) => Ms49.full(id)) ? '<button class="btn sm" data-act="menu217keep">改成留著</button>' : '')}${L.kept.length ? row('先留著', L.kept, () => '練滿了') : ''}
+    const row = (t, ids, tag) => (ids.length ? `<div class="a217-nr"><i>${t}</i><div>${ids.map((id) => { const s = tag(id); return `<span class="a217-d">${iconImg(id, 20)}<b>${U.esc(RECIPE[id].name)}</b>${s ? `<small>${s}</small>` : ''}</span>`; }).join('')}</div></div>` : '');
+    return `<div class="a217-note"><div class="a217-nh"><b>菜單排好了</b><button class="btn sm" data-act="menu217undo">改回來</button></div>${row('換上', L.inn, (id) => L.why[id])}${row('拿掉', L.out, (id) => (Ms49.full(id) ? '練滿了' : ''))}${L.kept.length ? row('先留著', L.kept, () => '練滿了') : ''}
       ${lack ? `<div class="a217-nr"><i>還缺</i><div><span>${lack} 道菜的材料</span><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div></div>` : ''}</div>`;
   },
   setHTML() {
     const a = Auto217.st();
-    const full = Object.keys(G.recipes || {}).some((id) => Ms49.full(id));   // 還沒有練滿的菜就不用問
-    return `<div class="a217-set">${full ? `<div class="a217-row"><b>自動排菜時，練滿的菜</b>${Auto217.seg('menu217full', Menu217.keep() ? 1 : 0, [[0, '拿掉'], [1, '留著']])}</div>` : ''}
+    return `<div class="a217-set"><div class="a217-row way"><b>排菜策略</b>${Auto217.seg('menu217way', Menu217.way(), Object.keys(Menu217.WAY).map((k) => [k, Menu217.WAY[k][0]]))}</div>
       <div class="a217-row"><b>每天早上自動排菜</b>${Auto217.seg('auto217on', a.on.menu ? 1 : 0, [[0, '關'], [1, '開']], 'menu')}</div></div>`;
   },
   go() {
@@ -3534,13 +3548,6 @@ const Menu217 = {
     const L = Menu217.fresh(); if (!L) return;
     G.menu = L.old.filter((id) => RECIPE[id] && G.recipes[id]); Menu217.last = null;
     UI.toast('菜單改回剛才的樣子'); Menu164.refresh();
-  },
-  // v247：「拿掉」那一列的「改成留著」：以後都留著，這一次也從原本的菜單重新排過
-  toKeep() {
-    const L = Menu217.fresh(); Object.assign(Auto217.st(), { full: 1, pick: 1 });
-    if (L) G.menu = L.old.filter((id) => RECIPE[id] && G.recipes[id]);
-    Menu217.last = null; Menu164.swap = null; Menu217.run(); Menu164.refresh();
-    const b = document.querySelector('#modal .modal-body'); if (b) b.scrollTop = 0;
   },
 };
 
@@ -3762,7 +3769,7 @@ const Daily217 = {
     if (k === 'farm') { const ripe = G.farm.filter((p) => p.crop && p.progress >= CROPS[p.crop].days).length, no = G.farm.filter((p) => !p.crop).length; return [ripe ? `${ripe} 塊可以收` : '', no ? `${no} 塊空著` : ''].filter(Boolean).join('，') || '都種著，還沒熟'; }
     if (k === 'gather') { const L = Gather217.ready(); return L.length ? L.map(([id, l]) => `${State.name(id)}可以再去${l.name}`).join('，') : G.expeditions.length ? `${G.expeditions.length} 個人在外面` : Object.keys(Auto217.st().loc).length ? '上次去的人還沒休息好' : '先在外出頁派一次，以後就會照樣派'; }
     if (k === 'staff') return `顧店 ${State.staffNow()}/${State.staffNeed()} 人，休息 ${Rest217.here().filter((id) => (G.companions[id].job || 'rest') === 'rest').length} 人`;
-    if (k === 'menu') { const f = G.menu.filter((id) => Ms49.full(id)).length; return `${G.menu.length}/${State.level().menu} 道${f ? `，${f} 道練滿了` : ''}`; }
+    if (k === 'menu') { const f = G.menu.filter((id) => Ms49.full(id)).length; return `${G.menu.length}/${State.level().menu} 道${f ? `，${f} 道練滿了` : ''}，用「${Menu217.WAY[Menu217.way()][0]}」排`; }
     const p = MenuBuy128.autoPlan(MenuBuy128.autoN()); return `每道${MenuBuy128.autoText()}，${p.cost ? `要 ${U.n(p.cost)} 文` : p.miss.length ? '今天買不到' : p.poor ? '銀兩不夠' : '都夠了'}`;
   },
   // 做一件；回傳做了什麼（沒有事情做就是空的）
@@ -3841,10 +3848,9 @@ const Mates217 = {
   },
 };
 
-UI.onAct(['menu217undo', 'menu217keep', 'menu217full', 'auto217on', 'wear217', 'team217', 'team217off', 'rest217', 'daily217', 'daily217do', 'mate217', 'dv217'], function (a, ds, el, next) {
+UI.onAct(['menu217undo', 'menu217way', 'auto217on', 'wear217', 'team217', 'team217off', 'rest217', 'daily217', 'daily217do', 'mate217', 'dv217'], function (a, ds, el, next) {
   if (a === 'menu217undo') return Menu217.undo();
-  if (a === 'menu217keep') return Menu217.toKeep();
-  if (a === 'menu217full') { Object.assign(Auto217.st(), { full: +ds.v, pick: 1 }); return Menu164.open(); }
+  if (a === 'menu217way') { if (Menu217.WAY[ds.v]) Auto217.st().way = ds.v; return Menu164.open(); }
   if (a === 'auto217on') {
     if (ds.k === 'buy') MenuBuy128.auto().on = !!+ds.v; else Auto217.st().on[ds.k] = +ds.v;
     if (el.closest('.mz164-mod')) Menu164.open(); else { if (ds.k === 'buy') UI.renderTabBody(); Daily217.open(); }
@@ -3861,8 +3867,8 @@ UI.onAct(['menu217undo', 'menu217keep', 'menu217full', 'auto217on', 'wear217', '
   return next();
 }, 'ui-07.js');
 // 開關帶到下一輪；採集派過誰、今天選誰休息只在這一輪有用
-Cycle.onRecord(function (r) { const a = G && G.auto217; if (r && r.carry && a && typeof a === 'object') r.carry.auto217 = { on: Object.assign({}, a.on), full: Menu217.keep() ? 1 : 0, pick: 1 }; }, 'ui-07.js');
-Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.auto217; if (g && a && typeof a === 'object') g.auto217 = { on: Object.assign({}, a.on), full: a.full ? 1 : 0, pick: a.pick ? 1 : 0, loc: {} }; }, 'ui-07.js');
+Cycle.onRecord(function (r) { const a = G && G.auto217; if (r && r.carry && a && typeof a === 'object') r.carry.auto217 = { on: Object.assign({}, a.on), way: Menu217.way() }; }, 'ui-07.js');
+Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.auto217; if (g && a && typeof a === 'object') g.auto217 = { on: Object.assign({}, a.on), way: a.way || (a.full === 0 && a.pick ? 'train' : 'best'), loc: {} }; }, 'ui-07.js');   // full、pick 是 v247 以前的存檔
 if (typeof window !== 'undefined') Object.assign(window, { Auto217, Menu217, Wear217, Rest217, Gather217, Daily217, Mates217 });
 
 // ===== [v217forge] 打造成功、打造失敗的通知和動畫 =====
@@ -4292,13 +4298,13 @@ const Cook228 = {
   },
   match(ids, brew) { const set = [...new Set(ids)].sort().join(','), x = (brew ? BREWS : RECIPES).find((r) => Object.keys(r.ing).sort().join(',') === set); return x ? x.id : null; },
   // 挑一段：剛演過的先不演（失敗記兩段、成功記三段）
-  pick(S, B = Cook228.GAG, key = 'last', n = 2) {
+  pick(S, B = Cook228.GAG, key = 'last', n = 8) {   // n：最近演過的幾段先不演
     const all = Object.keys(B).filter((k) => { const q = B[k]; return !!q.brew === S.brew && !!q.near === !!S.near && (!q.cond || q.cond(S)); });
     const L = all.filter((k) => !Cook228[key].includes(k)), k = U.pick(L.length ? L : all);
     Cook228[key] = [k, ...Cook228[key]].slice(0, n);
     return k;
   },
-  glad(S) { S.cheer = Cook228.pick(S, Cook228.CHEER, 'lastOk', 3); S.line = Gender.tx(Cook228.CHEER[S.cheer].line(S), 'narr'); return S; },
+  glad(S) { S.cheer = Cook228.pick(S, Cook228.CHEER, 'lastOk', 8); S.line = Gender.tx(Cook228.CHEER[S.cheer].line(S), 'narr'); return S; },
   // 已經會的藥方：配好 n 份
   brewed(id, n, note) { Cook228.show(Cook228.glad({ brew: true, ok: true, made: true, id, n, note, who: Cook228.here('baizhi') ? 'baizhi' : 'player', ids: Object.keys(Brew.def(id).ing) })); },
   async show(o) {

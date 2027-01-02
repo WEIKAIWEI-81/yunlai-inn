@@ -7346,6 +7346,7 @@ STORY_DAYS.push(
   desc(floor('guixu', 'gx3'), 'guiao', '漩渦底下有個東西翻了個身。', '漩渦轉得很慢，底下的那一位睡著了。');
   desc(floor('jing', 'jy3'), 'qianhui', '鏡子裡有人翻來覆去地說「如果那時候……」。', '鏡子裡已經沒有人在說話了。');
   desc(YUNQUE.floors.find((f) => f.id === 'yq2'), 'bellsoul', '一座樓閣懸在雷雲裡', '一座樓閣懸在雲上');
+  desc(FINAL_AREA.floors.find((f) => f.id === 'jl5'), 'sisui', '沙漏前面站著它的守護靈，正在一卷長長的歲簿上劃記。', '沙漏前面的守護靈已經不在了，地上只剩下一堆砂，還有那卷長長的歲簿。');
   line202(V52_TRAVEL.combo.find((c) => c.key === 'b_yunque_thunder'), '……要打雷了。我們家的規矩，打雷的時候不出船。', down('bellsoul'), '雷停了。我們家的規矩，打雷的時候不出船，等雷停了才行。');
   // 三周目最深的那一層平常看不到介紹（還沒聽過傳聞），所以在讀的時候才換，不先檢查
   swap202(Dish39.DEEPL.guixu, 'desc', down('deepwhale'), (t) => t.split('黑暗裡，有什麼東西在很遠的地方慢慢呼吸。').join('黑暗裡什麼聲音都沒有。'));

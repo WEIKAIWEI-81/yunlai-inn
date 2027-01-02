@@ -90,7 +90,7 @@ const Sim = {
     this.parties = [];
     this.queue = [];
     this.kq = [];
-    this.pass = new Array(5 + ((DecorLv.cur('tray') || {}).plates || 0)).fill(null);   // v245：裝潢「出菜盤」
+    this.pass = new Array(DecorLv.plates(G.decor)).fill(null);   // v245：裝潢「出菜盤」
     this.floaters = [];
     Work147.reset(this);   // v147：營業中搞砸的動畫；v152：夥伴說話的間隔每天重算
     this.logs = [];
