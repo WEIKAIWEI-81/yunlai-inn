@@ -1304,6 +1304,7 @@ const Explore = {
       case 'healAt': G.healAt = +ds.v; Explore.openMates(Explore.sel.area); break;
       case 'warp': Explore.sel.warp = +ds.v || 0; Explore.openMates(Explore.sel.area); break;
       case 'tactic':
+        if (Explore.run && Explore.run.battle && ds.v !== G.tactic) Explore.run.battle.tac247 = true;   // v247：這一場中途換過戰法（ui-07 的 Lose212 要知道）
         G.tactic = TACTICS[ds.v] ? ds.v : 'balanced';
         document.querySelectorAll('[data-op="tactic"]').forEach(el => el.classList.toggle('on', el.dataset.v === G.tactic));
         document.querySelectorAll('.ex-tac-desc').forEach(el => { el.textContent = TACTICS[G.tactic].desc; });
@@ -1353,7 +1354,9 @@ const Explore = {
     if (en) {
       const d = ENEMIES[en.spec.id], L = en.spec.L || d.L, avg = Explore.avgLv(), Ld = Explore.dangerLv(en, L);
       const danger = Ld >= avg + 10 ? '<span class="red">非常危險</span>' : Ld >= avg + 5 ? '<span class="red">有點棘手</span>' : Ld <= avg - 10 ? '<span class="g">輕而易舉</span>' : Ld <= avg - 5 ? '<span class="g">占上風</span>' : '勢均力敵';
-      body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}</div>`)}
+      // v247：全隊真氣平均剩不到三成，開打前提醒一聲（以前要點開一個一個看）
+      const dry = r.party.reduce((s, id) => s + Explore.qiLeft(id, r) / Math.max(1, Explore.qiMax(id, r)), 0) < r.party.length * 0.3;
+      body = `${enemyBox(d, Explore.foeName(en.spec.id, en.opts), L, null, null, `${(en.spec.adds || []).length ? `<div class="sub">還有同夥：</div>${addsHTML(en.spec.adds)}` : ''}<div class="sub">${(en.spec.adds || []).length ? `共 ${en.spec.adds.length + 1} 隻・` : ''}隊伍平均 Lv ${Math.round(avg * 10) / 10}・${danger}${dry ? '・<span class="red">真氣快用完了</span>' : ''}</div>`)}
         <div class="ex-acts col">
           <button class="btn ex-btn primary" data-act="ex" data-op="fight"><b>⚔ 戰鬥</b><small>自動戰鬥，生命低於 ${Math.round((G.healAt || 0.5) * 100)}% 就補血。打贏才有這次的收穫</small></button>
           ${Feed206.btnHTML(r)}

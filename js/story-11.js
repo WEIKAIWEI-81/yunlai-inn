@@ -6937,7 +6937,7 @@ const Home202 = {
 if (typeof window !== 'undefined') window.Home202 = Home202;
 // 評價的話（story-07 的 yearEnd 用這幾個陣列認位置，所以只換第二格的字）
 {
-  const shut = () => ['chose', 'lost', 'none', 'wait'].includes(Saga.route().kind), L = (stars) => INN_RANKS.find((r) => r.stars === stars).lines[1];
+  const shut = () => Saga.shut(), L = (stars) => INN_RANKS.find((r) => r.stars === stars).lines[1];
   swap202(L(3), 1, shut, () => '這塊招牌就交給你了。不管這間店還能開多久，叔父以後出門，都敢跟人說，這是我家的店。');
   swap202(L(2), 1, shut, () => '不過嘛，離「客似雲來」還差得遠。要是還有明年，我們再加把勁吧。');
   swap202(L(2), 1, () => Saga.route().kind === 'good', () => '不過嘛，外地還沒有幾個人聽過這間店。明年再加把勁，讓外地的客人也找上門來。');
@@ -7258,6 +7258,9 @@ STORY_DAYS.push(
     return n < 3 ? A : rep(A, ['俺想跟娘說，俺在鎮上最大的客棧做事，頓頓吃得飽，穿得也暖，還有好多朋友！', '上回娘放下雞蛋就趕著回去了，俺還有好多話沒跟她說。俺想告訴娘，俺在這裡吃得飽，穿得也暖，還交了好多朋友！'], ['俺想接娘來住幾天。', '俺想接娘來多住幾天。']);
   });
   const late = () => ER.f('anLetter') >= SD(8, 10);
+  // v247：出師宴那一段說到忌日還有幾天（任務卡上寫了十一月初五）
+  line202(HINT100_SCENE['s12:2'], '打烊以後我陪妳慢慢想。', () => SD(11, 5) - G.day > 5, '離十一月初五還有些日子，打烊以後我陪妳慢慢想。');
+  line202(HINT100_SCENE['s12:2'], '打烊以後我陪妳慢慢想。', () => SD(11, 5) - G.day <= 5, '十一月初五快到了，打烊以後我陪妳一起想。');
   line202(HINT100_SCENE['s13:3'], '信的最後寫了中秋那一句。俺娘最愛看月亮了。', late, '信的最後寫了重陽那一句。俺想揹娘上山看看。');
   line202(HINT100_SCENE['s13:3'], '中秋要是走不開，重陽來也行。', () => late() || G.day >= SD(8, 10), '重陽那天來正好。');
   // 呂布：打倒千悔魘的時候他沒有同行（explore.js 記的，舊存檔沒有記就照原本的演）

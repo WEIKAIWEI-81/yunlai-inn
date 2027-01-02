@@ -277,6 +277,7 @@ const UI = {
       }
       const ev = list[i];
       if (ev.unlock) return UI.unlockPopup(ev.unlock, () => next(i + 1));
+      if (Skip143.BIG.has(ev.id)) Skip143.halt();   // v247
       UI.dialog(ev.lines, () => { ev.after && ev.after(); next(i + 1); });
     };
     next(0);
@@ -1055,8 +1056,10 @@ const UI = {
       ${reviews ? `<ul class="reviews">${reviews}</ul>` : ''}
       ${events ? `<h3 class="sum161-h">今日大事</h3><ul class="reviews">${events}</ul>` : ''}
       ${UI.sumGroups(extra)}
-    </div>`, [{ text: '進入夜晚 ▶', cls: 'primary', fn: onClose }], { noClose: true, wide: true });
+    </div>`, [{ text: UI.nightText(), cls: 'primary', fn: onClose }], { noClose: true, wide: true });
   },
+  // v247：結算頁、公休頁最下面那顆。十二月初十按下去就是結局，沒有晚上
+  nightText() { return G.day >= TOTAL_DAYS - 1 ? '等叔父回來 ▶' : '進入夜晚 ▶'; },
   // v161（作者 2026-12-20）：結算下面那一串（名聲、冒險隊、經驗和升級、傳聞……）照種類分段，各有小標題
   sumGroups(extra) {
     if (!extra) return '';
@@ -1135,8 +1138,9 @@ const UI = {
     </div>`;
     UI.feedBuilt = false;
     if (!$('#modal').classList.contains('show') && !$('#dialog').classList.contains('show')) UI.checkUnlocks();
-    const came = UI.visitNote();
-    $('#feed').innerHTML = `<div class="prep-info">${came.length ? came.map(n => `<div>${U.esc(n)}來訪，在等你過去談談。</div>`).join('') : '<div>夜深了，客棧裡只剩下燈籠的微光。</div>'}<div>目前持有 ${UI.money(G.money)}・石材 ${U.n(G.stone)}・住客 ${G.lodgers.length} 組${G.curios.length ? `・古玩 ${G.curios.length} 件` : ''}</div></div>`;
+    const came = UI.visitNote().map(n => `<div>${U.esc(n)}來訪，在等你過去談談。</div>`);
+    if (G.day === TOTAL_DAYS - 2) came.unshift('<div>叔父明天晚上就到家了。還有話想跟誰說，就趁今晚。</div>');   // v247：放在第一行，手機收起來的時候只看得到那一行
+    $('#feed').innerHTML = `<div class="prep-info">${came.join('') || '<div>夜深了，客棧裡只剩下燈籠的微光。</div>'}<div>目前持有 ${UI.money(G.money)}・石材 ${U.n(G.stone)}・住客 ${G.lodgers.length} 組${G.curios.length ? `・古玩 ${G.curios.length} 件` : ''}</div></div>`;
   },
   // 需要做選擇的夜間事件（外出、住客）
   choiceEvent(ev, sp, done) {

@@ -1866,6 +1866,9 @@ img.pxicon.mski49 { flex: none; image-rendering: pixelated; image-rendering: cri
 .ex-enemy .ex-add.down b { text-decoration: line-through; }
 .ex-enemy .ex-add.fled55 { opacity: .6; }
 .ex-enemy .ex-add .fl55 { color: #d8b890; }
+/* v247：遇敵框是深色底，「有點棘手」「真氣快用完了」原本的深紅、深綠看不清楚 */
+.ex-enemy .sub .red { color: #ff8a7a !important; }
+.ex-enemy .sub .g { color: #8fd07c !important; }
 
 /* ===== [v56.css] ===== */
 /* v56：屬性 */
@@ -4682,7 +4685,10 @@ body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的�
 .end-story.back p { margin: 0; text-wrap: balance; }
 
 /* ===== [v239duel] 料理比賽的畫面（ui-08.js 的 Duel239） ===== */
-.modal-box.du239-mod { max-width: 760px; padding: 12px 14px; background: radial-gradient(ellipse at 50% 30%, #fff6dc, #f0dca8); }
+.modal-box.du239-mod { max-width: 760px; padding: 0; background: radial-gradient(ellipse at 50% 30%, #fff6dc, #f0dca8); }
+/* v247：外框的留邊併到裡面，底下的按鈕列（.du-ctrl）才鋪得到邊；字和圖的位置不變 */
+.modal-box.du239-mod > .modal-body { --mpy: 26px; --mpx: 32px; padding: var(--mpy) var(--mpx); }
+@media (max-width: 760px) { .modal-box.du239-mod > .modal-body { --mpy: 22px; --mpx: 26px; } }
 .du239 { --less: 408px; display: grid; gap: 8px; max-width: 690px; margin: 0 auto; }
 .du239.fin { --less: 428px; }
 .du-top { display: grid; grid-template-columns: auto auto minmax(40px, 1fr) auto auto; align-items: center; gap: 8px; font-family: var(--serif); }
@@ -4749,11 +4755,12 @@ body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的�
 .du-chips .pp.on { border: 1px solid var(--paper3); color: inherit; background: #fffdf6; animation: du239slam .22s ease-out; }
 .du-chips .pp.on.big { color: #22682e; border-color: #8ac08a; background: #eefae8; font-weight: bold; }
 .du-chips .pp.on.neg { color: #b02a20; border-color: #e0a0a0; background: #fff0ee; }
-.du-ctrl { position: sticky; z-index: 2; bottom: 0; display: flex; justify-content: center; gap: 10px; min-height: 44px; align-items: center; }
+/* v247：視窗矮的時候底下會捲，按鈕那一列要有底色和上緣的線，不然講評的字會透出來（跟下面的 .mb246-pay 同一種做法） */
+.du-ctrl { position: sticky; z-index: 2; bottom: calc(-1 * var(--mpy)); display: flex; justify-content: center; gap: 10px; min-height: 44px; align-items: center; margin: 0 calc(-1 * var(--mpx)) calc(-1 * var(--mpy)); padding: 8px var(--mpx); background: var(--paper2); border-top: 2px solid var(--paper3); }
 .play .du-after { visibility: hidden; }
 .du-after .ds-table { margin: 0 auto; }
 @media (max-width: 640px) {
-  .modal-box.du239-mod { padding: 8px; }
+  .modal-box.du239-mod > .modal-body { --mpy: 18px; --mpx: 20px; }
   .du239 { gap: 6px; }
   .du-cry > span { padding: 1px 5px; border-width: 1px; font-size: 11px; max-width: 46%; }
   .du-cry > span.sd { font-size: 12px; }
@@ -4769,11 +4776,12 @@ body.cg233on #dialog.show::before { background: transparent; }   /* 放 CG 的�
   .du-after .ds-table td, .du-after .ds-table th { padding: 3px 4px; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  .modal-box.du239-mod { max-width: min(96vw, 900px); padding: 6px 8px; }
+  .modal-box.du239-mod { max-width: min(96vw, 900px); }
+  .modal-box.du239-mod > .modal-body { --mpy: 14px; --mpx: 20px; }
   .du239, .du239.fin { max-width: none; grid-template-columns: minmax(0, min(54%, calc((100vh - 100px) * 1.78))) minmax(0, 1fr); gap: 5px 8px; }
   .du239 { grid-template-rows: auto auto 1fr; grid-template-areas: "sc top" "sc cols" "say cols" "ctl cols"; }
   .du239.fin { grid-template-rows: auto auto 1fr; grid-template-areas: "sc aft" "say aft" "ctl aft"; }
-  .du-scene { grid-area: sc; align-self: start; width: 100%; } .du-top { grid-area: top; gap: 4px; } .du239 .du-say { grid-area: say; min-height: 42px; font-size: 13px; } .du-cols { grid-area: cols; gap: 4px; align-self: start; } .du-ctrl { grid-area: ctl; gap: 6px; min-height: 36px; align-self: start; } .du-after { grid-area: aft; }
+  .du-scene { grid-area: sc; align-self: start; width: 100%; } .du-top { grid-area: top; gap: 4px; } .du239 .du-say { grid-area: say; min-height: 42px; font-size: 13px; } .du-cols { grid-area: cols; gap: 4px; align-self: start; } .du-ctrl { grid-area: ctl; gap: 6px; min-height: 36px; align-self: start; bottom: 0; margin: 0; padding: 0; background: none; border: 0; } .du-after { grid-area: aft; }
   .du-num { font-size: 26px; } .du-num.end.lo { font-size: 20px; } .du-rib { font-size: 19px; } .du-win { padding: 1px 16px; font-size: 21px; } .fin .du-num::after { font-size: 11px; } .du-after .ds-table { font-size: 12px; }
   .du-top > b { max-width: 5em; font-size: 12px; line-height: 1.1; } .du-tot { font-size: 18px; } .du-dish img { width: 22px; height: 22px; } .du-dish b { font-size: 13px; } .du-chips .pp { padding: 0 2px; font-size: 10px; line-height: 1.4; }
 }

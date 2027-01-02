@@ -60,7 +60,7 @@ const C3M = {
   burn(b, k, text) {   // 回合結束時的全隊傷害（不會直接打倒隊伍）
     const r = Explore.run;
     const dmg = Math.max(1, Math.round(Explore.mitigate(Explore.foeDmg(b.atk * k), b, b.tags)));
-    r.pool = Math.max(1, r.pool - dmg);
+    HP42.drain(r, dmg);
     Explore.log(text.replace('%n', dmg), 'hurt');
     return dmg;
   },
@@ -201,7 +201,7 @@ Object.assign(BOSS_MECH, {
       if (b.calm186 >= b.round) return;   // 海若的歌聲
       b.press = (b.press || 0) + 1;
       const r = Explore.run, n = Math.max(1, Math.round(Explore.foeDmg(b.atk * 0.06 * b.press)));
-      r.pool = Math.max(1, r.pool - n);
+      HP42.drain(r, n);
       Explore.log(`深淵的水壓又重了一層（${b.press} 層），全隊生命 -${n}。`, b.press % 3 === 0 ? 'boss' : 'dim');
     },
     st: (b) => `🌊 潮壓 ${b.press || 0} 層`,
@@ -214,7 +214,7 @@ Object.assign(BOSS_MECH, {
       const r = Explore.run;
       if (b.stored) {
         if (stunned) Explore.log(`${b.name}被定住了，映著的那一擊碎成了光點。`, 'good');
-        else { const n = Math.max(1, Math.round(Explore.foeDmg(Math.min(b.stored * 0.4, r.pool0 * 0.12)))); r.pool = Math.max(1, r.pool - n); Explore.log(`鏡面一閃，${b.name}把你們剛才那一擊照了回來，全隊生命 -${n}！`, 'hurt'); }
+        else { const n = Math.max(1, Math.round(Explore.foeDmg(Math.min(b.stored * 0.4, r.pool0 * 0.12)))); HP42.drain(r, n); Explore.log(`鏡面一閃，${b.name}把你們剛才那一擊照了回來，全隊生命 -${n}！`, 'hurt'); }
       }
       b.stored = b.maxHit || 0; b.maxHit = 0;
     },

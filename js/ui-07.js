@@ -1758,10 +1758,13 @@
 //   - 後面接著開的對話（早上一段接一段、晚上好幾位上門、提示劇情、等畫面空下來才播的）一起跳
 //   - 解鎖提示（ui.js 的 UI.unlockPopup）不跳視窗，收進跳完的通知
 //   - 停下來的時候：對話出現選項、跳出有兩個以上按鈕的視窗（晚上住客的抉擇）、全畫面的演出（結局），或畫面上沒有對話、視窗 0.7 秒
+//   - v247（作者 2027-01-02）：按一次只跳完今天的，換了一天就停（main.js 的 Game.sleep）。匾額顯靈、臘月初八（BIG）、年底的結局（Game.ending），
+//     就算在同一天也先停在那一場的第一句，要再按一次才跳。前幾輪演過的自動跳過（auto）照舊
 //   - 只有一個按鈕的視窗（拿到東西、清晨的通知）：先把收集到的東西跳出來，等玩家按掉；後面還有對話就繼續跳
 //   - 跳完的通知：【主線】【支線】這類的句子、（獲得……）、旁白最後括號裡的收穫、踢館和比武的結果、某某加入了、哪條任務有新的提示、解鎖提示，加上名聲、銀兩、石材、魄、藥的增減
 const Skip143 = {
   on: false, auto: false, timer: 0, idle: 0, prevOff: false, base: null, rows: [],
+  BIG: new Set(['sg_ward', 'saga_finale']),
   // 不算收穫的【】：戰鬥紀錄、回想、教學
   SKIP_TAG: /^【(記憶閃現|經營|殺招|變身|頭目戰|鏡壁)】/,
   // auto：前幾輪演過的劇情自己跳過（下面的 Seen197 叫的）。一樣跑完每一句，只是對話框藏起來；遇到沒看過的對話就停
@@ -1821,6 +1824,8 @@ const Skip143 = {
     Skip143.flush(auto);
     try { UI.renderTop(); } catch (e) { Dbg.err(e); }
   },
+  // 玩家按的跳過到這裡為止：在下一段開始演之前叫，那一段的走位、轉場才會照常
+  halt() { if (!Skip143.auto) Skip143.stop(); },
   // 跳過的那一句是收穫、解鎖、加入嗎
   note(l) {
     if (!Array.isArray(l) || typeof l[1] !== 'string') return;
@@ -2982,7 +2987,7 @@ if (typeof window !== 'undefined') Object.assign(window, { Hold203, Keys203, Kee
 //   ・不點名夥伴，不寫數字。WAY 的方向用全戰鬥模擬器四種戰法各打一次比出來的，首領重調以後要再對一次
 //     （docs/全戰鬥模擬器-2026-12-17/敵人倍率-2026-12-26/ 的 tacrun.js 和 waychk.js；2026-12-26 倍率寫進去以後對過，「堅守」加強以後又對一次）
 //   ・按「回客棧調整技能」：照平常的戰敗流程回去，夜裡沒有別的事在演的時候，打開出戰的人的技能（可以直接升級）
-//   ・次數記在 G.lose212（{ 首領: 次數 }，新的一輪從零開始）。重新挑戰會把 G 換回開打前，所以 Retry134 的那份複本也一起記
+//   ・次數記在 G.lose212（{ 首領: 次數 }，新的一輪從零開始），上次用的戰法記在 G.lose212t。重新挑戰會把 G 換回開打前，所以 Retry134 的那份複本也一起記
 const LOSE212 = 5;
 const Lose212 = {
   // 陣列：第一輪、第二輪……各一句，後面沒寫的照最後一句。輪數照 State.tier()（司歲倒下以前都算第三輪），跟首領的強度一致
@@ -3063,14 +3068,21 @@ const Lose212 = {
     sisui: '沙漏每翻一次，對手的力氣就更大一些，不能拖太久。可以考慮「猛攻」。',
     shisuilong: '牠會一直吞日子，出手也越來越重，不能拖太久。可以考慮「猛攻」。',
   },
+  // v247（作者 2027-01-02）：第二次輸給同一位首領，兩次從頭到尾都用同一種戰法，結算頁最下面多一句（twiceHTML），所以一位只會說一次
+  //   上次用的戰法記在 G.lose212t（{ 首領: 戰法 }，打到一半換過戰法的記成空的）；舊存檔沒有這一欄，就當作不知道，不說
+  twice: '',
   add(r, b) {
+    Lose212.twice = '';
     if (!r || !b || !b.boss || r.arena || r.rp66 || !G) return 0;
-    const m = G.lose212 = G.lose212 || {};
+    const m = G.lose212 = G.lose212 || {}, t = G.lose212t = G.lose212t || {}, now = b.tac247 ? '' : TACTICS[G.tactic] ? G.tactic : 'balanced';
     m[b.id] = (m[b.id] ?? 0) + 1;
+    if (m[b.id] === 2 && now && t[b.id] === now) Lose212.twice = now;
+    t[b.id] = now;
     const s = Retry134.snap;
-    if (s && s.r === r) { const g = JSON.parse(s.g); g.lose212 = m; s.g = JSON.stringify(g); }
+    if (s && s.r === r) { const g = JSON.parse(s.g); g.lose212 = m; g.lose212t = t; s.g = JSON.stringify(g); }
     return m[b.id];
   },
+  twiceHTML() { return Lose212.twice ? `<p class="hint">這兩次用的都是「${TACTICS[Lose212.twice].name}」。下次換一個戰法試試看吧。</p>` : ''; },
   due(n) { return n > LOSE212 && (n - LOSE212 - 1) % 5 === 0; },
   way(id) {
     const w = Lose212.WAY[id];
@@ -3349,8 +3361,10 @@ if (typeof window !== 'undefined') window.StoryGo217 = StoryGo217;
 //  ・排班（Rest217）：按「自動安排」先選今天一定要休息的人，其他人由 UI.autoJobs（ui.js）照崗位能力和體力排。體力不到四分之一的一定休息
 //  ・自動準備（Daily217）：開門營業左邊的按鈕。田地、採集、排班、菜單、材料可以現在一次做完，也可以打開「每天」讓它早上自己做（main.js 的 beginDay 在日報前呼叫 morning）
 //  ・幫我挑（Mates217）：夜裡帶誰出門、白天的冒險隊。只看能力、體力和有沒有人會療傷，不看要去打誰，也不提示誰剋誰
-//  ・記在 G.auto217 { on: { farm, gather, staff, menu }, full: 1＝熟練度滿的菜留著, loc: { 採集地點: 上次派的人 }, d: 今天早上做過了 }、G.rest217 { d, ids }。
-//    on 和 full 跟著周目帶到下一輪；舊存檔沒有這些欄位就當成全部關著。無頭工具不會走到這裡
+//  ・記在 G.auto217 { on: { farm, gather, staff, menu }, full: 熟練度滿的菜 1 留著、0 拿掉, pick: 1＝玩家自己選過, loc: { 採集地點: 上次派的人 }, d: 今天早上做過了 }、G.rest217 { d, ids }。
+//    on 和 full 跟著周目帶到下一輪；舊存檔沒有這些欄位，開關當成全部關著、練滿的菜當成留著。無頭工具不會走到這裡
+//  ・v247（作者 2027-01-02「留著，新菜一次一道」）：練滿的菜原本預設拿掉，改成預設留著，而且沒煮過幾次的菜一次最多換上一道（Menu217.K.raw、fresh1）。
+//    拿九份存檔各營業 120 天量過，一天淨賺 2,404 → 2,545 文（不按自動排菜是 2,558 文），客人給的星數 4.56 → 4.67。自己選過「拿掉」的照舊，不限新菜
 const Auto217 = {
   st() {
     const a = G.auto217 && typeof G.auto217 === 'object' ? G.auto217 : (G.auto217 = {});
@@ -3378,7 +3392,9 @@ const Auto217 = {
 // ---------- 自動排菜 ----------
 const Menu217 = {
   // 錢、口味、手藝、家鄉菜的輕重。2026-12-27 拿八天的存檔各跑幾次營業比過：比原本的菜單多賺半成左右，名聲差不多
-  K: { val: 60, match: 22, q: 1, home: 8 },
+  K: { val: 60, match: 22, q: 1, home: 8, raw: 20, fresh1: 25 },   // raw：熟練度不到這個數字算沒煮過幾次；fresh1：這種菜換上第二道開始，每道扣多少
+  // 練滿的菜留不留：沒選過就是留著。第二輪以後的舊存檔，以前沒選過也會記成 0 帶過來，所以要有 pick 才算自己選的
+  keep() { const a = Auto217.st(); return !(a.full === 0 && (a.pick || (G.cycle || 1) < 2)); },
   last: null,   // 剛剛排的那一次 { d, old, now, out, inn, why, kept }：給「改回來」和視窗上那一塊用
   // 今天賣得出來嗎：材料手上有、市集或行商買得到。回傳 { n: 做得出幾份（最多算到 want）, cost: 補到 want 份要花多少, odd: 有市集買不到的材料 }
   can(id, want) {
@@ -3402,7 +3418,7 @@ const Menu217 = {
     const want = Math.max(3, Math.ceil(State.estimateParties() * 2 / Math.max(1, N)));
     const dish = Object.keys(G.recipes || {}).filter((id) => RECIPE[id] && !FEAST100.ids.includes(id)).map((id) => {
       const r = RECIPE[id], c = Menu217.can(id, want), sp = State.bestSpecCook(id), m = sp ? sp.m : 0, p = Menu164.price(id);
-      return { id, r, p, net: Math.max(p * 0.15, p - Menu217.mat(id)), can: c.n / want, cost: c.cost, odd: c.odd, sp: m, full: Ms49.full(id), drink: r.cat === '茶酒',
+      return { id, r, p, net: Math.max(p * 0.15, p - Menu217.mat(id)), can: c.n / want, cost: c.cost, odd: c.odd, sp: m, full: Ms49.full(id), raw: (G.recipes[id].mastery || 0) < Menu217.K.raw, drink: r.cat === '茶酒',
         tags: r.tags.filter((t) => likes.includes(t)), slow: (r.time || 15) >= Menu164.SLOW, q: (G.recipes[id].mastery || 0) * 0.09 + r.tier * 1.5 + m * 4 };
     });
     const rows = [];
@@ -3411,7 +3427,7 @@ const Menu217 = {
       const m = dish.map((x) => x.r.tags.filter((t) => L.has(t)).length), w = dish.map((x, i) => 1 + m[i] * 2.5 + x.r.tier * 0.3);   // 跟 Sim.placeOrders 挑菜的輕重一樣
       for (const b of [lo, (lo + hi) / 2, hi]) rows.push({ share: g.w / tot / 3, b, m, w });
     }
-    return { N, likes, bq, guests, tot, dish, rows, keepFull: !!keepFull || !!bq, stoves: lv.stoves || 1, money: Math.max(1, G.money || 0), old: new Set(),
+    return { N, likes, bq, guests, tot, dish, rows, keepFull: !!keepFull || !!bq, calm: !!keepFull, stoves: lv.stoves || 1, money: Math.max(1, G.money || 0), old: new Set(),
       homes: [...new Set((G.lodgers || []).filter((l) => l && l.home).map((l) => l.home))] };
   },
   // 這一份菜單有多好（只拿來互相比較）。M：dish 的編號
@@ -3454,6 +3470,7 @@ const Menu217 = {
       s += 40 - (x.can <= 0 ? 90 : (1 - x.can) * 14) - (x.odd ? 5 : 0) - (x.full && !C.keepFull ? 30 : 0) + (C.old.has(i) ? 3 : 0);
       if (!x.drink && x.can > 0 && (sold[i] || 0) < 0.02) s -= 25;   // 沒有人會點的菜不要佔位子
     }
+    if (C.calm) s -= Menu217.K.fresh1 * Math.max(0, M.filter((i) => D[i].raw && !C.old.has(i)).length - 1);   // v247：沒煮過幾次的菜一次換上一道就好
     return s;
   },
   // 從現在的菜單開始，一道一道換成比較好的，換到沒有更好的為止。回傳 { now: [菜], C }
@@ -3484,7 +3501,7 @@ const Menu217 = {
   },
   // 排好直接換上；沒有要換的回傳 null
   run() {
-    const old = [...(G.menu || [])], { now, C } = Menu217.plan(!!Auto217.st().full);
+    const old = [...(G.menu || [])], { now, C } = Menu217.plan(Menu217.keep());
     const out = old.filter((id) => !now.includes(id)), inn = now.filter((id) => !old.includes(id)), why = {};
     if (!out.length && !inn.length) return null;
     for (const id of inn) why[id] = Menu217.whyOf(id, now, C);
@@ -3496,14 +3513,14 @@ const Menu217 = {
   noteHTML() {
     const L = Menu217.fresh(); if (!L) return '';
     const lack = G.menu.filter((id) => !State.canMake(id)).length;
-    const row = (t, ids, tag) => (ids.length ? `<div class="a217-nr"><i>${t}</i><div>${ids.map((id) => { const s = tag(id); return `<span class="a217-d">${iconImg(id, 20)}<b>${U.esc(RECIPE[id].name)}</b>${s ? `<small>${s}</small>` : ''}</span>`; }).join('')}</div></div>` : '');
-    return `<div class="a217-note"><div class="a217-nh"><b>菜單排好了</b><button class="btn sm" data-act="menu217undo">改回來</button></div>${row('換上', L.inn, (id) => L.why[id])}${row('拿掉', L.out, (id) => (Ms49.full(id) ? '練滿了' : ''))}${L.kept.length ? row('先留著', L.kept, () => '練滿了') : ''}
+    const row = (t, ids, tag, btn) => (ids.length ? `<div class="a217-nr"><i>${t}</i><div>${ids.map((id) => { const s = tag(id); return `<span class="a217-d">${iconImg(id, 20)}<b>${U.esc(RECIPE[id].name)}</b>${s ? `<small>${s}</small>` : ''}</span>`; }).join('')}${btn || ''}</div></div>` : '');
+    return `<div class="a217-note"><div class="a217-nh"><b>菜單排好了</b><button class="btn sm" data-act="menu217undo">改回來</button></div>${row('換上', L.inn, (id) => L.why[id])}${row('拿掉', L.out, (id) => (Ms49.full(id) ? '練滿了' : ''), !Menu217.keep() && L.out.some((id) => Ms49.full(id)) ? '<button class="btn sm" data-act="menu217keep">改成留著</button>' : '')}${L.kept.length ? row('先留著', L.kept, () => '練滿了') : ''}
       ${lack ? `<div class="a217-nr"><i>還缺</i><div><span>${lack} 道菜的材料</span><button class="btn sm" data-act="menuBuy128">購買不足的材料</button></div></div>` : ''}</div>`;
   },
   setHTML() {
     const a = Auto217.st();
     const full = Object.keys(G.recipes || {}).some((id) => Ms49.full(id));   // 還沒有練滿的菜就不用問
-    return `<div class="a217-set">${full ? `<div class="a217-row"><b>自動排菜時，練滿的菜</b>${Auto217.seg('menu217full', a.full ? 1 : 0, [[0, '拿掉'], [1, '留著']])}</div>` : ''}
+    return `<div class="a217-set">${full ? `<div class="a217-row"><b>自動排菜時，練滿的菜</b>${Auto217.seg('menu217full', Menu217.keep() ? 1 : 0, [[0, '拿掉'], [1, '留著']])}</div>` : ''}
       <div class="a217-row"><b>每天早上自動排菜</b>${Auto217.seg('auto217on', a.on.menu ? 1 : 0, [[0, '關'], [1, '開']], 'menu')}</div></div>`;
   },
   go() {
@@ -3517,6 +3534,13 @@ const Menu217 = {
     const L = Menu217.fresh(); if (!L) return;
     G.menu = L.old.filter((id) => RECIPE[id] && G.recipes[id]); Menu217.last = null;
     UI.toast('菜單改回剛才的樣子'); Menu164.refresh();
+  },
+  // v247：「拿掉」那一列的「改成留著」：以後都留著，這一次也從原本的菜單重新排過
+  toKeep() {
+    const L = Menu217.fresh(); Object.assign(Auto217.st(), { full: 1, pick: 1 });
+    if (L) G.menu = L.old.filter((id) => RECIPE[id] && G.recipes[id]);
+    Menu217.last = null; Menu164.swap = null; Menu217.run(); Menu164.refresh();
+    const b = document.querySelector('#modal .modal-body'); if (b) b.scrollTop = 0;
   },
 };
 
@@ -3817,9 +3841,10 @@ const Mates217 = {
   },
 };
 
-UI.onAct(['menu217undo', 'menu217full', 'auto217on', 'wear217', 'team217', 'team217off', 'rest217', 'daily217', 'daily217do', 'mate217', 'dv217'], function (a, ds, el, next) {
+UI.onAct(['menu217undo', 'menu217keep', 'menu217full', 'auto217on', 'wear217', 'team217', 'team217off', 'rest217', 'daily217', 'daily217do', 'mate217', 'dv217'], function (a, ds, el, next) {
   if (a === 'menu217undo') return Menu217.undo();
-  if (a === 'menu217full') { Auto217.st().full = +ds.v; return Menu164.open(); }
+  if (a === 'menu217keep') return Menu217.toKeep();
+  if (a === 'menu217full') { Object.assign(Auto217.st(), { full: +ds.v, pick: 1 }); return Menu164.open(); }
   if (a === 'auto217on') {
     if (ds.k === 'buy') MenuBuy128.auto().on = !!+ds.v; else Auto217.st().on[ds.k] = +ds.v;
     if (el.closest('.mz164-mod')) Menu164.open(); else { if (ds.k === 'buy') UI.renderTabBody(); Daily217.open(); }
@@ -3836,8 +3861,8 @@ UI.onAct(['menu217undo', 'menu217full', 'auto217on', 'wear217', 'team217', 'team
   return next();
 }, 'ui-07.js');
 // 開關帶到下一輪；採集派過誰、今天選誰休息只在這一輪有用
-Cycle.onRecord(function (r) { const a = G && G.auto217; if (r && r.carry && a && typeof a === 'object') r.carry.auto217 = { on: Object.assign({}, a.on), full: a.full ? 1 : 0 }; }, 'ui-07.js');
-Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.auto217; if (g && a && typeof a === 'object') g.auto217 = { on: Object.assign({}, a.on), full: a.full ? 1 : 0, loc: {} }; }, 'ui-07.js');
+Cycle.onRecord(function (r) { const a = G && G.auto217; if (r && r.carry && a && typeof a === 'object') r.carry.auto217 = { on: Object.assign({}, a.on), full: Menu217.keep() ? 1 : 0, pick: 1 }; }, 'ui-07.js');
+Cycle.onApply(function (g, rec) { const a = rec && rec.carry && rec.carry.auto217; if (g && a && typeof a === 'object') g.auto217 = { on: Object.assign({}, a.on), full: a.full ? 1 : 0, pick: a.pick ? 1 : 0, loc: {} }; }, 'ui-07.js');
 if (typeof window !== 'undefined') Object.assign(window, { Auto217, Menu217, Wear217, Rest217, Gather217, Daily217, Mates217 });
 
 // ===== [v217forge] 打造成功、打造失敗的通知和動畫 =====

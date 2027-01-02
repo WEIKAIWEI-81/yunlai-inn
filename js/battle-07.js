@@ -425,6 +425,19 @@ const Fall42 = {
     return b.st42;
   },
   cur42() { const r = Explore.run; return r && r.battle ? Fall42.st(r.battle) : null; },
+  // v247（作者 2027-01-02）：回復記在真的補到血的地方（HP42 的 healOne、healSplit、revive）。原本只記 Explore.heal，每個人有自己的生命以後，吃藥、治療招式、把人救起來都不走那裡，結算頁的「回復」少了一大半
+  healed(r, n) {
+    const s = r && r.battle ? Fall42.st(r.battle) : null;
+    if (!s || !(n > 0)) return;
+    if (Fall42.actor) Fall42.add(s.heal, Fall42.actor, n); else s.healOther += n;
+  },
+  // 隊員挨打：誰、多少、是誰打的（by 沒給就是正在出手的敵人；回合結束才發作的沒有人在出手，算在主要對手頭上）
+  hurt(r, id, n, by) {
+    const b = r && r.battle, s = b ? Fall42.st(b) : null;
+    if (!s || !(n > 0)) return;
+    Fall42.add(s.hitOn, id, n);
+    Fall42.add(s.src, by || Fall42.src || b.name || '其他', n);
+  },
 
   // ---------- 通知先收著 ----------
   gate(fn, self, args) {
@@ -470,7 +483,7 @@ const Fall42 = {
     btns.push(again || doll ? { text: '回客棧', fn: () => Fall42.finish() } : { text: '繼續 ▶', cls: 'primary', fn: () => Fall42.finish() });   // v203：回去放左邊，跟其他視窗一樣
     if (doll) btns.push({ text: `用${POTIONS[DOLL189.id].name}`, cls: again ? '' : 'primary', fn: () => Doll189.use() });
     if (again) btns.push({ text: '重新挑戰', cls: 'primary', fn: () => Retry134.setup() });   // v153：先選戰法、自動補血再重來
-    const show = () => UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : '') + (doll ? Doll189.noteHTML() : ''), btns, { noClose: true, wide: true, cls: 'bt42-box' });
+    const show = () => UI.modal(Fall42.reportHTML(c.r, c.b) + (again ? Retry134.noteHTML(c.b) : '') + (doll ? Doll189.noteHTML() : '') + Lose212.twiceHTML(), btns, { noClose: true, wide: true, cls: 'bt42-box' });
     // v212：同一位首領輸超過五次，先跳一張提醒（ui-07.js 的 Lose212），看完再出結算
     let due = false; try { due = Lose212.due(Lose212.add(c.r, c.b)); } catch (e) { Dbg.err(e, 'v212lose'); }
     if (due) Lose212.show(c.r, c.b, show); else show();
@@ -642,12 +655,6 @@ const Fall42 = {
     }
     return out;
   });
-  // —— 回復 ——
-  wrap(E, 'heal', (f0) => function () {
-    const n = f0.apply(this, arguments), s = Fall42.cur42();
-    if (s && n > 0) { if (Fall42.actor) Fall42.add(s.heal, Fall42.actor, n); else s.healOther += n; }
-    return n;
-  });
   // —— 敵人出手 ——
   wrap(E, 'enemyMain', (f0) => function () {
     const r = E.run, b = r && r.battle, s0 = Fall42.src; Fall42.src = b ? b.name : null;
@@ -657,16 +664,13 @@ const Fall42 = {
     const s0 = Fall42.src; Fall42.src = a ? a.name : null;
     try { return f0.apply(this, arguments); } finally { Fall42.src = s0; }
   });
-  // —— 誰挨了打（跳出來的紅字）——
-  const HURT = { '#ff5050': 1, '#ff7050': 1, '#ff8080': 'back', '#a060e0': 'ail' };
+  // —— 誰挨了打（頭上跳出來的數字）——
+  // v247：除了真氣（藍色），隊員頭上負的數字都算挨打。原本只認四種顏色，屍毒、熱氣、殺招留下的傷、劍氣震回來的都沒算到
   wrap(E, 'float', (f0) => function (id, text, color) {
-    const s = Fall42.cur42(), k = HURT[String(color).toLowerCase()];
-    if (s && k && typeof text === 'string' && text[0] === '-') {
-      const n = parseInt(text.slice(1), 10), r = E.run;
-      if (n > 0 && r && r.party.includes(id)) {
-        Fall42.add(s.hitOn, id, n);
-        Fall42.add(s.src, k === 'back' ? '反震回來的傷害' : k === 'ail' ? '身上的異狀' : (Fall42.src || '其他'), n);
-      }
+    const r = E.run, c = String(color).toLowerCase();
+    if (r && r.battle && c !== '#80b0ff' && typeof text === 'string' && text[0] === '-' && r.party.includes(id)) {
+      const plain = c === '#ff5050' || c === '#ff7050';   // 敵人直接打過來的
+      Fall42.hurt(r, id, parseInt(text.slice(1), 10), c === '#a060e0' ? '身上的異狀' : c === '#ff8080' || (Fall42.actor && !plain) ? '反震回來的傷害' : null);
     }
     return f0.apply(this, arguments);
   });
@@ -822,6 +826,12 @@ const HP42 = {
     if (n >= tot - 0.0001) { for (const id of a) { r.hp[id] = 0; HP42.knock(r, id, true); } return; }
     for (const id of a) r.hp[id] -= n * Math.max(0, r.hp[id]) / tot;
   },
+  // 全隊一起掉血、不跳數字的招式（地心噴發、水壓、鏡面反照、昨日重現、吞下一天）：至少留 1 點；v247：順便記給結算頁，以前都混在「其他」裡
+  drain(r, n) {
+    const was = r.hp && r.battle ? Object.assign({}, r.hp) : null;
+    r.pool = Math.max(1, r.pool - n);
+    if (was) for (const id in was) Fall42.hurt(r, id, was[id] - Math.max(0, r.hp[id]), r.battle.name);
+  },
   // 回復：補給還站著、有缺的人，依缺的多寡分配；回傳實際補了多少
   healSplit(r, n) {
     let left = n, out = 0;
@@ -853,6 +863,7 @@ const HP42 = {
     r.hp[id] = Math.max(1, Math.round(r.hpMax[id] * pct));
     if (!Explore.headless) { Explore.anim.revive = { id, t: 0.6 }; Explore.float(id, '起', '#ffe080'); }
     if (Explore.emit) Explore.emit('revive', { id });
+    Fall42.healed(r, r.hp[id]);
     return Math.round(r.hp[id]);
   },
   // 打贏（或撤出戰鬥）後，倒下的人被扶起來
@@ -893,6 +904,7 @@ const HP42 = {
     if (!id || HP42.down(r, id) || !(n > 0)) return 0;
     const g = Math.max(0, Math.min(n, r.hpMax[id] - r.hp[id]));
     r.hp[id] += g;
+    Fall42.healed(r, Math.round(g));
     return Math.round(g);
   },
   healEach(r, n) { return HP42.alive(r).map(id => ({ id, n: HP42.healOne(r, id, n) })); },

@@ -699,24 +699,71 @@ const Love45 = {
     return p && G.companions[p] && (mates || []).includes(p) ? p : null;
   },
   out(r) { const a = typeof Amb45 !== 'undefined' ? (Amb45.FLOOR[(Explore.floorDef() || {}).id] || Amb45.AREA[r.areaId] || {}) : {}; return a; },
+  // 現在站的那一層；那裡下不下雨、雪（終年積雪的山上，鎮上下雨的時候那裡是下雪）
+  floor() { return Explore.floorDef() || {}; },
+  wx() { return World.wx(Love45.floor().id); },
+  wxName() { return Love45.wx() === 'snow' ? '雪' : '雨'; },
+  // 那一層的季節：終年積雪的山上一直是冬天
+  season() { return (WORLD_OUTDOOR[Love45.floor().id] || '').includes('c') ? 3 : State.season(); },
+  // 坐下之前要拍掉的東西：冬天露天的地方是雪，海底和沙地是沙，林子裡是草屑，其他地方是灰
+  DUST: { guixu: '沙', hd: '沙', w1: '沙', xia: '花瓣', hf: '桂花', hh: '鹽', fox: '草屑', ha: '草屑', hb: '草屑', hg: '草屑' },
+  dust(r) { const f = Love45.floor().id; return Love45.season() === 3 && WORLD_OUTDOOR[f] ? '雪' : Love45.DUST[f] || Love45.DUST[r.areaId] || '灰'; },
   // 同行事件（mood 對應 LOVE_LINES；ok：出現的條件）
+  // v247（作者 2027-01-02「多寫幾組」）：say 的每一組是 [前一句, 後一句, 哪裡用得上]，中間接那個人自己說的話；先演這一輪看過次數最少的那一組（pick）
   EVENTS: [
-    { key: 'rest', mood: 'rest', title: '歇腳', ok: () => true,
-      a: (n) => `走了一段路，路邊剛好有一塊平整的石頭，你和${n}就並肩坐下來歇歇腳。`, b: () => '再上路的時候，兩個人的腳步都變輕了。', heal: 0.08, aff: 5 },
-    { key: 'wound', mood: 'care', title: '包紮', ok: (r) => (r.kills || 0) >= 1,
-      a: (n) => `剛打完一場，${n}沒有急著往前走，先把你的手翻過來，看看有沒有受傷。`, b: (n) => `傷口包好以後，${n}又把布條的結拉緊了一點，才肯繼續趕路。`, heal: 0.12, aff: 5 },
-    { key: 'rain', mood: 'rest', title: '躲雨', ok: (r, p) => !!p.out && (G.weather === 'rain' || G.weather === 'snow'),
-      a: (n) => `${G.weather === 'snow' ? '雪' : '雨'}下大了。${n}拉著你躲到一個可以遮一遮的地方。那裡很窄，兩個人只能肩膀靠著肩膀。`, b: () => `等${G.weather === 'snow' ? '雪' : '雨'}小了一點，你們才又出發。`, aff: 7 },
-    { key: 'season', mood: 'view', title: '路上的景色', ok: (r, p) => !!p.out,
-      a: (n) => ['路邊的花開了一整片。風一吹，花瓣就落在你們兩個人的肩膀上。', '草叢裡飛起一群螢火蟲，繞著你們轉了幾圈。', '路上滿地都是落葉，兩個人一前一後踩上去，沙沙地響。', `天氣很冷，呼出來的氣都是白的。${n}往你這邊靠近了一點。`][State.season()],
-      b: () => '你們多站了一會兒才走。', aff: 7 },
-    { key: 'late', mood: 'view', title: '夜深了', ok: (r, p) => !!p.sky && !r.area.town && Love45.min(r) >= 24 * 60 && (!p.out || G.weather === 'sunny'),
-      a: () => '夜已經很深了。你們走到一處開闊的地方，一抬頭，滿天都是星星。', b: (n) => `${n}沒有催你。兩個人就這樣並肩站著看，看到脖子都痠了。`, aff: 7 },
-    { key: 'town', mood: 'view', title: '並肩', ok: (r) => !!r.area.town,
-      a: (n, r) => `${r.areaId !== 'river' ? '燈一盞一盞亮著' : G.weather === 'sunny' ? '月光照在河面上' : '河水嘩啦嘩啦地流著'}。${n}走在你旁邊，袖子不時碰到你的手。`, b: () => '這一段路不長，可是你們走得比平常慢。', aff: 7 },
-    { key: 'gift', mood: null, title: '遞過來的東西', ok: (r) => !r.area.town,
-      a: (n) => `${n}在前面蹲了下來，從角落裡撿起一樣東西，擦乾淨了才遞給你。`, b: (n) => `${n}沒有多說什麼，把東西往你的手心裡一放，就先往前走了。`, loot: 0.6, aff: 5 },
+    { key: 'rest', mood: 'rest', title: '歇腳', ok: () => true, heal: 0.08, aff: 5, say: [
+      [(n) => `走了一段路，路邊剛好有一塊平整的石頭，你和${n}就並肩坐下來歇歇腳。`, () => '再上路的時候，兩個人的腳步都變輕了。'],
+      [(n, r) => `你越走越慢。${n}回頭看見了，就近找了一塊乾淨的地方，把上面的${Love45.dust(r)}拍掉，要你過去坐。`, (n) => `歇夠了，你先站起來，伸手把${n}也拉了起來。`],
+      [(n) => `${n}的鞋子裡進了一顆小石子，停下來扶著你的肩膀，把鞋子脫了倒乾淨。既然都停了，兩個人乾脆坐著歇一下。`, () => '鞋子穿好，包袱背上，你們又上路了。'],
+    ] },
+    { key: 'wound', mood: 'care', title: '包紮', ok: (r) => (r.kills || 0) >= 1, heal: 0.12, aff: 5, say: [
+      [(n) => `剛打完一場，${n}沒有急著往前走，先把你的手翻過來，看看有沒有受傷。`, (n) => `傷口包好以後，${n}又把布條的結拉緊了一點，才肯繼續趕路。`],
+      [(n) => `打完以後，你甩了甩手，地上多了幾滴血。${n}先看到的，幾步走過來，把你的袖子捲了上去。`, (n) => `${n}前前後後檢查了兩遍，沒有別的傷口。袖子放下來以後，還替你把皺的地方拉平了。`, (r) => r.areaId !== 'guixu'],
+      [(n) => `剛打完，${n}頭一件事就是回頭找你。你的手背上多了一道口子，還在冒血珠。`, (n) => `布條纏了三圈，${n}試了試鬆緊，又多纏了一圈。`],
+    ] },
+    { key: 'rain', mood: 'rest', get title() { return '躲' + Love45.wxName(); }, ok: (r, p) => !!p.out && /rain|snow/.test(Love45.wx()), aff: 7, say: [
+      [(n) => `${Love45.wxName()}下大了。${n}拉著你躲到一個可以遮一遮的地方。那裡很窄，兩個人只能肩膀靠著肩膀。`, () => `等${Love45.wxName()}小了一點，你們才又出發。`],
+      [(n) => ((w) => `${w}一下子大起來，前面的路都看不清楚了。${n}把外衣撐在兩個人頭上，拉著你跑去躲${w}。`)(Love45.wxName()),
+        (n) => Love45.wx() === 'snow' ? `雪小了。${n}把外衣抖了抖，披回身上，領子裡還有沒化的雪。` : `雨小了。${n}把外衣擰乾，披回身上，水還是一直往下滴。`],
+      [(n) => ((w) => `風向一轉，${w}就大了起來。${n}跑得快，先找到躲${w}的地方，回頭朝你招手。`)(Love45.wxName()), () => `兩個人蹲在裡面等${Love45.wxName()}變小。站起來的時候，腳都麻了。`],
+    ] },
+    // 每一季兩句，下雨的晚上不演（螢火蟲、落葉、花瓣都淋濕了）
+    { key: 'season', mood: 'view', title: '路上的景色', ok: (r, p) => !!p.out && Love45.wx() !== 'rain', aff: 7, say: [
+      [0, () => '路邊的花開了一整片。風一吹，花瓣就落在你們兩個人的肩膀上。'],
+      [0, (n) => `路邊冒出一排新芽，${n}差一點踩到，腳抬在半空，找了一下才找到地方放。`],
+      [1, () => '草叢裡飛起一群螢火蟲，繞著你們轉了幾圈。'],
+      [1, (n) => `走到一半忽然有風，涼涼的。${n}停下來把袖子捲高，要你也站過去吹一下。`],
+      [2, () => '路上滿地都是落葉，兩個人一前一後踩上去，沙沙地響。'],
+      [2, (n) => `桂花的香味飄過來，不知道樹在哪裡。${n}停下來找，找了一圈也沒有看到。`, (r) => r.areaId !== 'hulao'],
+      [3, (n) => `天氣很冷，呼出來的氣都是白的。${n}往你這邊靠近了一點。`],
+      [3, (n) => `地上白了一層，踩上去嘎吱嘎吱地響。回頭一看，${n}的腳印筆直一排，你的歪出去好幾次。`, () => Love45.floor().id !== 'market'],
+    ].map(([s, a, at]) => [a, () => '你們多站了一會兒才走。', (r) => Love45.season() === s && (!at || at(r))]) },
+    { key: 'late', mood: 'view', title: '夜深了', ok: (r, p) => !!p.sky && !r.area.town && Love45.min(r) >= 24 * 60 && (!p.out || G.weather === 'sunny'), aff: 7, say: [
+      [() => '夜已經很深了。你們走到一處開闊的地方，一抬頭，滿天都是星星。', (n) => `${n}沒有催你。兩個人就這樣並肩站著看，看到脖子都痠了。`],
+      [(n) => `${n}走著走著停了下來，要你抬頭看。雲剛剛散開，星星全露出來了。`, (n) => `沒多久，雲又遮過來了。${n}等了等，雲沒有要散的意思，只好算了。`, (r) => !!Love45.out(r).out],
+      [(n) => `你打了一個呵欠，抬頭的時候，剛好有一顆星星從天上劃過去。你趕緊叫${n}看。`, (n) => `${n}還想再看一顆，站在原地等，等到你拉了兩次袖子才肯走。`],
+    ] },
+    { key: 'town', mood: 'view', title: '並肩', ok: (r) => !!r.area.town, aff: 7, say: [
+      [(n, r) => `${r.areaId !== 'river' ? '燈一盞一盞亮著' : G.weather === 'sunny' ? '月光照在河面上' : '河水嘩啦嘩啦地流著'}。${n}走在你旁邊，袖子不時碰到你的手。`, () => '這一段路不長，可是你們走得比平常慢。'],
+      [(n) => `${n}在賣燈籠的攤子前面停了一下，又跟了上來。你問看中哪一盞，${n}說沒有。`, (n) => `走過兩三個攤子，${n}又回頭看了一次。`, () => Love45.floor().id === 'market'],
+      [(n) => `村口的茶棚沒有人看著，長凳還擺在外面。${n}先坐下，拍了拍旁邊的位子。`, () => '凳子都坐溫了。你們站起來，接著往前走。', () => Love45.floor().id === 'mk_gate' && !/rain|snow/.test(Love45.wx())],
+      [(n) => `河邊風大，${n}走到靠水的那一邊，替你擋著風。`, (n) => `走了一大段路，風早就停了，${n}也沒有換回來。`, () => ['river', 'mk_dock'].includes(Love45.floor().id)],
+      [(n) => `有人挑著擔子從後面趕上來，喊了一聲借過。${n}把你往自己那邊拉了一把。`, (n) => `擔子早就過去了。後來那一段路，${n}都讓你走在裡面。`],
+    ] },
+    { key: 'gift', mood: null, title: '遞過來的東西', ok: (r) => !r.area.town, loot: 0.6, aff: 5, say: [
+      [(n) => `${n}在前面蹲了下來，從角落裡撿起一樣東西，擦乾淨了才遞給你。`, (n) => `${n}沒有多說什麼，把東西往你的手心裡一放，就先往前走了。`],
+      [(n) => `${n}叫了你一聲，等你走近了才把手攤開，手心裡是剛撿到的東西。`, (n) => `你還沒看清楚那是什麼，${n}已經替你收進袋子裡了。`],
+      [(n, r) => `${n}落在後面，趕上來的時候，衣角沾了一片${Love45.dust(r)}，把撿到的東西遞給你。`, (n, r) => `你把東西收好，${n}還在拍衣角上的${Love45.dust(r)}。`],
+    ] },
   ],
+  // 這一次演哪一組：地點和季節對得上的裡面，挑這一輪看過次數最少的（次數記在 G.dungeon.flags 的 lv45n_ 開頭；舊存檔沒有，遇過這一種的就算看過第一組）
+  pick(e, r) {
+    const F = G.dungeon.flags, k = 'lv45n_' + e.key, N = F[k] || (F[k] = Love45.flag(e.key) ? [1] : []);
+    const L = e.say.map((s, i) => i).filter((i) => !e.say[i][2] || e.say[i][2](r));
+    const min = Math.min(...L.map((i) => N[i] || 0)), i = U.pick(L.filter((j) => (N[j] || 0) === min));
+    N[i] = (N[i] || 0) + 1;
+    return e.say[i];
+  },
   min(r) { return (r.startMin != null ? r.startMin : 21 * 60) + (r.slots || 0) * 30; },
   flag(k, v) { const F = G.dungeon.flags; if (v === undefined) return !!F['lv45_' + k]; F['lv45_' + k] = v; },
   // 這一步要不要出事件
@@ -731,12 +778,12 @@ const Love45 = {
     return pool.length ? { e: U.pick(pool), id } : null;
   },
   play(r, hit, done) {
-    const e = hit.e, id = hit.id, n = State.name(id), c = G.companions[id];
+    const e = hit.e, id = hit.id, n = State.name(id), c = G.companions[id], say = Love45.pick(e, r);
     r.love45 = e.key; Love45.flag(e.key, true);
-    const lines = [['narr', e.a(n, r)]];
+    const lines = [['narr', say[0](n, r)]];
     // 同一句十天內說過就不再說，只走旁白（記在 G.evDay，跟小事件用同一本）
     if (e.mood && Explore.evRest('lv45:' + id + e.mood) > 0.1) { lines.push([id, LOVE_LINES[id][e.mood]]); Explore.evMark('lv45:' + id + e.mood); }
-    lines.push(['narr', e.b(n, r)]);
+    lines.push(['narr', say[1](n, r)]);
     const got = [];
     if (e.heal) { const v = Explore.heal(Math.round(r.pool0 * e.heal)); if (v > 0) got.push(`生命回復 ${v}`); }
     if (e.loot) { try { Explore.scavenge(Explore.floorDef(), e.loot); } catch (err) { Dbg.err(err); } }

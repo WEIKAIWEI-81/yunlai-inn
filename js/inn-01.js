@@ -1565,8 +1565,10 @@ const Kitchen = {
       lv = 1;
       // v133：只說是什麼樣的人，不說名字（DUEL_RUMOR133）
       const R = DUEL_RUMOR133[ch.name];
-      if (m === 12) L.push('聽說這個月要上門踢館的人來頭不小。到底是誰，鎮上傳了好幾種說法，也不知道哪個才是真的。');
-      else L.push(R ? `聽說這個月要上門踢館的，是${R}。` : '聽說這個月有人要上門踢館，是什麼人還打聽不出來。');
+      if (m === 12) {
+        L.push('聽說這個月要上門踢館的人來頭不小。到底是誰，鎮上傳了好幾種說法，也不知道哪個才是真的。');
+        if (emp) L.push('只有一件事，每個人都講得一樣。評菜的那位嘴很刁，不夠五星的菜，連筷子都不會拿起來。');   // v247（作者 2027-01-02）：不說是誰，只先讓人知道要準備五星的菜
+      } else L.push(R ? `聽說這個月要上門踢館的，是${R}。` : '聽說這個月有人要上門踢館，是什麼人還打聽不出來。');
       const MJ = m !== 12 && !ch.judge && typeof MAIN_JUDGE133 !== 'undefined' && MAIN_JUDGE133[dm.mj];
       if (MJ) L.push(`這回的主審，請的是${MJ.who}。`);
       if (dm.side.length) L.push(`評審席上除了主審，還請了${dm.side.map(s => Duel.sideName(s)).join('和')}。${dm.side.map(s => `${Duel.sideName(s)}嘛，${Duel.sidePref(s)}。`).join('')}`);
@@ -1593,6 +1595,7 @@ const Kitchen = {
     if (!lv) return '';   // v32：沒打聽到就不顯示
     const dm = Kitchen.peek(m);
     const bits = [];
+    if (Kitchen.emperor(m)) bits.push('主審只吃<b>五星</b>的菜');   // v247：跟傳聞說的一樣
     for (const s of dm.side) bits.push(`${Duel.sideFace ? Duel.sideFace(s.id) : DUEL_JUDGES[s.id].icon}<b>${Duel.sideName(s)}</b>：${U.esc(Duel.sidePref(s))}`);
     if (dm.taboo) bits.push(`🚫 主審忌口「${dm.taboo}」`);
     if (dm.feat) bits.push(`🥇 主題食材 <b>${INGREDIENTS[dm.feat].name}</b>`);

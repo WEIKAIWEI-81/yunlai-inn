@@ -211,7 +211,7 @@ const LAYER_ORDER = {
   'Explore.fx': ['v71combo', 'v69fourth', 'v39dish', 'v37team', 'v37brew'],
   'Explore.gPotion': ['v100pot'],
   'Explore.giveExp': ['v44rebal', 'v39dish', 'v37team', 'v25balance', 'v25battle'],
-  'Explore.heal': ['v42fall/wrap', 'v37team'],
+  'Explore.heal': ['v37team'],
   'Explore.hitAdd': ['v66replay/wrap', 'v105gear/hit', 'v79res', 'v69fourth', 'v56elem', 'v44move', 'v42fall/wrap', 'v41voice', 'v37team', 'v37brew', 'v25arena'],
   'Explore.hitEnemy': ['v66replay/wrap', 'v186knack', 'v105gear/hit', 'v100elite', 'v97var', 'v80sfx', 'v78ko', 'v79res', 'v72boss/kill', 'v69fourth', 'v56elem', 'v44move', 'v42fall/wrap', 'v41voice', 'v39mfx', 'v37team', 'v37brew', 'v25arena'],
   'Explore.hitSpark': ['v66replay/vis'],

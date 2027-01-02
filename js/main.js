@@ -307,7 +307,7 @@ const Game = {
     const co = State.quickCheckouts();
     G.history.push({ day: G.day, income: 0, rep: G.rep, rest: true });
     UI.modal(`<h2>公休一日・${State.dateStr()}</h2><p>今天客棧沒有開門。大家睡了個懶覺，在鎮上逛了逛，精神好多了。</p><p class="g">所有夥計恢復了將近一半的體力，好感 +1，客房都打掃乾淨了。</p>${bqNote ? `<p class="red">🏮 ${U.esc(bqNote)}</p>` : ''}${co.length ? `<h3>住客退房</h3><ul class="reviews">${co.map(t => `<li>${U.esc(t)}</li>`).join('')}</ul>` : ''}`,
-      [{ text: '進入夜晚 ▶', cls: 'primary', fn: () => { if (G.day >= TOTAL_DAYS - 1) this.ending(); else this.toNight(); } }], { noClose: true });
+      [{ text: UI.nightText(), cls: 'primary', fn: () => { if (G.day >= TOTAL_DAYS - 1) this.ending(); else this.toNight(); } }], { noClose: true });
   },
 
   toNight() {
@@ -319,12 +319,14 @@ const Game = {
 
   sleep() {
     Act180.done('act_sleep');
+    Skip143.halt();   // v247：跳過劇情只跳到今天結束，明天早上的照常演
     const notes = State.advanceDay();
     this.beginDay(notes);
   },
 
   // ---------- 結局 ----------
   ending() {
+    Skip143.halt();   // v247：年底的結局從第一句開始演
     this.phase = 'ending';
     const rep = G.rep;
     const EV = Chronicle.evaluate();
@@ -373,6 +375,8 @@ const Game = {
     if (typeof Regret !== 'undefined') Regret.clear();
     lines.push(...Endings.rankOut(EV.rank, SG && Saga.route().kind === 'well', G.innLevel), ...EV.rank.lines);   // v237：評價那一段走到街對面回頭看店（有圖）
     if (trueEnd) lines.push(['uncle', '井還在，燈也還亮著，六根釘子都插緊了，你爹的話你也聽到了……你這一年做的事，比叔父這一輩子做的還要多。'], ['uncle', '「客似雲來」這塊匾額，從今以後總算是名副其實啦。']);
+    // 客棧要關門的結局：後面夥伴還會說到明年的事，叔父先把這件事擱下來（作者 2027-01-02）
+    if (SG && Saga.shut()) lines.push(['uncle', '走吧，進去，腳都凍麻了。店開不開得下去，今天晚上先不講。']);
     lines.push(['narr', '那一夜，雲來客棧的燈油添了又添，大家有說不完的話。二更都敲過了，窗紙還是亮的。']);
     // v18：特殊結局與好感度結局（符合的全部存進結局畫廊，這裡各播一段）
     const END = typeof Endings !== 'undefined' ? Endings.evaluate(EV, MR, trueEnd) : null;
@@ -401,6 +405,8 @@ const Game = {
       return `<li><img class="pt small" src="${portraitURL(LOOKS[id], 3)}"><div><b>${COMPANIONS[id].name}</b> <span class="ep-tier">${e.tier}</span> ${G.companions[id] ? UI.hearts(G.companions[id].aff, G.companions[id].affx || 0) : ''}<br>${Gender.tx(e.text, 'narr')}</div></li>`;
     }).join('');
     const mains = QUESTS.filter(q => q.kind === 'main').map(q => `<li><b>${q.name}</b> <span class="q-st done ${resultCls(q, MR[q.id])}">${resultName(q, MR[q.id])}</span><br>${q.endText[MR[q.id]]}</li>`).join('');
+    // 客棧要關門的結局：後日談寫的都是店還開著的樣子，標題下面說明那是少掌櫃當天夜裡想的（作者 2027-01-02）。第一輪子時一到就倒回年初，只寫到夜裡
+    const night = typeof Saga !== 'undefined' && Saga.shut() ? `<p class="ep-night">初十那天夜裡，人都散了，你還坐在爐子邊，把大家以後的日子想了一遍。想來想去，店都還開著。${{ xian: '炭燒完了，你又添了一次。', mo: '山上有東西在叫，你起來看了兩次門閂。', wait: '腳步聲從門口經過，你停下來，聽到它走遠了才接著想。' }[Saga.route().k]}</p>` : '';
     // v243：只列這一輪開始過的支線（原本連第一輪不會出現的也寫「未完成」）
     const sides = QUESTS.filter(q => q.kind === 'side' && q.started()).map(q => `${q.name}：${RESULT_NAME[q.result()] || q.result() || '未完成'}`).join('・');
     $('#overlay').innerHTML = `<div class="title-screen ending">
@@ -416,7 +422,7 @@ const Game = {
           夜間探索 ${st.outings || 0} 次・擊退妖物 ${st.kills || 0} 隻${Explore.bossNames().length ? `・降伏 ${Explore.bossNames().join('、')}` : ''}</div>
         <h3>主線結局</h3><ul class="epilogues mains">${mains}</ul>
         <p class="hint">支線　${sides}</p>
-        <h3>後日談</h3><ul class="epilogues">${eps}</ul>
+        <h3>後日談</h3>${night}<ul class="epilogues">${eps}</ul>
         ${typeof Collect2 !== 'undefined' ? Collect2.html() : ''}
         ${rec && rec.cycle === 1 ? '<div class="end-story back"><p>可是初十的子時一到，櫃檯上的更漏倒著滴了一下。</p><p>屋簷上的雪一片一片飄回天上。</p><p>叔父回來時踩的那排腳印，從門口開始，一個接一個不見了。</p><p>等你再睜開眼睛，叔父背著行囊站在門口，說他臨時要出一趟遠門。</p></div>' : ''}
         ${rec && !Cycle.recorded(rec) ? '<div class="ng-next">瀏覽器的儲存空間不夠，通關紀錄沒有存進去。這一輪的存檔還留著：刪掉用不到的手動存檔，再從開始畫面點「繼續遊戲」，把最後一天重新過一次。</div>' : rec ? `<div class="ng-next">✦ 通關紀錄已保存。回到開始畫面就能開始<b>第 ${rec.cycle + 1} 周目</b>，技能、等級與能力、食材、傳聞和菜譜都會帶過去，銀兩帶一半，道具帶珍品以上的，主線任務從頭來過。${rec.cycle === 1 ? '<br>二周目起解鎖：傳說夥伴謝夫與呂布、劍無歸「茶約」與瑤光「星願」兩段戀情、兩座新祕境與它們的主人、十二道新菜，還有新支線。' : ''}</div>` : ''}

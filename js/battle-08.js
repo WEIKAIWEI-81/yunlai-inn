@@ -152,7 +152,7 @@ if (typeof BOSS_MECH !== 'undefined') Object.assign(BOSS_MECH, {
       const heal = Math.max(0, Math.min(b.hpMax - b.hp, Math.round(b.hpMax * k * (D.heal + lead * D.back * m.all))));
       if (heal > 0) { b.hp += heal; if (Explore.floatEnemy) Explore.floatEnemy('+' + heal, '#60ff80'); }
       const bite = Math.min(Math.round(r.pool0 * lead * D.bite * k), Math.max(0, Math.ceil(r.pool) - 1));
-      if (bite > 0) { r.pool = Math.max(1, r.pool - bite); Explore.shake = Math.max(Explore.shake || 0, 0.5); }
+      if (bite > 0) { HP42.drain(r, bite); Explore.shake = Math.max(Explore.shake || 0, 0.5); }
       const big = lead > 0.15;
       Explore.log(`${b.name}吞下了一天。${big ? '大家正打得順手，這一口咬得特別大！' : ''}${bite > 0 ? `全隊生命 -${bite}，` : ''}${heal > 0 ? `牠的生命回復 ${heal} 點，` : ''}出手更重了！`, 'boss');
     },
@@ -914,6 +914,7 @@ const Win55 = {
     hl0.call(this, r, n);
     let out = 0;
     a.forEach((id, i) => { r.hp[id] = Math.min(r.hpMax[id], Math.round(r.hp[id])); out += r.hp[id] - before[i]; });
+    Fall42.healed(r, out);   // v247：取完整數才知道真的補了多少
     return Math.max(0, out);
   }, HP42);
   const ho0 = Layers.below('HP42.healOne', 'v55win', HP42);

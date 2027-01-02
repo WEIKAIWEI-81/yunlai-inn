@@ -176,8 +176,9 @@ if (typeof window !== 'undefined') Boot.onLoad(() => {
     const inModal = el && el.closest && el.closest('.psk44-modal');   // 在少掌櫃的技能視窗裡按的：重開那個視窗，數字才會更新
     if (inModal && ds.id === 'player' && UI.playerSkills) UI.playerSkills();
     else if (Game.phase === 'explore' && Explore.sel && Explore.openMates) Explore.openMates(Explore.sel.area);
-    else if (Game.phase === 'prep' && UI.renderTabBody) { UI.renderTabBody(); UI.renderTop(); }
-    else if (Game.phase === 'night' && UI.renderNight) { UI.renderNight(); UI.renderTop(); }
+    else if (Game.phase === 'prep' && UI.renderTabBody) UI.renderTabBody();
+    else if (Game.phase === 'night' && UI.renderNight) UI.renderNight();
     else UI.refreshView && UI.refreshView();
+    UI.renderTop();   // v247：不管在哪裡升的，上面的銀兩和魄都馬上換成新的
   }, 'soul.js');
 });

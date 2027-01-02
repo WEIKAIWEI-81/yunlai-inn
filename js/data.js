@@ -1164,6 +1164,8 @@ const LODGER_LINES = {
 };
 
 // 住客交談事件：ctx 由 State.lodgerCtx() 提供
+// v247：只有小姐會說的事（公子和丫鬟不說）：這一輪還沒遇過 id，這一位也沒說過 other
+const LADY_ONCE = (x, id, other) => !('lodge:' + id in (x.G.evDay || {})) && !(x.l.events || []).includes(other) && !(x.l.look && (x.l.look.g === 'm' || x.l.look.n === '丫鬟'));
 const LODGER_EVENTS = [
   { id: 'loan', types: ['scholar'], weight: 3, cond: (x) => !(x.l.look && (x.l.look.g === 'f' || (x.l.look.fig && x.l.look.fig.outfit === 'kid'))), make: (x) => ({
     title: '落難書生', text: `${x.l.name}把空錢袋翻過來給你看，臉紅到了脖子：「不瞞您說，在下的盤纏被扒手偷走了……能不能借在下 100 文進京趕考？等在下考中了，一定加倍奉還！」`,
@@ -1199,12 +1201,20 @@ const LODGER_EVENTS = [
         fn: () => { x.money(-100); if (Math.random() < 0.75) x.later(10, { money: 210, text: `${x.l.name}送回了 210 文。` }); else x.later(10, { text: `${x.l.name}的生意賠了，100 文也拿不回來了。` }); return '商人把錢收進袖子裡，笑著說：「掌櫃的果然謹慎。」'; } },
       { text: '不了，謝謝', fn: () => '商人把手收回袖子裡：「那真是可惜了。」' },
     ] }) },
-  { id: 'runaway', types: ['lady'], weight: 3, cond: (x) => !(x.l.look && (x.l.look.g === 'm' || x.l.look.n === '丫鬟')), make: (x) => ({
+  // v247（作者 2027-01-02）：逃婚和早市一輪各只遇到一次（看 G.evDay 有沒有記過），同一位小姐也只會說其中一件
+  { id: 'runaway', types: ['lady'], weight: 3, cond: (x) => LADY_ONCE(x, 'runaway', 'morning247'), make: (x) => ({
     title: '逃婚的千金', text: `${x.l.name}絞著手帕，眼眶紅紅的：「家裡要把我嫁給一個連面都沒見過的人……能不能讓我在這裡多躲幾天？」`,
     choices: [
       { text: '讓對方安心住下（多住兩晚）', fn: () => { const paid = x.extend(2); x.sat(15); x.later(3, { money: 400, rep: 15, text: `${x.l.name}的家人找來了。一家人關起門談了半個時辰，出來的時候，家裡的人答應不再逼婚，還送上 400 文答謝。（名聲 +15）` }); return `她擦了擦眼淚，又哭又笑：「謝謝掌櫃！」（多收房錢 ${U.n(paid)} 文）`; } },
       { text: '勸對方回家好好談', req: () => x.playerAttr('charm') >= 45, reqText: '需要你的口才 ≥ 450',
         fn: () => { x.rep(8); return `你泡了三壺茶陪著聊，${x.l.name}才擦擦臉，說還是回家跟父母把話講清楚。（名聲 +8）`; } },
+    ] }) },
+  { id: 'morning247', types: ['lady'], weight: 3, cond: (x) => LADY_ONCE(x, 'morning247', 'runaway'), make: (x) => ({
+    title: '想看早市', text: `${x.l.name}趴在櫃檯邊，看你寫明天要買的菜：「我們家的菜也是每天早上從市場買回來的，可是我一次都沒有去過。明天你去買菜，能不能帶我一起去？」`,
+    choices: [
+      { text: '好，天沒亮就要出門', fn: () => { x.sat(10); x.later(1, { item: ['fish', 2], rep: 5, text: `天還沒亮，${x.l.name}已經在門口等了。到了魚攤，她蹲在木盆前面看，被魚尾巴甩了一臉水，最後自己挑了兩條，一路提回來。（鮮魚 ×2、名聲 +5）` }); return `${x.l.name}馬上問你，明天要穿哪一雙鞋。`; } },
+      { text: '把路畫給她，讓她自己去', fn: () => { x.sat(6); x.later(1, { rep: 3, text: `${x.l.name}一早自己去了市場，提了一塊豆腐回來，路上碎了一半。（名聲 +3）` }); return '你把路畫在紙上，哪一攤的豆腐最新鮮也寫了。她摺好收進袖子裡。'; } },
+      { text: '早上的市場又濕又滑，還是別去了', fn: () => '她「喔」了一聲，把你那張單子拿起來，從頭又看了一遍。' },
     ] }) },
   { id: 'talisman', types: ['taoist'], weight: 3, make: (x) => ({
     title: '道長的符籙', text: `${x.l.name}${x.l.look && (x.l.look.style || []).includes('beard') ? '摸著鬍鬚' : '往門口看了一眼'}：「貧道看貴店的氣運，還能再添三分。80 文香油錢，貧道替你畫一道招財符，如何？」`,
